@@ -39,6 +39,7 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | hidden-test fixes HD / HE | resumed authors | 322.9k / 297.4k (cumulative per agent differences not separated) |
 | R2 build T4-T6 | general-purpose agent as builder, opus [phase:build][class:coding] | 222.7k + 4.3k (report request) |
 | R3 build T7-T9 | general-purpose agent as builder, opus [phase:build][class:coding] | 237.7k |
+| R4 build T10 | general-purpose agent as builder, opus [phase:build][class:coding] | 130.3k |
 | ux amend for B | general-purpose agent acting as ux-designer, opus [phase:ux][class:judgement] | 150.4k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
@@ -160,3 +161,8 @@ Builder (R3) decisions to confirm, all accepted by LEAD: coolingFor() in whole s
 Change-1 test touched: tests/http-units.test.js pinned BODY_LIMITS exactly; builder added lookup: 1024 (amended Rule 94 requires it); not a test-author file.
 Process slip: the builder tried to run change-2 acceptance in a scratch worktree for a baseline (denied by the permission system) and that command also LISTED .holdout-hidden/ (file names only). Builder states nothing under it was read or run. Logged; impact: it saw hidden test file NAMES (they match the design's module paths and TASKS.md, so no new information).
 No new on-screen strings: three API messages are ux.md rows 18, 23, 24 verbatim (src/shared/copy.js).
+
+## Build run R4 (T10: shared add path, /app unchanged) - builder, 130.3k tokens (2026-12-01)
+LEAD re-ran: npm test 928 tests, 927 pass, 0 fail, 1 skipped; coverage lines 99.61, branches 96.59, functions 96.94; change-1 acceptance 94/94; hidden he-app-add-regression 11/11, he-scan-headers 7/7, he-vendor-serving 18/18, he-safe-next 5/5; frozen modules clean; no 'dependencies'. HD cache and logs fixes by the HD author reported 15/15 and 8/8 (LEAD re-runs the whole hidden suite after R5).
+Moved to src/client/add-item.js (submitItem): local validateInput, POST /api/items {name, expiry} via the injected api, response classification (201 added, 401 session, 400 with fields, 403 no_household, other 403 'refused' with its code, anything else failed). Stayed in app.js: all DOM work, poller calls, 201 handling, queue, edit, Undo, drafts.
+Deviation from design.md accepted by LEAD: 'refused.code' passes through ANY 403 code except no_household (design typed it as limit_items/limit_fair_use/read_only only) because POST /api/items can return 403 csrf_failed and /app showed errorMessage('csrf_failed') for it; narrowing would have changed /app. The scan page maps unknown refused codes. Untested small differences (field-error clear one microtask later for invalid input; one extra await on 201) are judged harmless; the hidden /app regression suite and change-1 acceptance are the proof (green).
