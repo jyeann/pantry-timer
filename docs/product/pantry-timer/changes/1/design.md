@@ -711,6 +711,9 @@ Each rule is numbered and testable. Base Rules 1 to 30 are above or in the base 
     - The `scripts/serve.js` child process (env `PT_PORT=0`, which prints "Serving at http://127.0.0.1:<port>") is used for checks that need production mode.
 101. **Base modules frozen.** `src/dates.js`, `src/status.js`, `src/items.js` and `src/storage.js` stay byte-identical to tag `base-0.1.0`. A test compares their SHA-256 with the values recorded at that tag.
 
+102. **Absolute session cap (LEAD amendment, dark run).** A session never lives longer than 90 days from its creation, however often it is used (the 30-day sliding window of Rule 49 still applies inside that; see Rule 52). After 90 days the cookie is rejected like an expired one and the person signs in again. A session row stores `created_at`; the check uses the injected server clock.
+103. **Pending Undo survives closing the tab (LEAD amendment, dark run).** When an item removal is waiting out its 20-second Undo window (Rule 73) and the page is hidden or closed (`pagehide`), the client sends the pending DELETE with `fetch(..., {keepalive: true})` and the CSRF header. Undo is no longer offered after that. A reload then shows the item gone.
+
 ## Testability
 
 - **Server clock.** `PT_NOW` pins the instant (test only). `POST /__test/clock` moves it. The dev control (Rule 63) jumps to the plan end. Unit tests pass `createClock({fixed})` straight to services.

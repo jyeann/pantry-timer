@@ -27,6 +27,7 @@ login/accounts, payments, user data, secrets, deploy, spend, legal: all appear. 
 | design | architect | 185.1k |
 | plan | planner | 84.2k |
 | plan | test author H0 (helpers, archive) | 87.8k |
+| plan | test authors A1 145.9k (+1.9k), A2 128.1k, A3 130.0k, HA 131.0k (+4.5k), HB 131.2k, HC 177.7k | 861k incl. follow-ups |
 | ux fix round | ux-designer (resumed) | not reported (hand-back lost in a container restart; file verified by grep) |
 
 ## Phase decisions (discover)
@@ -91,3 +92,4 @@ Gate skipped (dark run): spec-approved
 AMEND: acceptance/ac-j01..ac-j12 and acceptance/helpers.js moved UNCHANGED (git mv) to acceptance/base-0.1.0/. Reason: they test the retired single page at / (design.md 'Base rules changed'); they keep passing against tag base-0.1.0 (18/18 verified). Decided by LEAD in the dark run.
 AMEND: acceptance/base-0.1.0/helpers.js line 3 - import path '../scripts/serve.js' became '../../scripts/serve.js' (move only).
 AMEND: .holdout-hidden/browser.test.js line 8 - import path now '../acceptance/base-0.1.0/helpers.js' (move only; gitignored file).
+AMEND: changes/1/design.md - added Rules 102 (90-day absolute session cap) and 103 (pending Undo sent with keepalive on pagehide). Reason: LEAD triage decisions of the design phase that were not in the architect's text. Done by LEAD after the ledger was written; hidden and acceptance tests for both are requested from the test authors.
