@@ -19,9 +19,14 @@ const UPSERT_SENT = `INSERT INTO reminder_sends (user_id, local_date, sent_at, i
 const DELETE_SENT = 'DELETE FROM reminder_sends WHERE user_id = ? AND local_date = ?';
 
 /** Local hour (0 to 23) of `now` in `timeZone`. */
+const hourFormats = new Map();
 export function localHour(now, timeZone) {
-  const h = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now);
-  return Number(h);
+  let fmt = hourFormats.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' });
+    hourFormats.set(timeZone, fmt);
+  }
+  return Number(fmt.format(now));
 }
 
 /**

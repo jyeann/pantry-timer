@@ -40,7 +40,7 @@ export function openAlertDialog(doc, { opener, title, text, safeLabel, actionLab
 
   const madeInert = [];
   for (const child of [...doc.body.children]) {
-    if (child.tagName === '#TEXT' || child.hasAttribute('inert')) continue;
+    if (child.tagName === '#TEXT' || child.hasAttribute('inert') || child.getAttribute('role') === 'status') continue; // the status region stays exposed
     child.setAttribute('inert', '');
     madeInert.push(child);
   }

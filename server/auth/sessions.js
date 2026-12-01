@@ -13,6 +13,7 @@ const INSERT = 'INSERT INTO sessions (token_hash, user_id, csrf_token, created_a
 const SELECT = 'SELECT user_id, csrf_token, created_at, last_seen_at, expires_at FROM sessions WHERE token_hash = ?';
 const DELETE_ONE = 'DELETE FROM sessions WHERE token_hash = ?';
 const DELETE_USER = 'DELETE FROM sessions WHERE user_id = ?';
+const PURGE = 'DELETE FROM sessions WHERE expires_at <= ? OR created_at <= ?';
 const REFRESH = 'UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?';
 
 export const hashToken = (token) => createHash('sha256').update(token).digest();
@@ -27,6 +28,7 @@ export function createSessionStore({ db, clock }) {
   const deleteOne = db.prepare(DELETE_ONE);
   const deleteUser = db.prepare(DELETE_USER);
   const refresh = db.prepare(REFRESH);
+  const purge = db.prepare(PURGE);
 
   function slide(tokenHash, nowMs) {
     refresh.run(toIso(nowMs), toIso(nowMs + SESSION_MS), tokenHash);
@@ -74,6 +76,12 @@ export function createSessionStore({ db, clock }) {
     /** @returns {number} rows deleted */
     removeAllForUser(userId) {
       return Number(deleteUser.run(userId).changes);
+    },
+
+    /** Delete expired sessions (Rule 52) and those past the 90 day absolute cap (Rule 102). */
+    purgeDead() {
+      const now = clock.nowMs();
+      purge.run(toIso(now), toIso(now - ABSOLUTE_MS));
     },
 
     /** Rule 55 step 4: X-CSRF-Token equals the session token, compared in constant time. */

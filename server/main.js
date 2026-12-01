@@ -104,7 +104,7 @@ export async function startServer(options = {}) {
   const limiters = [...account.limiters, ...household.limiters, ...settings.limiters];
   const reminders = createReminderService({ db, clock, tokens, outbox, origin: () => ctx.origin });
   const exporter = createExportService({ items, users: createUserRepo(db), clock });
-  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of limiters) l.purge(); tokens.purgeDead(); }], log });
+  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of limiters) l.purge(); }, () => tokens.purgeDead(), () => sessions.purgeDead()], log });
 
   const router = createRouter();
   registerAccountRoutes(router, { account, settings, production });
@@ -148,7 +148,7 @@ export async function startServer(options = {}) {
     server.closeAllConnections();
   });
 
-  return { server, url: ctx.origin, origin: ctx.origin, db, clock, config, router, pageHooks: ctx.pageHooks, outbox, close,
+  return { server, url: ctx.origin, origin: ctx.origin, db, clock, config, router, pageHooks: ctx.pageHooks, outbox, limiters, close,
     /** Total keys held by every in-memory limiter (test seam for the tick purge, design.md 103a (c)). */
     rateLimitKeyCount: () => limiters.reduce((n, l) => n + l.size(), 0) };
 }

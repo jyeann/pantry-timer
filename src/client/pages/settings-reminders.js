@@ -1,6 +1,6 @@
 // /settings/reminders (ux.md J16, J17.1; design.md Rules 87, 89). Text through textContent only.
 import { createApi } from '../api.js';
-import { mountAccountMenu } from '../frame.js';
+import { mountAccountMenu, writeStatus } from '../frame.js';
 import { renderSwitch, showText } from '../settings-view.js';
 import { memberLabel } from '../../shared/people.js';
 import { SETTINGS, errorMessage } from '../../shared/copy.js';
@@ -21,7 +21,7 @@ export async function createPage({ doc = document, api = createApi(), navigate =
   let on = user.remindersOn && planAllows;
   renderSwitch(sw, state, on);
   $('sent-at').textContent = SETTINGS.sentAt(user.timeZone);
-  if (!planAllows) $('locked').hidden = false;
+  if (!planAllows) { $('locked').hidden = false; sw.setAttribute('aria-disabled', 'true'); }
 
   mountAccountMenu({
     doc,
@@ -34,6 +34,7 @@ export async function createPage({ doc = document, api = createApi(), navigate =
   });
 
   sw.addEventListener('click', async () => {
+    if (!planAllows) return; // disabled on Free: nothing is sent
     error.textContent = '';
     showText($('saved'), '');
     let r;
@@ -42,6 +43,7 @@ export async function createPage({ doc = document, api = createApi(), navigate =
       on = r.body.user.remindersOn && planAllows;
       renderSwitch(sw, state, on);
       showText($('saved'), SETTINGS.saved);
+      writeStatus($('status'), SETTINGS.saved);
       return;
     }
     if (r.status === 401) { navigate(`/signin?next=${encodeURIComponent(SELF)}&notice=session-ended`); return; }

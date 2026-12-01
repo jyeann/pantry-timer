@@ -9,9 +9,15 @@ import { createTokenStore } from '../server/auth/tokens.js';
 import { createReminderService } from '../server/services/reminders.js';
 import { SETTINGS } from '../src/shared/copy.js';
 
+/** PT_ORIGIN wins; else PT_PORT > 0 gives the loopback URL; else '' (no open-app line, nothing invented). */
+function originOf(env, config) {
+  if (typeof env.PT_ORIGIN === 'string' && env.PT_ORIGIN !== '') return env.PT_ORIGIN.replace(/\/+$/, '');
+  return config.port > 0 ? `http://127.0.0.1:${config.port}` : '';
+}
+
 /**
  * @param {{env?: NodeJS.ProcessEnv, scheduled?: boolean}} [options]
- * @returns {{emailsWritten: number}}
+ * @returns {{emailsWritten: number, origin: string}}
  */
 export function runReminders({ env = process.env, scheduled = false } = {}) {
   const config = loadConfig(env);
@@ -20,7 +26,8 @@ export function runReminders({ env = process.env, scheduled = false } = {}) {
   try {
     const outbox = createOutbox({ path: config.outboxPath, clock });
     const tokens = createTokenStore({ db, clock });
-    return createReminderService({ db, clock, tokens, outbox, origin: `http://127.0.0.1:${config.port || 4000}` }).run({ scheduled });
+    const origin = originOf(env, config);
+    return { ...createReminderService({ db, clock, tokens, outbox, origin }).run({ scheduled }), origin };
   } finally {
     db.close();
   }
@@ -29,6 +36,7 @@ export function runReminders({ env = process.env, scheduled = false } = {}) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const r = runReminders({ scheduled: process.argv.includes('--scheduled') });
+    if (r.origin === '') process.stderr.write('No link to the app in the reminder: set PT_ORIGIN (for example http://127.0.0.1:4000) or PT_PORT.\n');
     process.stdout.write(`${SETTINGS.jobRan(r.emailsWritten)}\n`);
   } catch (err) {
     process.stderr.write(`Reminder run failed: ${err instanceof Error ? err.message : 'unknown error'}\n`);

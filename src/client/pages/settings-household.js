@@ -134,6 +134,7 @@ export async function createPage({
     if (r.status !== 204) { failed(r); heading.focus(); return; }
     memberMsg.hidden = true;
     await load();
+    announce(HOUSEHOLD.nowOwner(member.label));
     heading.focus();
   }
 

@@ -108,15 +108,15 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 .dialog h2{margin:0 0 .5rem}
 .members-table{display:none;width:100%;border-collapse:collapse;margin:0 0 1rem}
 .members-table th,.members-table td{text-align:left;vertical-align:top;padding:.5rem .5rem .5rem 0;border-bottom:1px solid var(--line);overflow-wrap:break-word;word-break:normal}
-.members-wide{overflow-x:auto;max-width:100%}
-.members-table td:nth-child(2){white-space:nowrap}
+.members-table td:nth-child(2){overflow-wrap:anywhere}
+main.wide{max-width:60rem}
 .members-table thead th{font-size:14px;color:var(--pencil)}
 .cards{list-style:none;margin:0 0 1rem;padding:0}
 .card{padding:.75rem 0;border-bottom:1px solid var(--line)}
 .card p{margin:.1rem 0;overflow-wrap:anywhere}
 .card-name{font-weight:700}
 .card .actions{margin-top:.5rem}
-@media (min-width:600px){.members-table{display:table}.cards{display:none}}
+@media (min-width:900px){.members-table{display:table}.cards{display:none}}
 .code{font-weight:700;letter-spacing:.05em}
 .pending{list-style:none;margin:0 0 1rem;padding:0}
 .pending li{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.25rem 0;overflow-wrap:anywhere}

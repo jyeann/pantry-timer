@@ -44,6 +44,7 @@ The server reads these environment variables:
 |---|---|
 | `PT_ENV` | `development`, `test` or `production`. If unset, the server starts in **development**. |
 | `PT_PORT` | Port to listen on. `0` or unset picks a free port. |
+| `PT_ORIGIN` | Address of the running app, used for the "Open Pantry Timer" link in reminders sent by `scripts/remind.js`. Without it (and without `PT_PORT`) that line is left out. |
 | `PT_DB_PATH` | SQLite database file. Default `.data/pantry-timer.db`, relative to the working directory. |
 | `PT_OUTBOX_PATH` | Outbox file for "sent" email. Default `.data/outbox.jsonl`. |
 | `PT_NOW` | Fixes the server clock (ISO instant with a time zone). Allowed only with `PT_ENV=test`. |

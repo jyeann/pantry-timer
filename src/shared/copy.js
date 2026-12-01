@@ -346,6 +346,7 @@ export const HOUSEHOLD = Object.freeze({
   removeText: 'They lose access straight away. Items they added stay in the list.',
   keep: 'Keep',
   removed: (name) => `${name} was removed.`,
+  nowOwner: (name) => `${name} is now the owner.`, // NEW copy, needs human approval (round 2 a11y MED)
   inviteHeading: 'Invite someone',
   email: 'Email',
   send: 'Send invite',
