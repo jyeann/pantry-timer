@@ -71,3 +71,19 @@ Deviation from `design.md` (approved; not edited, so the approval stands): its "
 AMEND: tests/safety.test.js - the Look 1 token test is replaced by the Look A test (ADR 0001, 0002, 0003)
 AMEND: tests/http-units.test.js - CSP font-src becomes 'self' (ADR 0002); the static allowlist test adds /tokens.css and /fonts/*.woff2
 AMEND: tests/server.test.js - app.css check no longer expects the Look 1 variable --enamel; tokens.css served
+
+## Run mode: dark run (from 2026-12-01, after phase 4b)
+The owner said: "switching this project to dark run." Per ADR-0008 of claude-setup:
+- Owner gates still ahead are skipped and written down as skipped, never approved. `design-approved` and `spec-approved` were real owner approvals (labels by jyeann on #1) before the switch and stay that way.
+- Gate skipped (dark run): accepted   (to be written when reached; skipped, never approved. No change run may start on it. The owner can review it later.)
+- A skipped gate is labelled uncalibrated where an agent judged in the owner's place.
+- Hard limits still stop for the owner: login and accounts, payments, user data, data migrations, deploy, secrets, spend, legal. This run touches none of them: it changes styles, markup, one stylesheet generator, a static file list and one security header. Hosting, real payments and real email stay open owner questions.
+- Merging: agents merge nothing. The work stays on branch `claude/friendly-dirac-25fpk0`; there is no pull request.
+- One-way decisions an agent takes from now are logged here as rows, with their door.
+- `hitl` tickets are decided by an agent and logged: #5 (font) was done in the build phase with Latin subsets of the installed Inter files; #11 (side-by-side walk) is done by an independent agent in phase 7, and a manual walk is queued for the owner at `accepted`.
+- The mode ends by itself after 24 hours (default) or when the owner says "ask me first". The `.harness/owner-mode.json` file is not written: the harness is not installed in this repository, so the mode is recorded here and followed by the lead agent.
+
+| Decision | Options | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|---|
+| Run mode | attended / dark run | dark run, GitHub still used for the existing tickets and the spec issue | owner's instruction | owner | two-way |
+| Page count | 21 (as written in design.md and the spec) / 20 | 20 HTML pages; the "21" counted app.css by mistake | `ls public` | LEAD | two-way |
