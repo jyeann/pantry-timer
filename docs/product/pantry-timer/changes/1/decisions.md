@@ -26,6 +26,7 @@ login/accounts, payments, user data, secrets, deploy, spend, legal: all appear. 
 | look | ux-designer | 87.4k |
 | design | architect | 185.1k |
 | plan | planner | 84.2k |
+| plan | test author H0 (helpers, archive) | 87.8k |
 | ux fix round | ux-designer (resumed) | not reported (hand-back lost in a container restart; file verified by grep) |
 
 ## Phase decisions (discover)
@@ -87,3 +88,6 @@ Gate skipped (dark run): spec-approved
 ## Phase decisions (plan)
 - Planner: 24 tickets, all afk (T24, the base acceptance archive, was marked hitl by the planner because acceptance files are human-owned; LEAD decided in the dark run to archive them unchanged with git mv and log it).
 - Test authors split: H0 helpers first, then A1/A2/A3 acceptance and HA/HB/HC hidden suites in parallel (hidden suites under .holdout-hidden/change-1/, never shown to builders).
+AMEND: acceptance/ac-j01..ac-j12 and acceptance/helpers.js moved UNCHANGED (git mv) to acceptance/base-0.1.0/. Reason: they test the retired single page at / (design.md 'Base rules changed'); they keep passing against tag base-0.1.0 (18/18 verified). Decided by LEAD in the dark run.
+AMEND: acceptance/base-0.1.0/helpers.js line 3 - import path '../scripts/serve.js' became '../../scripts/serve.js' (move only).
+AMEND: .holdout-hidden/browser.test.js line 8 - import path now '../acceptance/base-0.1.0/helpers.js' (move only; gitignored file).

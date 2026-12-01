@@ -1,6 +1,6 @@
 // Shared setup for the ux.md AC-J1..AC-J11 browser checks (design.md Rule 29).
 // Human-owned: read-only during a harness run.
-import { start } from '../scripts/serve.js';
+import { start } from '../../scripts/serve.js';
 
 // Chromium is preinstalled; never run `playwright install` (design.md Open question 1).
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= '/opt/pw-browsers';
