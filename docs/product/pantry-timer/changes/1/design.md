@@ -452,11 +452,11 @@ Each rule is numbered and testable. Base Rules 1 to 30 are above or in the base 
     - An expired or unknown token gets 401 `session_ended` from the API, or a page redirect (Rule 62).
 53. **Fixation and revocation.**
     - Sign-up, sign-in, password change and reset create a new token and delete the session whose cookie came with the request.
-    - Password change and reset delete every other session of the user.
+    - Password change deletes every other session of the user; reset deletes every session of the user and creates none (the person signs in afterwards; ux.md J5.4). [Wording corrected by change run 1 follow-up, reviews.md row 8.]
     - Sign-out deletes its row and sends `Max-Age=0`.
 54. **Cookie.** Exactly `pt_session=<43 chars>; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`. In production, `__Host-pt_session` with `Secure`. No other cookies.
 55. **CSRF**, for every POST, PATCH, PUT and DELETE outside `/api/billing/webhook`, checked in this order:
-    1. `Origin` must equal the server origin. If it is absent, `Sec-Fetch-Site` must be `same-origin`. Otherwise 403 `csrf_failed`.
+    1. `Origin` must equal the server origin, or the same port on the other allowed host of Rule 32 (`http://127.0.0.1:<port>` and `http://localhost:<port>` are both accepted; any other origin is refused). If it is absent, `Sec-Fetch-Site` must be `same-origin`. Otherwise 403 `csrf_failed`.
     2. A non-empty body needs `Content-Type: application/json`, otherwise 415.
     3. Session routes check the session next (401 before 403).
     4. `X-CSRF-Token` must equal `sessions.csrf_token` (32 random bytes, base64url, compared in constant time), otherwise 403 `csrf_failed`.
@@ -479,6 +479,7 @@ Each rule is numbered and testable. Base Rules 1 to 30 are above or in the base 
     | Invite lookup and join | 60 per IP per minute | 429 |
     | Emailed invites | 20 per household per day | 429 |
     | Account deletion | 5 failures per user per 10 minutes | 429 |
+    | Password change (wrong current password) | 5 failures per user per 10 minutes, the same limiter family as deletion but a separate counter; a success clears it | 429 `rate_limited` |
     | Reminders off | 60 per IP per minute | 429 |
 
     `X-Forwarded-For` is never trusted.
@@ -810,3 +811,5 @@ Each rule is numbered and testable. Base Rules 1 to 30 are above or in the base 
 11. **Global item ids.** AUTOINCREMENT ids reveal how many items exist across all households. Switch to random ids before launch? Sorting would then need `created_at` plus a sequence.
 12. **Warning flag.** `--no-warnings` (verified) hides every warning. `--disable-warning=ExperimentalWarning` is narrower; verify it on Node 22.23 and switch if it works.
 13. **Base acceptance suite.** Archive under `acceptance/base-0.1.0/` (Migration step 8). This needs a human, because acceptance files are human-owned.
+
+103a. **Follow-up amendments (change run 1, owner chose "close the open QA and review items"; dark run, LEAD).** (a) Rule 57 gains a row: 5 wrong current-password attempts per user per 10 minutes on `POST /api/me/password`, then 429 `rate_limited` without checking the password; separate counter from account deletion; success clears it. (b) Rule 55 step 1 accepts the Origin of either allowed host of Rule 32 (127.0.0.1 or localhost, same port). (c) The scheduler tick purges expired rate-limit keys and expired or used unsubscribe tokens. (d) Rule 53 wording corrected (reset). Reason: reviews.md rows 7 to 10. All two-way doors.
