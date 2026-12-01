@@ -16,13 +16,16 @@
 <nav aria-label="Main" id="account"></nav>
 </header>
 <main id="main" tabindex="-1">
+<div id="offline" class="banner" role="alert" hidden><p id="offline-text"></p><button id="retry" class="btn-quiet" type="button">Try again</button></div>
 <h1 id="title" tabindex="-1">Scan a barcode</h1>
 <p class="back"><a href="/app">Back to the list</a></p>
 <p id="intro">Scan a product's barcode or type its number. We fill in the name; you add the expiry date.</p>
 <p id="counter" class="counter"></p>
+<p id="limit-warning" class="warn" hidden></p>
+<p id="read-only" class="notice" hidden>You can view this list. Only the owner can add while the household is on Free.</p>
 <section id="typed" aria-labelledby="typed-h">
 <h2 id="typed-h">Type the number</h2>
-<div class="field"><label for="barcode">Barcode number</label><input id="barcode" inputmode="numeric" autocomplete="off" maxlength="20" aria-describedby="barcode-hint"><p id="barcode-hint" class="hint">The 8, 12 or 13 digits under the stripes. Spaces are fine.</p></div>
+<div class="field"><label for="barcode">Barcode number</label><input id="barcode" inputmode="numeric" autocomplete="off" maxlength="20" aria-describedby="barcode-hint"><p id="barcode-hint" class="hint">The 8, 12 or 13 digits under the stripes. Spaces are fine.</p><p id="barcode-error" class="field-error" hidden></p></div>
 <button id="lookup" class="add" type="button">Look up</button>
 </section>
 <section id="camera" aria-labelledby="camera-h">
@@ -36,6 +39,15 @@
 <section id="check" aria-labelledby="check-h" hidden>
 <h2 id="check-h">Check and add</h2>
 <p id="barcode-line"></p>
+<button id="retry-lookup" class="btn-quiet" type="button" hidden>Try the lookup again</button>
+<form id="check-form" novalidate>
+<div class="field"><label for="name">Name</label><input id="name" maxlength="100" autocomplete="off"><p id="name-error" class="field-error" hidden>Enter a name for the item.</p><p id="dup-note" class="hint" hidden></p></div>
+<div class="field"><label for="date">Expiry date</label><input id="date" type="date"><p id="date-error" class="field-error" hidden>Choose an expiry date.</p></div>
+<div class="field"><button id="add-button" class="add" type="submit">Add item</button></div>
+<p class="actions"><button id="cancel" class="btn-quiet" type="button">Cancel</button></p>
+<p id="add-paused" class="notice" hidden>Adding is paused until the server is back.</p>
+<div id="form-alert" role="alert" class="alert"></div>
+</form>
 </section>
 <p id="attribution" class="note">Product data from Open Food Facts</p>
 </main>

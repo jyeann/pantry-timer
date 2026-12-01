@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDocument, el } from './fake-dom.js';
-import { SCAN } from '../src/shared/copy.js';
+import { SCAN, SYNC, errorMessage } from '../src/shared/copy.js';
 import { createPage } from '../src/client/pages/app-scan.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -100,15 +100,34 @@ function buildDoc() {
   doc.fire = (type, e = {}) => { for (const fn of listeners[type] ?? []) fn(e); };
   const b = doc.body;
   el(doc, b, 'nav', { id: 'account' });
+  const offline = el(doc, b, 'div', { id: 'offline', role: 'alert', hidden: true });
+  el(doc, offline, 'p', { id: 'offline-text' });
+  el(doc, offline, 'button', { id: 'retry', text: 'Try again' });
   el(doc, b, 'h1', { id: 'title', tabindex: '-1' });
-  el(doc, b, 'input', { id: 'barcode' });
-  el(doc, b, 'button', { id: 'camera-button', text: 'Start camera' });
-  const video = el(doc, b, 'video', { id: 'preview', hidden: true });
+  el(doc, b, 'p', { id: 'read-only', hidden: true });
+  const typed = el(doc, b, 'section', { id: 'typed' });
+  el(doc, typed, 'input', { id: 'barcode', 'aria-describedby': 'barcode-hint' });
+  el(doc, typed, 'p', { id: 'barcode-hint' });
+  el(doc, typed, 'p', { id: 'barcode-error', hidden: true });
+  el(doc, typed, 'button', { id: 'lookup', class: 'add', text: 'Look up' });
+  const cam = el(doc, b, 'section', { id: 'camera' });
+  el(doc, cam, 'button', { id: 'camera-button', class: 'btn-outline full', text: 'Start camera' });
+  const video = el(doc, cam, 'video', { id: 'preview', hidden: true });
   video.readyState = 4;
-  el(doc, b, 'p', { id: 'camera-msg' });
+  el(doc, cam, 'p', { id: 'camera-msg' });
   el(doc, b, 'p', { id: 'result' });
-  el(doc, b, 'section', { id: 'check', hidden: true });
-  el(doc, b, 'p', { id: 'barcode-line' });
+  const check = el(doc, b, 'section', { id: 'check', hidden: true });
+  el(doc, check, 'p', { id: 'barcode-line' });
+  el(doc, check, 'button', { id: 'retry-lookup', hidden: true, text: 'Try the lookup again' });
+  const form = el(doc, check, 'form', { id: 'check-form' });
+  el(doc, form, 'input', { id: 'name' });
+  el(doc, form, 'p', { id: 'name-error', hidden: true });
+  el(doc, form, 'input', { id: 'date' });
+  el(doc, form, 'p', { id: 'date-error', hidden: true });
+  el(doc, form, 'button', { id: 'add-button', class: 'add', text: 'Add item' });
+  el(doc, form, 'button', { id: 'cancel', text: 'Cancel' });
+  el(doc, form, 'p', { id: 'add-paused', hidden: true });
+  el(doc, form, 'div', { id: 'form-alert', role: 'alert' });
   el(doc, b, 'div', { id: 'status' });
   return doc;
 }
@@ -118,7 +137,7 @@ function fakeStream() {
   return { tracks, getTracks: () => tracks };
 }
 
-function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200 } = {}) {
+function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200, respond } = {}) {
   const doc = buildDoc();
   const timers = fakeTimers();
   const requests = [];
@@ -127,7 +146,11 @@ function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200 } =
   let gumCalls = 0;
   const api = {
     loadMe: async () => ({ status: meStatus, body: { csrfToken: 't', user: { displayName: 'Ana', email: 'a@test.local' }, household: { id: 1 } } }),
-    request: async (method, p, body) => { requests.push({ method, path: p, body }); return { status: 404, body: { error: 'not_found' } }; },
+    request: async (method, p, body) => {
+      requests.push({ method, path: p, body });
+      if (respond) return respond(method, p, body);
+      return { status: 404, body: { error: 'not_found' } };
+    },
   };
   const nav = mediaDevices ? {
     mediaDevices: {
@@ -135,9 +158,11 @@ function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200 } =
     },
     permissions: { query: async () => ({ state: 'granted' }) },
   } : {};
-  const win = { BarcodeDetector, addEventListener() {} };
+  const winListeners = {};
+  const win = { BarcodeDetector, addEventListener(type, fn) { (winListeners[type] ??= []).push(fn); } };
+  win.fire = (type, e = {}) => { for (const fn of winListeners[type] ?? []) fn(e); };
   const done = createPage({ doc, api, navigate: (p) => went.push(p), timers, win, nav });
-  return { doc, timers, requests, went, streams, done, get gumCalls() { return gumCalls; }, $: (id) => doc.getElementById(id) };
+  return { doc, win, timers, requests, went, streams, done, get gumCalls() { return gumCalls; }, $: (id) => doc.getElementById(id) };
 }
 
 function nativeDetector(values) {
@@ -231,4 +256,342 @@ test('a signed-out arrival goes to sign-in with next=/app/scan', async () => {
   const h = harness({ meStatus: 401, BarcodeDetector: nativeDetector([]) });
   await h.done;
   assert.deepEqual(h.went, ['/signin?next=%2Fapp%2Fscan']);
+});
+
+// ---------- ticket T11: typed path, lookup flow, result states (ux.md J25, J29 to J32; Rules 104, 106, 122 to 124) ----------
+
+const ok = (body) => ({ status: 200, ok: true, body });
+const fail = (status, code, extra = {}) => ({ status, ok: false, body: { error: { code, message: 'x', ...extra } } });
+const FOUND = ok({ result: 'found', barcode: '5449000000996', name: 'Coca-Cola Original' });
+
+/** Lookup answers in order (a function per call, or a value); other requests (GET /api/items) answer 200. */
+function lookups(...answers) {
+  return (method, p) => {
+    if (p !== '/api/lookup') return ok({ items: [] });
+    const a = answers.shift();
+    if (a instanceof Error) throw a;
+    return typeof a === 'function' ? a() : a;
+  };
+}
+function deferred() {
+  let resolve;
+  const promise = new Promise((r) => { resolve = r; });
+  return { promise, resolve };
+}
+const lookupCalls = (h) => h.requests.filter((r) => r.path === '/api/lookup');
+
+async function typeAndEnter(h, value) {
+  h.$('barcode').value = value;
+  h.$('barcode').dispatch('keydown', { key: 'Enter' });
+  await settle();
+}
+
+test('typed: each invalid value shows its error under the field, aria-invalid, focus on the field, nothing sent', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups() });
+  await h.done;
+  for (const [value, text] of [
+    ['', 'Enter the barcode number.'],
+    ['54490000009a6', 'Use digits 0 to 9 only.'],
+    ['1234567', 'A barcode number has 8, 12 or 13 digits. Yours has 7.'],
+    ['5449000000997', 'The last digit does not match the others. Check each digit and try again.'],
+  ]) {
+    await typeAndEnter(h, value);
+    assert.equal(h.$('barcode-error').textContent, text);
+    assert.equal(h.$('barcode-error').hidden, false);
+    assert.equal(h.$('barcode').getAttribute('aria-invalid'), 'true');
+    assert.equal(h.$('barcode').getAttribute('aria-describedby'), 'barcode-hint barcode-error');
+    assert.equal(h.doc.activeElement, h.$('barcode'));
+    assert.equal(h.$('status').textContent, '');
+  }
+  assert.equal(lookupCalls(h).length, 0);
+});
+
+test('typed "5 449000 000996" + Enter: Looking up (aria-busy, not announced), then Found with Name filled and focus on Expiry date', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(() => d.promise) });
+  await h.done;
+  await typeAndEnter(h, '');
+  await typeAndEnter(h, '5 449000 000996');
+  assert.deepEqual(lookupCalls(h).map((r) => r.body), [{ barcode: '5449000000996' }]);
+  assert.equal(h.$('result').textContent, 'Looking up 5449000000996...');
+  assert.equal(h.$('result').getAttribute('aria-busy'), 'true');
+  assert.equal(h.$('status').textContent, '');
+  assert.equal(h.$('barcode-error').hidden, true, 'the error clears on the next successful Look up');
+  assert.equal(h.$('barcode').getAttribute('aria-invalid'), null);
+  assert.equal(h.$('check').hidden, true);
+  d.resolve(FOUND);
+  await settle();
+  assert.equal(h.$('result').getAttribute('aria-busy'), null);
+  assert.equal(h.$('result').textContent, 'Found: Coca-Cola Original. Check the name, then enter the expiry date.');
+  assert.equal(h.$('status').textContent, 'Found Coca-Cola Original. Check the name, then enter the expiry date.');
+  assert.equal(h.$('name').value, 'Coca-Cola Original');
+  assert.equal(h.doc.activeElement, h.$('date'));
+  assert.equal(h.$('check').hidden, false);
+  assert.equal(h.$('barcode-line').textContent, 'Barcode: 5449000000996');
+  assert.equal(h.$('retry-lookup').hidden, true);
+  // Rule S1: Look up outline while Check and add is open; the camera button stays outline
+  assert.equal(h.$('lookup').className, 'btn-outline full');
+  assert.equal(h.$('camera-button').className, 'btn-outline full');
+});
+
+test('the "Look up" button works like Enter; a 12-digit number is sent as typed and shown as typed', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(ok({ result: 'found', barcode: '0737628064502', name: 'Peanut noodles' })) });
+  await h.done;
+  h.$('barcode').value = '737628064502';
+  h.$('lookup').click();
+  await settle();
+  assert.deepEqual(lookupCalls(h).map((r) => r.body), [{ barcode: '737628064502' }]);
+  assert.equal(h.$('barcode-line').textContent, 'Barcode: 737628064502');
+  assert.equal(h.$('name').value, 'Peanut noodles');
+});
+
+test('Unknown: text shown and announced, Name empty and focused', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(ok({ result: 'unknown', barcode: '8000000000002' })) });
+  await h.done;
+  await typeAndEnter(h, '8000000000002');
+  const text = 'No product name found for 8000000000002. Type the name, then enter the expiry date.';
+  assert.equal(h.$('result').textContent, text);
+  assert.equal(h.$('status').textContent, text);
+  assert.equal(h.$('name').value, '');
+  assert.equal(h.doc.activeElement, h.$('name'));
+  assert.equal(h.$('retry-lookup').hidden, true);
+  assert.equal(h.$('check').hidden, false);
+});
+
+test('HTTP 404 from /api/lookup shows Lookup failed, never Unknown (C10); 502 the same, with "Try the lookup again"', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(fail(404, 'not_found'), fail(502, 'lookup_failed')) });
+  await h.done;
+  await typeAndEnter(h, '8000000000002');
+  assert.equal(h.$('result').textContent, 'Could not look up 8000000000002 just now. Type the name, then enter the expiry date.');
+  assert.equal(h.$('status').textContent, h.$('result').textContent);
+  assert.equal(h.$('retry-lookup').hidden, false);
+  assert.equal(h.doc.activeElement, h.$('name'));
+  await typeAndEnter(h, '5000000000012');
+  assert.equal(h.$('result').textContent, 'Could not look up 5000000000012 just now. Type the name, then enter the expiry date.');
+  assert.equal(h.$('lookup').className, 'btn-outline full');
+});
+
+test('"Try the lookup again" repeats the same digits; Found fills Name only when it is still empty (J31)', async () => {
+  const found = ok({ result: 'found', barcode: '2000000000015', name: 'Retry soup' });
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(fail(502, 'lookup_failed'), found, fail(502, 'lookup_failed'), found) });
+  await h.done;
+  await typeAndEnter(h, '2000000000015');
+  h.$('retry-lookup').click();
+  await settle();
+  assert.equal(h.$('name').value, 'Retry soup');
+  assert.equal(h.doc.activeElement, h.$('date'));
+  assert.equal(h.$('result').textContent, 'Found: Retry soup. Check the name, then enter the expiry date.');
+  // second round: a typed name stays
+  await typeAndEnter(h, '2000000000022');
+  assert.equal(h.$('name').value, '', 'different digits clear Name');
+  h.$('name').value = 'My soup';
+  h.$('retry-lookup').click();
+  await settle();
+  assert.equal(h.$('name').value, 'My soup');
+  assert.equal(h.$('result').textContent, 'Found: Retry soup. Check the name, then enter the expiry date.');
+  assert.deepEqual(lookupCalls(h).map((r) => r.body.barcode), ['2000000000015', '2000000000015', '2000000000022', '2000000000022']);
+});
+
+test('Rate limited: exact text, announced, no retry button, focus Name; different digits cleared Name and Expiry date', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(FOUND, fail(429, 'rate_limited')) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('date').value = '2026-12-05';
+  await typeAndEnter(h, '96385074');
+  const text = 'Too many lookups in a short time. Type the name, or try the lookup again in 1 minute.';
+  assert.equal(h.$('result').textContent, text);
+  assert.equal(h.$('status').textContent, text);
+  assert.equal(h.$('retry-lookup').hidden, true);
+  assert.equal(h.doc.activeElement, h.$('name'));
+  assert.equal(h.$('name').value, '');
+  assert.equal(h.$('date').value, '');
+  assert.equal(h.$('barcode-line').textContent, 'Barcode: 96385074');
+});
+
+test('the same digits looked up again keep Name and Expiry date', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(FOUND, FOUND) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('name').value = 'Cola';
+  h.$('date').value = '2026-12-05';
+  await typeAndEnter(h, '5449000000996');
+  assert.equal(h.$('name').value, 'Cola');
+  assert.equal(h.$('date').value, '2026-12-05');
+});
+
+test('no network: the offline banner (role=alert) and "Adding is paused", the failed text, no status write, focus Name', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(new TypeError('Failed to fetch')) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  assert.equal(h.$('offline').hidden, false);
+  assert.equal(h.$('offline-text').textContent, "Can't reach the Pantry Timer server. Your last changes may not be saved. We'll keep trying.");
+  assert.equal(h.$('add-paused').hidden, false);
+  assert.equal(h.$('add-button').disabled, true);
+  assert.equal(h.$('result').textContent, 'Could not look up 5449000000996 just now. Type the name, then enter the expiry date.');
+  assert.equal(h.$('status').textContent, '');
+  assert.equal(h.doc.activeElement, h.$('name'));
+  assert.equal(h.$('retry-lookup').hidden, false);
+});
+
+test('an answer after being offline hides the banner and resumes adding', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(new TypeError('x'), FOUND) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('retry-lookup').click();
+  await settle();
+  assert.equal(h.$('offline').hidden, true);
+  assert.equal(h.$('add-paused').hidden, true);
+  assert.equal(h.$('add-button').disabled, false);
+});
+
+test('401 goes to sign-in with next=/app/scan and the session-ended notice; 403 no_household to /no-household', async () => {
+  const a = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(fail(401, 'session_ended')) });
+  await a.done;
+  await typeAndEnter(a, '5449000000996');
+  assert.deepEqual(a.went, ['/signin?next=%2Fapp%2Fscan&notice=session-ended']);
+  const b = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(fail(403, 'no_household')) });
+  await b.done;
+  await typeAndEnter(b, '5449000000996');
+  assert.deepEqual(b.went, ['/no-household']);
+});
+
+test('403 read_only: the read-only text, typed and camera sections hidden, focus h1, nothing announced', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(fail(403, 'read_only')) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  assert.equal(h.$('read-only').hidden, false);
+  assert.equal(h.$('typed').hidden, true);
+  assert.equal(h.$('camera').hidden, true);
+  assert.equal(h.$('check').hidden, true);
+  assert.equal(h.doc.activeElement, h.$('title'));
+  assert.equal(h.$('status').textContent, '');
+});
+
+test('400 with a barcode field error shows that error under the field', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(fail(400, 'check_digit', { fields: { barcode: { code: 'check_digit', message: 'm' } } })) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  assert.equal(h.$('barcode-error').textContent, 'The last digit does not match the others. Check each digit and try again.');
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+  assert.equal(h.$('check').hidden, true);
+});
+
+test('a Look up press while a lookup runs is ignored (Rule 124)', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(() => d.promise, FOUND) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await typeAndEnter(h, '96385074');
+  h.$('lookup').click();
+  await settle();
+  assert.equal(lookupCalls(h).length, 1);
+  d.resolve(FOUND);
+  await settle();
+  assert.equal(h.$('barcode-line').textContent, 'Barcode: 5449000000996');
+});
+
+test('Rule 124 AMEND: an answer arriving after Cancel changes nothing', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(FOUND, () => d.promise, FOUND) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await typeAndEnter(h, '5449000000996'); // same digits, held
+  h.$('cancel').click();
+  d.resolve(ok({ result: 'found', barcode: '5449000000996', name: 'Late' }));
+  await settle();
+  assert.equal(h.$('check').hidden, true);
+  assert.equal(h.$('name').value, '');
+  assert.equal(h.$('result').textContent, '');
+  assert.equal(h.$('status').textContent, 'Found Coca-Cola Original. Check the name, then enter the expiry date.');
+  // the next Look up is not blocked by the dropped one
+  await typeAndEnter(h, '5449000000996');
+  assert.equal(lookupCalls(h).length, 3);
+});
+
+test('Rule 124 AMEND: an answer arriving after leaving the page (pagehide) changes nothing', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(() => d.promise) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.win.fire('pagehide');
+  d.resolve(FOUND);
+  await settle();
+  assert.equal(h.$('check').hidden, true);
+  assert.equal(h.$('name').value, '');
+  assert.equal(h.$('status').textContent, '');
+});
+
+test('Rule 124 AMEND: a camera read with different digits during a typed lookup wins; the older answer is ignored', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector(['96385074']), respond: lookups(() => d.promise, ok({ result: 'found', barcode: '96385074', name: 'Mints' })) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('camera-button').click();
+  await settle();
+  await h.timers.advance(250);
+  await settle();
+  assert.equal(h.$('name').value, 'Mints');
+  d.resolve(FOUND);
+  await settle();
+  assert.equal(h.$('name').value, 'Mints');
+  assert.equal(h.$('barcode-line').textContent, 'Barcode: 96385074');
+  assert.equal(h.doc.activeElement, h.$('date'));
+});
+
+test('Cancel hides and clears Check and add, Look up filled again, focus back to "Barcode number" (typed) or "Start camera" (camera)', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector(['5449000000996']), respond: lookups(FOUND, FOUND) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('date').value = '2026-12-05';
+  h.$('cancel').click();
+  assert.equal(h.$('check').hidden, true);
+  assert.equal(h.$('name').value, '');
+  assert.equal(h.$('date').value, '');
+  assert.equal(h.$('barcode-line').textContent, '');
+  assert.equal(h.$('result').textContent, '');
+  assert.equal(h.$('lookup').className, 'add');
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+  // camera path: the same lookup flow, then Cancel returns focus to the camera button
+  h.$('camera-button').click();
+  await settle();
+  await h.timers.advance(250);
+  await settle();
+  assert.equal(h.$('name').value, 'Coca-Cola Original');
+  assert.equal(h.doc.activeElement, h.$('date'));
+  assert.deepEqual(lookupCalls(h).map((r) => r.body), [{ barcode: '5449000000996' }, { barcode: '5449000000996' }]);
+  h.$('cancel').click();
+  assert.equal(h.doc.activeElement, h.$('camera-button'));
+});
+
+test('a found name longer than 100 characters is cut to 100 in Name (ux.md J29.1)', async () => {
+  const long = 'x'.repeat(150);
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(ok({ result: 'found', barcode: '5449000000996', name: long })) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  assert.equal(h.$('name').value.length, 100);
+});
+
+test('public/app-scan.html: field error slot, "Check and add" controls in ux.md tab order, reused change-1 texts from copy', () => {
+  const html = page('app-scan');
+  assert.match(html, /<p id="barcode-hint" class="hint">[^<]+<\/p><p id="barcode-error" class="field-error" hidden><\/p>/);
+  const order = [
+    '<p id="barcode-line"></p>',
+    `<button id="retry-lookup" class="btn-quiet" type="button" hidden>${SCAN.retryLookup}</button>`,
+    '<label for="name">Name</label><input id="name" maxlength="100" autocomplete="off">',
+    '<label for="date">Expiry date</label><input id="date" type="date">',
+    '<button id="add-button" class="add" type="submit">Add item</button>',
+    `<button id="cancel" class="btn-quiet" type="button">${SCAN.cancel}</button>`,
+    `<p id="add-paused" class="notice" hidden>${SYNC.addingPaused}</p>`,
+    '<div id="form-alert" role="alert" class="alert"></div>',
+    `>${SCAN.attribution}<`,
+  ];
+  let at = -1;
+  for (const s of order) {
+    const i = html.indexOf(s);
+    assert.ok(i > at, `${s} in order`);
+    at = i;
+  }
+  assert.ok(html.includes(`<p id="read-only" class="notice" hidden>${errorMessage('read_only')}</p>`));
+  assert.ok(html.indexOf('<div id="offline" class="banner" role="alert" hidden>') < html.indexOf('<h1 id="title"'));
+  assert.doesNotMatch(html, /tabindex="[1-9]/, 'no positive tabindex (Rule 123)');
 });
