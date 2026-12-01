@@ -29,6 +29,12 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | discover+ux | general-purpose agent acting as product-scoper and ux-designer, opus [phase:discover][phase:ux][class:judgement] | 150.0k |
 | look | general-purpose agent acting as ux-designer, opus [phase:look][class:judgement] | 148.8k |
 | design | general-purpose agent acting as architect, opus [phase:design][class:judgement]; wrote design.md and ADR 0009-0018 itself, nothing retyped | 315.5k |
+| R1 build T1-T3 | general-purpose agent as builder, opus [phase:build][class:coding] | 290.0k |
+| tests H0 | general-purpose agent as test author, opus [phase:plan][class:coding] | 221.0k |
+| tests A1 | test author | 229.8k |
+| tests A2 | test author | 288.0k |
+| tests HD | test author (hidden) | 288.6k |
+| tests HE | test author (hidden) | 266.0k |
 | ux amend for B | general-purpose agent acting as ux-designer, opus [phase:ux][class:judgement] | 150.4k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
@@ -121,3 +127,15 @@ LEAD re-ran: npm test 762 tests, 761 pass, 0 fail, 1 skipped (baseline 663/662/0
 GO/NO-GO: design risks R1 (wasm compiles under CSP with 'wasm-unsafe-eval'; override and prepare options as ADR 0015), R2 (video srcObject under default-src 'none') and R3 (fake camera decodes) are PROVEN by a real run, no workaround. This removes the fallback question (native detector + typed number only) from the owner's table.
 Builder decisions kept: vendor files loaded in main.js at start (a missing file makes startup fail); page headers only on a 200; camera.start ignores presses while starting and ends a late stream if stopped meanwhile; extras beyond the T3 minimum (401 redirect, camera error texts, 'Camera off.', stop on link click/visibilitychange/pagehide); 'Look up' and the field exist but are not wired until T11. No new on-screen strings beyond ux.md rows 1-30 (row 18 field errors left for T11). Builder note: the verification step 7 one-liner needs Number(...) on Node 22.23 (process.exit rejects a boolean).
 Process note: a WIP commit (9f3da4c) was made by LEAD mid-run at the stop hook's request; the builder's report says it committed nothing.
+
+## Test phase summary (2026-12-01, dark run)
+Authors (none is a builder): H0 (done above), A1 acceptance AC-J24..J31, A2 acceptance AC-J32..J38, HD hidden server (127 tests, 9 files), HE hidden client/headers/regression (59 tests, 5 files). Hidden files live only in .holdout-hidden/change-2/ (gitignored) and are never shown to builders.
+LEAD re-ran after all authors finished (before R2): npm test 762 tests, 761 pass, 0 fail, 1 skipped; npm run test:acceptance 150 tests, 108 pass, 42 fail; change-1 acceptance alone 94/94; change-2 acceptance per file: j24 5/5, j25 0/4, j26 2/3, j27 0/2, j27b 2/3, j28 2/6, j29 0/5, j30 0/1, j31 0/5, j32 0/2, j33 0/2, j34 0/3, j35 0/1, j36 0/3, j37 1/4, j38 2/7 (56 tests, 42 red); npm run test:holdout 186 tests, 52 pass, 134 fail (HD 122 red + HE 12 red, as reported). The authors' own summaries overstated their red counts (A1 said 26, actual 22; A2 said 22, actual 20): LEAD numbers are the ones above. Reasons per test come from the authors (each RED said to be missing behaviour: 404 route, missing module, missing typed path/result states/return line, no migration 3); LEAD did not independently re-derive each reason. Frozen modules clean against f176b26.
+Spec findings from the authors, decided by LEAD:
+- AC-J35 (ux.md:282) cannot happen as written: change-1 Rule 63.3 refreshes only the caller's session, so Sam's session ends exactly at the plan end (HTTP 401 session_ended). A2's test moves the server clock 1 day before Sam joins. AMEND (LEAD): AC-J35 is satisfied by that setup; ux.md is not edited, this line is the record. Door: two-way.
+- Offline-banner announcement (ux.md:81 vs 83, Rule 122): the banner's role=alert is the only announcement; role=status does not repeat the failed text (A1 follows Rule 122).
+- Permission state 'denied' (Rule 120): headless Chromium answers 'denied' for an ungranted camera even though getUserMedia resolves; A1's held-camera fake reports 'prompt'. DEFAULT (LEAD, dark run): 'denied' does not show 'Permission asked' and is not treated as an error by itself; the real getUserMedia result decides. Open for the owner only as a wording matter.
+- A late lookup answer arriving after Cancel or after leaving the page is ignored (HE encodes this; design is silent): ACCEPTED as the requirement.
+- Rule 109 vs ux: tabs/newlines removed by \p{Cc} before whitespace collapse (design.md 325-326) and Rule 104 strips all whitespace in a typed number. Taken as the spec as written; the tab case is not asserted.
+- Open numbers the spec leaves unspecified (Retry-After rounding, coolingFor unit, which reason wins) are not asserted.
+Independent hidden-test check (fresh agent) requested before R2; findings go back to HD/HE authors.
