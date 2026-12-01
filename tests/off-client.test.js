@@ -159,8 +159,13 @@ test('a 200 must be application/json (Rule 108.4)', async () => {
   const body = json({ code: KEY, status: 1, product: { product_name: 'Coke' } });
   assert.equal((await get(200, body, { 'content-type': 'text/plain' })).reason, 'type');
   assert.equal((await get(200, body, {})).reason, 'type');
-  assert.equal((await get(200, body, { 'content-type': 'application/jsonp' })).outcome, 'found', 'starts with application/json');
+  // review-round-1.md S2: the same strict test as server/http/body.js (application/json, optional parameters only).
+  assert.equal((await get(200, body, { 'content-type': 'application/jsonp' })).reason, 'type');
+  assert.equal((await get(200, body, { 'content-type': 'application/json-evil' })).reason, 'type');
+  assert.equal((await get(200, body, { 'content-type': 'application/jsonx; charset=utf-8' })).reason, 'type');
   assert.equal((await get(200, body, { 'content-type': 'Application/JSON; charset=utf-8' })).outcome, 'found');
+  assert.equal((await get(200, body, { 'content-type': 'application/json;charset=utf-8' })).outcome, 'found');
+  assert.equal((await get(200, body, { 'content-type': 'application/json' })).outcome, 'found');
 });
 
 test('size: 16,384 bytes is read, 16,385 is failed/size (Rule 108.4)', async () => {
@@ -203,8 +208,13 @@ test('code mismatch after padding to 13 is failed/mismatch; equal after padding 
   assert.equal((await upc.get('0737628064502')).outcome, 'found');
   const ean8 = createOffClient({ baseUrl: OFF_BASE_URL, fetchImpl: async () => new Response(ok('96385074'), { headers: { 'content-type': 'application/json' } }) });
   assert.equal((await ean8.get('96385074')).outcome, 'found');
-  // A non-string code is not compared.
-  assert.equal((await get(200, json({ code: 5449000000996, status: 1, product: { product_name: 'N' } }))).outcome, 'found');
+  // review-round-1.md S1: a number, a missing code or any other type is mismatch.
+  for (const code of [5449000000996, null, true, ['5449000000996'], { v: '5449000000996' }]) {
+    assert.deepEqual(await get(200, json({ code, status: 1, product: { product_name: 'N' } })), { outcome: 'failed', reason: 'mismatch' }, json(code));
+  }
+  assert.deepEqual(await get(200, json({ status: 1, product: { product_name: 'N' } })), { outcome: 'failed', reason: 'mismatch' }, 'missing code');
+  assert.deepEqual(await get(200, '{"__proto__":{"code":"5449000000996"},"status":1,"product":{"product_name":"N"}}'), { outcome: 'failed', reason: 'mismatch' }, 'inherited code');
+  assert.deepEqual(await get(200, json({ status: 0 })), { outcome: 'failed', reason: 'mismatch' }, 'a 200 without code, even status 0');
   // Mismatch wins over an unknown status (order 5 before 6).
   assert.equal((await get(200, json({ code: '4006381333931', status: 0 }))).reason, 'mismatch');
 });
@@ -213,16 +223,16 @@ test('status !== 1 or a product that is not an object is unknown (Rule 108.6)', 
   for (const v of [{ status: 0 }, { status: '1', product: { product_name: 'N' } }, { product: { product_name: 'N' } },
     { status: 1 }, { status: 1, product: null }, { status: 1, product: [] }, { status: 1, product: 'N' },
     { status: 1, product: ['N'] }]) {
-    assert.deepEqual(await get(200, json(v)), { outcome: 'unknown' }, json(v));
+    assert.deepEqual(await get(200, json({ code: KEY, ...v })), { outcome: 'unknown' }, json(v));
   }
 });
 
 test('an empty, non-string or inherited product_name is unknown (Rule 108.7)', async () => {
   for (const name of ['', '   ', '‮​', null, 5, ['N'], { a: 1 }]) {
-    assert.deepEqual(await get(200, json({ status: 1, product: { product_name: name } })), { outcome: 'unknown' }, json(name));
+    assert.deepEqual(await get(200, json({ code: KEY, status: 1, product: { product_name: name } })), { outcome: 'unknown' }, json(name));
   }
-  assert.deepEqual(await get(200, '{"status":1,"product":{"__proto__":{"product_name":"Polluted"}}}'), { outcome: 'unknown' });
-  assert.deepEqual(await get(200, '{"__proto__":{"status":1},"product":{"product_name":"N"}}'), { outcome: 'unknown' });
+  assert.deepEqual(await get(200, `{"code":"${KEY}","status":1,"product":{"__proto__":{"product_name":"Polluted"}}}`), { outcome: 'unknown' });
+  assert.deepEqual(await get(200, `{"code":"${KEY}","__proto__":{"status":1},"product":{"product_name":"N"}}`), { outcome: 'unknown' });
   assert.equal(({}).product_name, undefined, 'no prototype pollution');
 });
 

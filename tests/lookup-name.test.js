@@ -70,3 +70,12 @@ test('every non-empty output passes the frozen validateInput name rule unchanged
     assert.equal(r.name, name);
   }
 });
+
+test('review-round-1.md S3: lone surrogates become U+FFFD before cleaning, so the first answer equals the cached one', () => {
+  assert.equal(cleanProductName('Soup \uD800 pot'), 'Soup � pot');
+  assert.equal(cleanProductName('\uDC00Tea'), '�Tea');
+  const once = cleanProductName(`Mix\uD83D ${'y'.repeat(120)}`);
+  assert.ok(once.isWellFormed());
+  // What SQLite / JSON round-trips hand back is the well-formed text; cleaning it again changes nothing.
+  assert.equal(cleanProductName(once), once);
+});

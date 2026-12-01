@@ -3,6 +3,7 @@
 // `failed` outcome with a reason code; upstream text never leaves this module.
 import { cleanProductName } from './name.js';
 import { LOOKUP, OFF_BASE_URL } from '../services/lookup.js';
+import { isJsonType } from '../http/body.js';
 
 /**
  * @typedef {{outcome: 'found', name: string} | {outcome: 'unknown'}
@@ -75,8 +76,8 @@ async function interpret(res, key, maxBytes) {
   }
   if (status !== 200) { await discard(res, 0); return failed('status', { status }); }
 
-  const type = (res.headers.get('content-type') ?? '').trim().toLowerCase();
-  if (!type.startsWith('application/json')) { await discard(res, 0); return failed('type'); }
+  // review-round-1.md S2: the same strict JSON-type test as the request side (application/json, parameters only).
+  if (!isJsonType(res.headers.get('content-type'))) { await discard(res, 0); return failed('type'); }
 
   const bytes = await readCapped(res.body, maxBytes);
   if (bytes === null) return failed('size');
@@ -89,8 +90,10 @@ async function interpret(res, key, maxBytes) {
   if (!isObject(data)) return failed('json');
 
   // Only status, code and product.product_name are read, each own property with a type check (no spreading).
+  // review-round-1.md S1: `code` must be an own string equal to the key after padding to 13; anything else (a number,
+  // missing, another type) is a mismatch.
   const code = Object.hasOwn(data, 'code') ? data.code : undefined;
-  if (typeof code === 'string' && code.padStart(13, '0') !== key.padStart(13, '0')) return failed('mismatch');
+  if (typeof code !== 'string' || code.padStart(13, '0') !== key.padStart(13, '0')) return failed('mismatch');
   const product = Object.hasOwn(data, 'product') ? data.product : undefined;
   if ((Object.hasOwn(data, 'status') ? data.status : undefined) !== 1 || !isObject(product)) return { outcome: 'unknown' };
   const name = cleanProductName(Object.hasOwn(product, 'product_name') ? product.product_name : undefined);
