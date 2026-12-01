@@ -28,6 +28,7 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | setup | lead (this session) | not reported by the harness |
 | discover+ux | general-purpose agent acting as product-scoper and ux-designer, opus [phase:discover][phase:ux][class:judgement] | 150.0k |
 | look | general-purpose agent acting as ux-designer, opus [phase:look][class:judgement] | 148.8k |
+| design | general-purpose agent acting as architect, opus [phase:design][class:judgement]; wrote design.md and ADR 0009-0018 itself, nothing retyped | 315.5k |
 | ux amend for B | general-purpose agent acting as ux-designer, opus [phase:ux][class:judgement] | 150.4k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
@@ -85,3 +86,12 @@ Owner's words: "use the defaults, approve S1 and S2".
 | 7 | Rule S1 (camera button always full-width outline, 2 px blue) and Rule S2 (page scrolls to show the whole camera picture on start) | APPROVED | two-way |
 | - | Layout B, the button fix, the 6 changed strings (headings swapped, 'below' to 'above' in 5) and the other 24 strings | taken as approved by 'use the defaults'; wording stays a draft until the owner reads the final build |  |
 Gate: the `design-approved` label is still NOT on issue #2 (checked 2026-12-01). Only the owner adds it. Nothing past the look step starts until it is there.
+
+## design-approved gate passed (2026-12-01)
+The owner added `design-approved` to issue #2 (first to #1 by mistake; verified from the issue events on 2026-12-01 15:29:50 UTC, actor jyeann). No `verdict:` line was written by me.
+
+## Design phase (2026-12-01)
+design.md (538 lines, rules 104-128) and ADR 0009-0018 written by the architect agent. LEAD verified two of its 13 'conflicts found' directly in the code: server/http/security.js sends `Permissions-Policy: camera=()` on every response and its CSP has no 'wasm-unsafe-eval' (so, unamended, the camera and the decoder would both fail; the spike ran with no CSP). Not re-verified by LEAD: C3-C13, the cache and rate-limit numbers.
+Owner questions open (from the architect): (1) legal: is the shared name cache (30 days, max 10,000 rows) ODbL-derived; is 30 days right; PT_LOOKUP=off is the stop button; (2) confirm limits: 20 per person and 40 per household per minute, upstream 1 per second with bursts of 5; (3) bump package.json to 0.3.0 to match the User-Agent; (4) third-party notices at /vendor/THIRD-PARTY-NOTICES.txt linked from no page: enough, or add a link (new on-screen text)?; (5) live-camera check skips with a printed reason where ffmpeg is missing: accept?
+Riskiest assumptions: R1 Chromium compiles the wasm under our CSP with wasm-unsafe-eval (spike had no CSP); R2 video srcObject is not blocked by default-src 'none'; R3 the fake camera video decodes; R4 Open Food Facts keeps its shapes and tolerates 1 request per second; R5 moving add code out of app.js changes no change 1 behaviour; R6 Node fetch ignores a proxy (every real lookup fails behind one; tests use a fixture).
+Size: XL as one PR (agent suggests 4 tickets). Door: two-way for code; the vendored files and host are one-way (ADR 0008).
