@@ -23,7 +23,7 @@ export function registerItemRoutes(router, { items, exporter = null }) {
   }, { auth: 'session' });
 
   router.add('POST', '/api/items/import', ({ req, body, session }) => (
-    { status: 201, body: items.importItems(session.userId, body, req.headers['idempotency-key']) }), { auth: 'csrf' });
+    { status: 201, body: items.importItems(session.userId, body, req.headers['idempotency-key']) }), { auth: 'csrf', bodyLimit: 'import' });
 
   if (exporter) {
     // Rules 91, 92: attachments with the slug and the user's local date.

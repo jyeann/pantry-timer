@@ -18,13 +18,15 @@ export async function createPage({ doc = document, api = createApi(), navigate =
     error.textContent = checkoutError(r);
   };
 
-  const me = await api.loadMe(); // the CSRF token for the confirm POST (Rule 55)
-  if (me.status === 401) { fail(me); return; }
-
+  // The listener is attached before any await so a click made while the page is still loading is not lost;
+  // the confirm POST waits for the CSRF token from /api/me (Rule 55).
+  const mePromise = api.loadMe();
   let busy = false;
   confirm.addEventListener('click', async () => {
     if (busy || !sessionId) { if (!sessionId) error.textContent = CHECKOUT.failed; return; }
     busy = true;
+    const who = await mePromise;
+    if (who.status === 401) { busy = false; fail(who); return; }
     error.textContent = '';
     confirm.textContent = CHECKOUT.confirming;
     confirm.setAttribute('aria-disabled', 'true');
@@ -36,6 +38,8 @@ export async function createPage({ doc = document, api = createApi(), navigate =
     fail(r);
   });
 
+  const me = await mePromise;
+  if (me.status === 401) { fail(me); return; }
   if (!sessionId) { error.textContent = CHECKOUT.failed; return; }
   const r = await send('GET', `/api/billing/checkout/${encodeURIComponent(sessionId)}`);
   if (r.status === 200 && r.body.status === 'completed') { navigate(PLAN_PAGE); return; }
@@ -43,4 +47,4 @@ export async function createPage({ doc = document, api = createApi(), navigate =
   else if (r.body.status === 'expired') error.textContent = CHECKOUT.failed;
 }
 
-createPage();
+if (typeof document !== 'undefined') createPage();

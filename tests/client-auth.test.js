@@ -5,7 +5,7 @@ import { createDocument, el } from './fake-dom.js';
 import { createApi } from '../src/client/api.js';
 import { setFieldError, clearFieldErrors, renderSummary, showProblems, wireShowHide, problemItems } from '../src/client/forms.js';
 import { createCountdown } from '../src/client/countdown.js';
-import { readNotice, dropNoticeParam, mountAccountMenu, writeStatus } from '../src/client/frame.js';
+import { readNotice, dropNoticeParam, mountAccountMenu, writeStatus, announcesNotice } from '../src/client/frame.js';
 import { safeOutboxLink, renderOutbox } from '../src/client/outbox-view.js';
 
 // ---------- api.js ----------
@@ -201,6 +201,11 @@ test('readNotice maps a known notice key to its text and ignores unknown keys (R
   assert.deepEqual(readNotice('?next=%2Fapp&notice=session-ended'), { key: 'session-ended', text: 'Your session ended. Sign in again to continue.' });
   assert.equal(readNotice('?notice=evil'), null);
   assert.equal(readNotice(''), null);
+});
+
+test('the joined notice stays in its visible banner only; other notices are also announced (ux.md J2.3, J10.4, J14.3)', () => {
+  assert.equal(announcesNotice('joined'), false);
+  for (const key of ['welcome', 'upgraded', 'signed-out']) assert.equal(announcesNotice(key), true, key);
 });
 
 test('dropNoticeParam removes only notice from the address bar with replaceState (Rule 62)', () => {

@@ -71,6 +71,7 @@ describe('renderPlan', () => {
     const buttons = renderPlan(doc, els, describePlan(active, NY));
     assert.equal(els.current.textContent, 'Current plan: Household. Renews on 7/15/2026. (test mode)');
     assert.equal(els.current.children.at(-1).textContent, '(test mode)');
+    assert.equal(els.current.children[0].textContent, 'Current plan: Household. Renews on 7/15/2026.', 'the line alone is its own element');
     assert.equal(els.actions.children.length, 1);
     assert.equal(buttons.cancel.textContent, 'Cancel Household plan');
     assert.equal(buttons.cancel.getAttribute('type'), 'button');

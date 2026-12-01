@@ -77,7 +77,10 @@ export function buildEditRow(doc, item, values = {}) {
   const li = make(doc, 'li', 'item editing');
   li.setAttribute('data-id', String(item.id));
   const form = make(doc, 'form', 'edit');
-  form.setAttribute('aria-label', ITEMS.editLabel(item.name));
+  // Visually hidden title as the form's name: the open row still contains the item name as text (ux.md J7.1).
+  const title = make(doc, 'p', 'sr', ITEMS.editLabel(item.name));
+  title.setAttribute('id', 'edit-title');
+  form.setAttribute('aria-labelledby', 'edit-title');
   form.setAttribute('novalidate', '');
   const name = make(doc, 'input');
   name.setAttribute('maxlength', '100');
@@ -95,9 +98,9 @@ export function buildEditRow(doc, item, values = {}) {
   cancel.setAttribute('type', 'button');
   const actions = make(doc, 'div', 'actions');
   actions.append(save, cancel);
-  form.append(field(doc, 'edit-name', ITEMS.name, name), field(doc, 'edit-date', ITEMS.expiryLabel, date), error, actions);
+  form.append(title, field(doc, 'edit-name', ITEMS.name, name), field(doc, 'edit-date', ITEMS.expiryLabel, date), error, actions);
   li.append(form);
-  return { li, form, name, date, save, cancel, error };
+  return { li, form, title, name, date, save, cancel, error };
 }
 
 /**

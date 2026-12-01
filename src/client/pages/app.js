@@ -1,7 +1,7 @@
 // /app list page (ux.md J2.3, J4.6, J6a, J6b, J7; design.md Rules 62, 68, 70 to 75, 77, 78, 103).
 // Wires the API, the list view, the Undo timer and the drafts. Text reaches the DOM through textContent only.
 import { createApi } from '../api.js';
-import { readNotice, dropNoticeParam, writeStatus, mountAccountMenu } from '../frame.js';
+import { readNotice, dropNoticeParam, writeStatus, mountAccountMenu, announcesNotice } from '../frame.js';
 import { setFieldError, clearFieldErrors } from '../forms.js';
 import { renderList, buildEditRow, findButton, rowPhrase, insertItem } from '../list-view.js';
 import { createUndo, isTextField, isUndoKey } from '../undo.js';
@@ -543,7 +543,7 @@ export async function createPage({
     $('welcome-text').textContent = notice.text;
     banner.hidden = false;
     $('welcome-close').addEventListener('click', () => { banner.hidden = true; h1.focus(); });
-    announce(notice.text);
+    if (announcesNotice(notice.key)) announce(notice.text);
     dropNoticeParam(location, history);
   }
 

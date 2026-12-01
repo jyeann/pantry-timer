@@ -14,6 +14,15 @@ export function readNotice(search, params) {
   return text === null ? null : { key, text };
 }
 
+/**
+ * Whether a notice is also written to the status region. ux.md J10.4 asks only for the visible banner after
+ * joining, so that sentence is not repeated in the status region; J2.3 and J14.3 ask for both.
+ * @param {string} key
+ */
+export function announcesNotice(key) {
+  return key !== 'joined';
+}
+
 /** Remove `notice` from the address bar after showing it (Rule 62). */
 export function dropNoticeParam(location, history) {
   const q = new URLSearchParams(location.search);

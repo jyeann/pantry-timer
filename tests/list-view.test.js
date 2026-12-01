@@ -93,7 +93,13 @@ test('buildEditRow is a form labelled "Edit <name>" with Name, Expiry date, thei
   const { doc } = listDoc();
   const r = buildEditRow(doc, items[0], { name: 'Oat milk', date: '2026-06-19' });
   assert.equal(r.form.tagName, 'FORM');
-  assert.equal(r.form.getAttribute('aria-label'), 'Edit Milk');
+  // Named by a visually hidden title inside the row, so the row still carries the item name as text.
+  assert.equal(r.form.getAttribute('aria-labelledby'), 'edit-title');
+  assert.equal(r.form.getAttribute('aria-label'), null);
+  assert.equal(r.title.id, 'edit-title');
+  assert.equal(r.title.className, 'sr');
+  assert.equal(r.title.textContent, 'Edit Milk');
+  assert.equal(r.form.children[0], r.title);
   assert.equal(r.name.value, 'Oat milk');
   assert.equal(r.date.value, '2026-06-19');
   assert.equal(r.name.id, 'edit-name');

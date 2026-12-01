@@ -24,7 +24,8 @@ function portFromCli() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let app;
   try {
-    app = await startServer({ port: portFromCli() });
+    // Rule 60: the process entry logs one JSON line per request in every mode, test included.
+    app = await startServer({ port: portFromCli(), log: (line) => process.stdout.write(`${line}\n`) });
   } catch (err) {
     process.stderr.write(`Pantry Timer did not start: ${err instanceof Error ? err.message : 'unknown error'}\n`);
     process.exit(1);

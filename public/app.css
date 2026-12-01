@@ -28,7 +28,7 @@ form{margin-bottom:1.5rem}
 label{display:block;font-weight:600;margin-bottom:.25rem}
 input{width:100%;min-height:44px;font:inherit;padding:.5rem .75rem;border:1px solid var(--pencil);border-radius:8px;background:var(--field);color:var(--marker)}
 input::placeholder{color:var(--pencil);opacity:1}
-input[type=checkbox]{width:24px;height:24px;min-height:24px;margin:10px}
+input[type=checkbox]{width:44px;height:44px;min-height:44px;margin:0;flex:none}
 input[aria-invalid=true]{border:2px solid var(--marker)}
 .field{margin-bottom:.75rem;min-width:0}
 .field-error,.err{margin:.25rem 0 0;font-weight:700;padding-left:.5rem;border-left:4px solid var(--marker)}
@@ -71,7 +71,10 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 .pw{display:flex;gap:.5rem;align-items:stretch}
 .pw input{flex:1;min-width:0}
 .pw .show{flex:none}
-.check{display:flex;flex-wrap:wrap;align-items:center}
+.link-row{flex-wrap:wrap}
+.link-row input{min-width:12rem}
+.solo{min-height:44px;display:inline-flex;align-items:center}
+.check{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .check label{flex:1;margin:0;font-weight:400}
 .check .field-error{flex-basis:100%}
 .err-links{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.25rem 0 0}

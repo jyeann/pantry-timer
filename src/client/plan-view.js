@@ -49,7 +49,10 @@ const LABELS = Object.freeze({ upgrade: PLAN.upgrade, cancel: PLAN.cancel, resum
  * @returns {Partial<Record<'upgrade' | 'cancel' | 'resume', HTMLButtonElement>>}
  */
 export function renderPlan(doc, els, view) {
-  els.current.textContent = view.line;
+  // The state line sits in its own element so it reads (and is found) without the "(test mode)" tag.
+  const text = doc.createElement('span');
+  text.textContent = view.line;
+  els.current.replaceChildren(text);
   if (view.testMode) {
     const tag = doc.createElement('span');
     tag.textContent = PLAN.testMode;
