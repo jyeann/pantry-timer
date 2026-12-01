@@ -86,7 +86,7 @@ test('AC-J10 invite and join load only from the own server', TEST_OPTS, () => wi
   await s.page.getByRole('link', { name: 'Sign up to join' }).or(s.page.getByRole('button', { name: 'Sign up to join' })).click();
   await s.page.waitForURL((u) => u.pathname === '/signup');
   await signup(s.page, 'sam@test.local', PASSWORD, 'Sam');
-  await expect(s.page.getByText("You joined Ana's household.", { exact: true })).toBeVisible();
+  await expect(s.page.getByText("You joined Ana's household.", { exact: true }).first()).toBeVisible();
   await finish(s);
   await finish(a);
 }));
