@@ -6,6 +6,7 @@ import { setFieldError, clearFieldErrors } from '../forms.js';
 import { renderList, buildEditRow, findButton, rowPhrase, insertItem } from '../list-view.js';
 import { createUndo, isTextField, isUndoKey } from '../undo.js';
 import { saveDrafts, takeDrafts, sessionEndedPath } from '../drafts.js';
+import { submitItem } from '../add-item.js';
 import { todayIso, resetDateFormatters } from '../../dates.js';
 import { validateInput, focusAfterRemove, NAME_ERROR, DATE_ERROR } from '../../items.js';
 import { counterText, limitSuffix, limitWarning, extraMembersNotice } from '../../shared/plans.js';
@@ -152,24 +153,25 @@ export async function createPage({
     $(nameErr ? ids[0] : ids[1]).focus();
   }
 
-  /** @param {{name: string, date: string}} raw the field values when Add was pressed */
+  /**
+   * Rule 72 via the shared add path (ADR-0016): submitItem validates and POSTs; this maps each outcome to
+   * /app's texts, focus and drafts exactly as before the extraction.
+   * @param {{name: string, date: string}} raw the field values when Add was pressed
+   */
   async function onAdd(raw) {
     clearAddMessages();
-    const v = validateInput(raw.name, raw.date);
-    if (!v.ok) { showFieldProblems(ADD_FIELDS, null, v.errors.name, v.errors.date); return; }
+    // Field errors are cleared before the request starts; an invalid outcome sets them again (as before).
     clearFieldErrors(doc, ADD_FIELDS);
-    let r;
-    try {
-      r = await api.request('POST', '/api/items', { name: v.name, expiry: v.expiry });
-    } catch {
+    const out = await submitItem({ api, raw });
+    if (out.kind === 'invalid') { showFieldProblems(ADD_FIELDS, null, out.errors.name, out.errors.date); return; }
+    if (out.kind === 'offline') {
       poller.reportOffline(); // Rule 77: banner, adding paused, typed input kept
       return;
     }
     poller.reportOnline();
-    const code = r.body && r.body.error ? r.body.error.code : null;
-    if (r.status === 201) {
-      const { item, itemCount } = r.body;
-      knownVersion = Math.max(knownVersion, r.body.version);
+    if (out.kind === 'added') {
+      const { item, itemCount } = out;
+      knownVersion = Math.max(knownVersion, out.version);
       items = insertItem(items, item);
       draw();
       // Clear only what was sent: values typed while the request ran are kept.
@@ -180,18 +182,18 @@ export async function createPage({
       }
       announce(ITEMS.added(item.name, rowPhrase(item.expiry, today(), windowDays), limitSuffix(plan, itemCount)));
       if (untouched) nameInput.focus();
-    } else if (r.status === 401) {
+    } else if (out.kind === 'session') {
       sessionEnded();
-    } else if (r.status === 400 && r.body?.error?.fields) {
-      const f = r.body.error.fields;
+    } else if (out.kind === 'fields') {
+      const f = out.fields;
       showFieldProblems(ADD_FIELDS, f, Boolean(f.name), Boolean(f.expiry));
-    } else if (r.status === 403 && code === 'no_household') {
+    } else if (out.kind === 'no_household') {
       navigate('/no-household');
-    } else if (r.status === 403 && code) {
-      showAddError(code);
+    } else if (out.kind === 'refused') {
+      showAddError(out.code);
       nameInput.focus();
     } else {
-      addAlert.textContent = ITEMS.saveFailed(v.name); // Rule 77
+      addAlert.textContent = ITEMS.saveFailed(out.name); // Rule 77
     }
   }
   for (const [input, id] of [[nameInput, 'name'], [dateInput, 'date']]) {

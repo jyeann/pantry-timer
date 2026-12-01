@@ -55,8 +55,8 @@ function fakeReq(chunks, headers = {}) {
   return r;
 }
 
-test('body limits are 16 KiB, 256 KiB for import and 64 KiB for the webhook (Security notes)', () => {
-  assert.deepEqual({ ...BODY_LIMITS }, { default: 16384, import: 262144, webhook: 65536 });
+test('body limits are 16 KiB, 256 KiB for import, 64 KiB for the webhook and 1 KiB for lookup (Security notes; change 2 Rule 94 amended)', () => {
+  assert.deepEqual({ ...BODY_LIMITS }, { default: 16384, import: 262144, webhook: 65536, lookup: 1024 });
 });
 
 test('readBody returns the bytes within the limit', async () => {

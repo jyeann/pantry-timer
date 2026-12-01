@@ -16,6 +16,7 @@ export const PAGES = Object.freeze([
   { pattern: '/privacy', page: 'privacy', access: 'open' },
   { pattern: '/app', page: 'app', access: 'session', member: true },
   { pattern: '/app/items/:id', page: 'app-item', access: 'session', member: true },
+  { pattern: '/app/scan', page: 'app-scan', access: 'session', member: true },
   { pattern: '/settings/account', page: 'settings-account', access: 'session' },
   { pattern: '/settings/household', page: 'settings-household', access: 'session', member: true },
   { pattern: '/settings/plan', page: 'settings-plan', access: 'session', member: true },

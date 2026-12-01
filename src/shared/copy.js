@@ -12,6 +12,9 @@ const OWNER_ONLY = 'Only the owner can change the plan.';
 const NO_PLAN_END = 'No plan end to advance to.';
 const SIGNIN_RATE_LIMITED = 'Too many sign-in attempts. Wait 1 minute and try again.';
 const RESET_LINK_INVALID = 'This reset link has already been used or has expired. Ask for a new one.';
+// Change 2 lookup texts (ux.md rows 23 and 24), shared by the API messages and SCAN.
+const LOOKUP_FAILED = (digits) => `Could not look up ${digits} just now. Type the name, then enter the expiry date.`;
+const LOOKUP_RATE_LIMITED = 'Too many lookups in a short time. Type the name, or try the lookup again in 1 minute.';
 const tooShort = (params) => `Password must be at least 8 characters. Yours has ${params && Number.isInteger(params.length) ? params.length : 0}.`;
 
 /** API error messages by code (design.md API). Generic HTTP errors show the generic server text (API "Generic errors"). */
@@ -63,6 +66,8 @@ const ERROR_MESSAGES = Object.freeze({
   wrong_password: 'Current password is not right.',
   // NEW copy (design.md API import errors have no text), needs a human.
   invalid_items: 'The list saved in this browser could not be read, so there is nothing to import.',
+  // Change 2 (design.md API POST /api/lookup; ux.md row 23): params.barcode = the digits the person sent.
+  lookup_failed: (params) => LOOKUP_FAILED(param(params, 'barcode')),
 });
 
 function param(params, key) {
@@ -81,6 +86,8 @@ const CONTEXT_MESSAGES = Object.freeze({
   unsubscribe: Object.freeze({ token_invalid: 'This link to turn off reminders is not valid. Turn reminders off in Settings instead.' }),
   // NEW copy (design.md Open question 10: 429 text outside sign-in), needs a human.
   delete: Object.freeze({ rate_limited: 'Too many attempts. Wait 10 minutes and try again.' }),
+  // Change 2 (design.md API POST /api/lookup; ux.md row 24).
+  lookup: Object.freeze({ rate_limited: LOOKUP_RATE_LIMITED }),
 });
 
 /**
@@ -105,6 +112,13 @@ const FIELD_MESSAGES = Object.freeze({
   confirm: Object.freeze({ password_mismatch: ERROR_MESSAGES.password_mismatch }),
   name: Object.freeze({ required: NAME_ERROR }),
   expiry: Object.freeze({ invalid: DATE_ERROR }),
+  // Change 2 (design.md Rule 104, API POST /api/lookup; ux.md row 18), N = digits after stripping.
+  barcode: Object.freeze({
+    required: 'Enter the barcode number.',
+    digits: 'Use digits 0 to 9 only.',
+    length: (params) => `A barcode number has 8, 12 or 13 digits. Yours has ${params && Number.isInteger(params.length) ? params.length : 0}.`,
+    check_digit: 'The last digit does not match the others. Check each digit and try again.',
+  }),
 });
 
 /**
@@ -483,4 +497,58 @@ export const REMINDER_MAIL = Object.freeze({
   link: 'Turn off these reminders',
   // NEW copy, needs a human: lead-in of the absolute app link in the body.
   open: 'Open Pantry Timer',
+});
+
+/**
+ * /app/scan (change 2 ux.md "New copy needing owner approval", rows 1 to 30, verbatim; design.md Rule 128).
+ * Field errors (row 18) are FIELD_MESSAGES.barcode; the lookup API texts (rows 23, 24) are ERROR_MESSAGES.lookup_failed
+ * and CONTEXT_MESSAGES.lookup.rate_limited (ticket T8), the same strings as lookupFailed and rateLimited here.
+ */
+export const SCAN = Object.freeze({
+  appLink: 'Scan a barcode', // row 1
+  title: 'Scan a barcode · Pantry Timer', // row 2
+  h1: 'Scan a barcode', // row 2
+  intro: "Scan a product's barcode or type its number. We fill in the name; you add the expiry date.", // row 3
+  typeHeading: 'Type the number', // row 4
+  cameraHeading: 'Or use the camera', // row 4
+  checkHeading: 'Check and add', // row 4
+  startCamera: 'Start camera', // row 5
+  stopCamera: 'Stop camera', // row 5
+  lookUp: 'Look up', // row 5
+  retryLookup: 'Try the lookup again', // row 5
+  cancel: 'Cancel', // row 5
+  privacy: 'The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.', // row 6
+  videoLabel: 'Camera preview', // row 7
+  permissionAsked: 'Your browser is asking to use the camera. Choose Allow to scan.', // row 8
+  decoderLoading: 'Getting the scanner ready...', // row 9
+  scanning: 'Camera on. Point it at a barcode.', // row 10
+  nothingRead: 'No barcode found yet. Move closer, add light, or type the number above.', // row 11
+  stopped: 'Camera off.', // row 12
+  denied: 'Camera access is blocked. Type the barcode number above, or allow the camera in your browser settings and press Start camera again.', // row 13
+  noCamera: 'No camera found. Type the barcode number above.', // row 14
+  busy: 'The camera could not start. It may be in use by another app. Close it and press Start camera, or type the barcode number above.', // row 15
+  decoderFailed: 'The scanner could not load. Type the barcode number above.', // row 16
+  fieldLabel: 'Barcode number', // row 17
+  fieldHint: 'The 8, 12 or 13 digits under the stripes. Spaces are fine.', // row 17
+  lookingUp: (digits) => `Looking up ${digits}...`, // row 19
+  barcodeLine: (digits) => `Barcode: ${digits}`, // row 20
+  foundVisible: (name) => `Found: ${name}. Check the name, then enter the expiry date.`, // row 21
+  foundAnnounced: (name) => `Found ${name}. Check the name, then enter the expiry date.`, // row 21
+  unknown: (digits) => `No product name found for ${digits}. Type the name, then enter the expiry date.`, // row 22
+  lookupFailed: LOOKUP_FAILED, // row 23
+  rateLimited: LOOKUP_RATE_LIMITED, // row 24
+  duplicateNote: (name, phrase) => `Already in your list: ${name}, ${phrase}. Adding it again makes a second entry.`, // row 25
+  duplicateSuffix: ' It is already in your list.', // row 25
+  addedToast: (name) => `Added ${name}.`, // row 26
+  addedUndoSuffix: ' Press Ctrl+Z to undo.', // row 26
+  undone: (name) => `Undone. ${name} is not in your list.`, // row 27
+  undoFailed: (name) => `Could not undo. ${name} is still in your list. Remove it from the list instead.`, // row 28
+  cameraOffOnReturn: 'The camera turned off when you left this page. Press Start camera to scan again.', // row 29
+  attribution: 'Product data from Open Food Facts', // row 30
+  /** Rule 120 error state -> camera message (rows 13 to 15). */
+  cameraError: Object.freeze({
+    denied: 'Camera access is blocked. Type the barcode number above, or allow the camera in your browser settings and press Start camera again.',
+    no_camera: 'No camera found. Type the barcode number above.',
+    busy: 'The camera could not start. It may be in use by another app. Close it and press Start camera, or type the barcode number above.',
+  }),
 });

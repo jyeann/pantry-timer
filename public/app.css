@@ -136,3 +136,28 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 .import-panel{margin:.5rem 0 1rem;padding:.75rem;border:2px solid var(--line)}
 .import-panel h2{margin-top:0}
 .sync-line{color:var(--pencil);font-size:14px}
+.btn-outline{min-height:44px;min-width:44px;padding:.5rem 1.25rem;font:inherit;font-weight:700;border:2px solid var(--biro);border-radius:8px;background:transparent;color:var(--biro);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.full{width:100%}
+.preview{display:block;width:100%;max-width:100%;height:auto;margin:.75rem 0;background:#000}
+.preview[hidden],.scan-link[hidden]{display:none}
+/* review-round-1.md F7: the approved B mock's decorative aiming frame (aria-hidden) over the live preview. */
+.cam{position:relative}
+.cam .preview{margin:.75rem 0}
+.cam .aim{position:absolute;left:15%;right:15%;top:30%;bottom:30%;pointer-events:none}
+.cam .preview[hidden]+.aim{display:none}
+.aim i{position:absolute;width:24px;height:24px;border:4px solid #F2F3F0}
+.aim i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+.aim i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.aim i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+.aim i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.aim b{position:absolute;left:6%;right:6%;top:50%;height:3px;background:#E6D6A2;animation:aim-line 2s ease-in-out infinite alternate}
+/* review-round-2.md G7: a thin dark ring keeps the corners and the line visible on a bright picture. */
+.aim i{filter:drop-shadow(0 0 1px rgba(0,0,0,.85)) drop-shadow(0 0 1px rgba(0,0,0,.85))}
+.aim b{box-shadow:0 0 0 1px rgba(0,0,0,.7)}
+/* review-round-2.md G7: visible space under "Try the lookup again" before the Name label. */
+#retry-lookup{margin-bottom:.75rem}
+@keyframes aim-line{from{top:12%}to{top:88%}}
+/* review-round-1.md F8 / F1: "Add item" while adding is paused or a lookup runs: aria-disabled, still focusable. */
+.add[aria-disabled="true"]{opacity:.6;cursor:not-allowed}
+.scan-link{margin:.25rem 0 .5rem}
+.scan-link a{min-height:44px;display:inline-flex;align-items:center}

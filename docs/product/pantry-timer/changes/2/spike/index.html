@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><script src="/ponyfill.js"></script><body><script>
+window.run = async (img) => {
+  const A = BarcodeDetectionAPI;
+  A.setZXingModuleOverrides?.({ locateFile: (p) => '/' + p });
+  const d = new A.BarcodeDetector({ formats: ['ean_13','ean_8','upc_a','upc_e'] });
+  const el = new Image(); el.src = img; await el.decode();
+  const t0 = performance.now();
+  const r = await d.detect(el);
+  return { ms: Math.round(performance.now()-t0), r: r.map(x=>({v:x.rawValue,f:x.format})) , keys:Object.keys(A)};
+};
+</script>

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan layout B, Number first · Pantry Timer</title>
+<link rel="icon" href="data:,">
+<!-- Change 2 design mock for /app/scan, layout B "number first" (owner's choice, 2026-12-01).
+Look 1 "Masking tape" tokens unchanged (changes/1/screens/tokens.md, public/app.css).
+Follows changes/2/ux.md as amended for B: section order, strings, button roles (Rule S1).
+Static: no script, no requests to any host. -->
+<style>
+:root{--enamel:#F2F3F0;--marker:#1D2334;--pencil:#4F5665;--tape:#E6D6A2;--tape-ink:#1D2334;--biro:#2A4A99;--on-biro:#FFFFFF;--line:#C9CCD3;--field:#FFFFFF;--warn-bg:#FFF6D6;--cam:#0E1116;--cam-ink:#F2F3F0;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--enamel:#16191F;--marker:#E8EAEE;--pencil:#A8AEBA;--tape:#5A4F33;--tape-ink:#F6EDCF;--biro:#A3B8F2;--on-biro:#101624;--line:#3A404C;--field:#1E222A;--warn-bg:#2E2A1C;--cam:#06080B;--cam-ink:#E8EAEE}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--enamel);color:var(--marker);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
+a{color:var(--biro)}
+:focus-visible,.focus{outline:3px solid var(--biro);outline-offset:3px}
+.mock{background:var(--marker);color:var(--enamel);font-size:14px;padding:.5rem 1rem;margin:0}
+.mock a{color:inherit}
+.mock-tag{display:inline-block;margin:1.5rem 0 0;padding:0 .5rem;font-size:14px;font-weight:700;border:2px dashed var(--pencil);color:var(--marker)}
+.mock-note{margin:.5rem 0;padding:0 .5rem;font-size:14px;border:2px dashed var(--pencil);color:var(--marker)}
+.states{display:grid;gap:0 2rem;padding:0 1rem;max-width:72rem;margin:0 auto}
+@media (min-width:1100px){.states{grid-template-columns:1fr 1fr}}
+.screen{max-width:34rem;width:100%;margin:0 auto;padding:0 0 2rem;border-bottom:2px dashed var(--line);min-width:0}
+header.top{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.5rem 0 1rem}
+.word{font-weight:700;font-size:20px;text-decoration:none;color:var(--marker);min-height:44px;display:inline-flex;align-items:center}
+.btn-quiet{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 .75rem;font:inherit;font-weight:600;color:var(--biro);background:transparent;border:1px solid var(--line);border-radius:8px;text-decoration:none;cursor:pointer}
+h1{font-size:28px;line-height:1.2;margin:.25rem 0 .5rem}
+h2{font-size:20px;line-height:1.2;margin:1.75rem 0 .75rem}
+p{overflow-wrap:anywhere}
+.back{margin:0}.back a{min-height:44px;display:inline-flex;align-items:center}
+.intro{margin:.25rem 0 .5rem}
+.counter{margin:0;color:var(--pencil)}
+label{display:block;font-weight:600;margin-bottom:.25rem}
+input{width:100%;min-height:44px;font:inherit;padding:.5rem .75rem;border:1px solid var(--pencil);border-radius:8px;background:var(--field);color:var(--marker)}
+.field{margin-bottom:.75rem;min-width:0}
+.hint{margin:.25rem 0 0;color:var(--pencil);font-size:14px}
+/* Filled primary: one per state at most once "Check and add" is open (Rule S1). */
+.btn{min-height:44px;min-width:44px;padding:.5rem 1.25rem;font:inherit;font-weight:700;border:2px solid var(--biro);border-radius:8px;background:var(--biro);color:var(--on-biro);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+/* Outline secondary: same size and box as .btn, transparent fill, 2px biro border, biro text (Rule S1). */
+.btn.outline{background:transparent;color:var(--biro)}
+.wide{width:100%}
+.privacy{color:var(--pencil);font-size:14px;margin:.5rem 0}
+.msg,.result{margin:.75rem 0;font-weight:700;padding-left:.5rem;border-left:4px solid var(--marker)}
+.dup{margin:.5rem 0 0;padding:.5rem .75rem;background:var(--warn-bg);color:var(--marker);border-left:4px solid var(--marker);font-size:14px}
+.code{margin:0 0 .75rem;color:var(--pencil)}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.attrib{color:var(--pencil);font-size:14px;margin:2rem 0 0}
+/* camera drawing (mock only: the real page shows the live video here) */
+.cam{position:relative;width:100%;aspect-ratio:4/3;max-height:20rem;background:var(--cam);border-radius:8px;overflow:hidden;margin:.75rem 0}
+.cam .draw{position:absolute;left:.5rem;top:.5rem;margin:0;font-size:14px;color:var(--cam-ink);background:rgba(0,0,0,.55);padding:0 .4rem;border:1px dashed var(--cam-ink)}
+.aim{position:absolute;left:15%;right:15%;top:30%;bottom:30%}
+.aim i{position:absolute;width:24px;height:24px;border:4px solid var(--cam-ink)}
+.aim i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+.aim i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.aim i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+.aim i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.aim b{position:absolute;left:6%;right:6%;top:50%;height:3px;background:#E6D6A2}
+.bars{position:absolute;left:28%;right:28%;top:38%;bottom:38%;background:repeating-linear-gradient(90deg,#d9d9d9 0 3px,transparent 3px 5px,#d9d9d9 5px 6px,transparent 6px 10px);opacity:.55}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (min-width:600px){.addrow{display:flex;gap:.75rem;align-items:flex-end}.addrow .field{flex:1}}
+</style>
+</head>
+<body>
+<p class="mock mockonly">Design mock for the scan page, layout B "Number first" (chosen by the owner). Not yet approved. Order: "Type the number", then "Or use the camera", then the result and "Check and add". States: <a href="#s-idle">Idle</a>, <a href="#s-scanning">Scanning</a>, <a href="#s-found">Found, already in the list</a>, <a href="#s-denied">Camera blocked</a>. A blue ring marks where focus is.</p>
+<div class="states">
+
+<section class="screen" id="s-idle" aria-label="State: Idle (page just opened)">
+<p class="mock-tag mockonly">State: Idle (page just opened). Focus: the page title</p>
+<header class="top"><a class="word" href="#">Pantry Timer</a><button class="btn-quiet" type="button">Account: Ana</button></header>
+<main>
+<h1 tabindex="-1" class="focus">Scan a barcode</h1>
+<p class="back"><a href="#">Back to the list</a></p>
+<p class="intro" data-c="main text">Scan a product's barcode or type its number. We fill in the name; you add the expiry date.</p>
+<p class="counter" data-c="counter">12 of 30 items (Free plan)</p>
+<section aria-labelledby="hnum-idle"><h2 id="hnum-idle">Type the number</h2>
+<div class="field"><label for="bn-idle">Barcode number</label><input id="bn-idle" inputmode="numeric" autocomplete="off" maxlength="20" aria-describedby="bh-idle"><p class="hint" id="bh-idle" data-c="hint">The 8, 12 or 13 digits under the stripes. Spaces are fine.</p></div>
+<button class="btn wide" type="button">Look up</button></section>
+<section aria-labelledby="hcam-idle"><h2 id="hcam-idle">Or use the camera</h2>
+<button class="btn outline wide" type="button" data-c="outline button">Start camera</button>
+<p class="privacy" data-c="privacy line">The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.</p>
+<p class="msg" id="camera-msg-idle" hidden></p></section>
+<p class="result" id="result-idle" hidden></p>
+<p class="attrib" data-c="attribution">Product data from Open Food Facts</p>
+</main>
+</section>
+
+<section class="screen" id="s-scanning" aria-label="State: Scanning (camera on)">
+<p class="mock-tag mockonly">State: Scanning (camera on). Focus stays on "Stop camera"</p>
+<header class="top"><a class="word" href="#">Pantry Timer</a><button class="btn-quiet" type="button">Account: Ana</button></header>
+<main>
+<h1 tabindex="-1">Scan a barcode</h1>
+<p class="back"><a href="#">Back to the list</a></p>
+<p class="intro" data-c="main text">Scan a product's barcode or type its number. We fill in the name; you add the expiry date.</p>
+<p class="counter" data-c="counter">12 of 30 items (Free plan)</p>
+<section aria-labelledby="hnum-scan"><h2 id="hnum-scan">Type the number</h2>
+<div class="field"><label for="bn-scan">Barcode number</label><input id="bn-scan" inputmode="numeric" autocomplete="off" maxlength="20" aria-describedby="bh-scan"><p class="hint" id="bh-scan" data-c="hint">The 8, 12 or 13 digits under the stripes. Spaces are fine.</p></div>
+<button class="btn wide" type="button">Look up</button></section>
+<section aria-labelledby="hcam-scan"><h2 id="hcam-scan">Or use the camera</h2>
+<button class="btn outline wide focus" type="button" data-c="outline button">Stop camera</button>
+<p class="privacy" data-c="privacy line">The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.</p>
+<div class="cam" role="img" aria-label="Drawing of the camera preview"><div class="bars" aria-hidden="true"></div><div class="aim" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div><p class="draw mockonly">Drawing: the live camera picture shows here</p></div>
+<p class="mock-note mockonly">Read aloud, not shown (ux.md, open question): "Camera on. Point it at a barcode." On a phone the page scrolls so this picture is in view (Rule S2).</p></section>
+<p class="attrib" data-c="attribution">Product data from Open Food Facts</p>
+</main>
+</section>
+
+<section class="screen" id="s-found" aria-label="State: Found, already in the list (Check and add)">
+<p class="mock-tag mockonly">State: Found, already in the list. Focus: Expiry date</p>
+<header class="top"><a class="word" href="#">Pantry Timer</a><button class="btn-quiet" type="button">Account: Ana</button></header>
+<main>
+<h1 tabindex="-1">Scan a barcode</h1>
+<p class="back"><a href="#">Back to the list</a></p>
+<p class="intro" data-c="main text">Scan a product's barcode or type its number. We fill in the name; you add the expiry date.</p>
+<p class="counter" data-c="counter">12 of 30 items (Free plan)</p>
+<section aria-labelledby="hnum-found"><h2 id="hnum-found">Type the number</h2>
+<div class="field"><label for="bn-found">Barcode number</label><input id="bn-found" inputmode="numeric" autocomplete="off" maxlength="20" value="5449000000996" aria-describedby="bh-found"><p class="hint" id="bh-found" data-c="hint">The 8, 12 or 13 digits under the stripes. Spaces are fine.</p></div>
+<button class="btn outline wide" type="button" data-c="outline button">Look up</button></section>
+<section aria-labelledby="hcam-found"><h2 id="hcam-found">Or use the camera</h2>
+<button class="btn outline wide" type="button" data-c="outline button">Start camera</button>
+<p class="privacy" data-c="privacy line">The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.</p></section>
+<p class="result" data-c="status: found">Found: Coca-Cola Original. Check the name, then enter the expiry date.</p>
+<section aria-labelledby="hc-found"><h2 id="hc-found">Check and add</h2>
+<p class="code" data-c="barcode line">Barcode: 5449000000996</p>
+<div class="addrow"><div class="field"><label for="nm-found">Name</label><input id="nm-found" maxlength="100" value="Coca-Cola Original" aria-describedby="dp-found"><p class="dup" id="dp-found" data-c="duplicate note">Already in your list: Coca-Cola Original, 3 days left. Adding it again makes a second entry.</p></div></div>
+<div class="field"><label for="dt-found">Expiry date</label><input class="focus" id="dt-found" type="date"></div>
+<div class="actions"><button class="btn" type="button">Add item</button><button class="btn-quiet" type="button">Cancel</button></div>
+<div role="alert"></div></section>
+<p class="attrib" data-c="attribution">Product data from Open Food Facts</p>
+</main>
+</section>
+
+<section class="screen" id="s-denied" aria-label="State: Camera permission denied">
+<p class="mock-tag mockonly">State: Camera blocked. Focus: Barcode number</p>
+<header class="top"><a class="word" href="#">Pantry Timer</a><button class="btn-quiet" type="button">Account: Ana</button></header>
+<main>
+<h1 tabindex="-1">Scan a barcode</h1>
+<p class="back"><a href="#">Back to the list</a></p>
+<p class="intro" data-c="main text">Scan a product's barcode or type its number. We fill in the name; you add the expiry date.</p>
+<p class="counter" data-c="counter">12 of 30 items (Free plan)</p>
+<section aria-labelledby="hnum-den"><h2 id="hnum-den">Type the number</h2>
+<div class="field"><label for="bn-den">Barcode number</label><input class="focus" id="bn-den" inputmode="numeric" autocomplete="off" maxlength="20" aria-describedby="bh-den"><p class="hint" id="bh-den" data-c="hint">The 8, 12 or 13 digits under the stripes. Spaces are fine.</p></div>
+<button class="btn wide" type="button">Look up</button></section>
+<section aria-labelledby="hcam-den"><h2 id="hcam-den">Or use the camera</h2>
+<button class="btn outline wide" type="button" data-c="outline button">Start camera</button>
+<p class="privacy" data-c="privacy line">The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.</p>
+<p class="msg" data-c="status: denied">Camera access is blocked. Type the barcode number above, or allow the camera in your browser settings and press Start camera again.</p></section>
+<p class="attrib" data-c="attribution">Product data from Open Food Facts</p>
+</main>
+</section>
+
+</div>
+</body>
+</html>
