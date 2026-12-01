@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look 3, Pantry shelves · Pantry Timer</title>
+<!--
+Token plan, look 3 "Pantry shelves"
+Idea: the list is a cupboard. What needs eating sits on the front shelf at eye level; the rest waits on the shelf below. Order inside each shelf is still soonest first.
+Colours (light / dark):
+  wall   #ECF0EA / #141815   page, painted cupboard wall (sage-grey)
+  ink    #1A201C / #E5E9E4   text
+  dust   #4C5650 / #A6AFA7   secondary text
+  oak    #7A4C22 / #C08A52   the shelf boards, the one bold element
+  tin    #2B5884 / #93BCE8   buttons, links, focus
+Type: headings Optima,Candara,"Gill Sans","Segoe UI",sans-serif; body "Gill Sans","Gill Sans MT","Trebuchet MS",sans-serif.
+Scale 14 / 16 / 20 / 26 / 34 px, body 16/1.5, measure 36rem.
+Wireframe (375):
+  Ana's household
+  26 of 30 items (Free plan)
+  Add an item [ ... ]
+  What to eat first
+  Eat these first (4)
+   Greek yoghurt  [Expired][Eat first]  expired 2 days ago
+   Milk           [Eat first]           expires today
+  ==================== oak shelf =====
+  Later (22)
+   Rice            20 days left
+  ==================== oak shelf =====
+  Removed Bread. [Undo]
+Principles: the shelf board is the only heavy shape; items are plain text standing on it; shelf names are plain words.
+Review vs avoid list: draft put each item in an identical rounded card with a soft shadow (SaaS card kit) -> items are bare rows on a board.
+  Draft numbered the shelves 01/02 -> named shelves; no numbering.
+Removed accessory: a jar-silhouette icon beside each shelf heading.
+Open point: shelf grouping depends on the viewer's Eat-first window; the order within the whole list is unchanged.
+-->
+<style>
+:root{--wall:#ECF0EA;--ink:#1A201C;--dust:#4C5650;--oak:#7A4C22;--oak-edge:#5A3714;--tin:#2B5884;--on-tin:#FFFFFF;--line:#C3CBC4;--field:#FFFFFF;--warn-bg:#F7F1DC}
+@media (prefers-color-scheme:dark){:root{--wall:#141815;--ink:#E5E9E4;--dust:#A6AFA7;--oak:#C08A52;--oak-edge:#8A5E2F;--tin:#93BCE8;--on-tin:#0C1724;--line:#38403A;--field:#1C211D;--warn-bg:#2B281C}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.5 "Gill Sans","Gill Sans MT","Trebuchet MS",sans-serif}
+h1,h2,h3,.word{font-family:Optima,Candara,"Gill Sans","Segoe UI",sans-serif}
+a{color:var(--tin)}
+:focus-visible{outline:3px solid var(--tin);outline-offset:3px}
+.skip{position:absolute;left:-999px}.skip:focus{left:.5rem;top:.5rem;background:var(--field);padding:.6rem 1rem;z-index:2}
+.mock{margin:0;padding:.5rem 1rem;font-size:14px;background:var(--ink);color:var(--wall)}
+.mock a{color:inherit}
+.screen{max-width:36rem;margin:0 auto;padding:0 1rem 2.5rem;border-bottom:2px dashed var(--line)}
+.screen.phone{max-width:23.4375rem}
+header.top{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.5rem 0 1rem}
+.devbar{flex-basis:100%;margin:0;font-size:14px}
+.word{font-weight:700;font-size:20px;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+nav ul{display:flex;gap:.5rem;list-style:none;margin:0;padding:0}
+.btn,.btn-quiet,nav a{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 1rem;font:600 16px "Gill Sans","Gill Sans MT","Trebuchet MS",sans-serif;border-radius:22px;cursor:pointer;text-decoration:none}
+.btn{background:var(--tin);color:var(--on-tin);border:0}
+.btn-quiet,nav a{background:transparent;color:var(--tin);border:1px solid var(--tin)}
+h1{font-size:26px;line-height:1.2;margin:.25rem 0 .4rem;overflow-wrap:anywhere}
+h2{font-size:20px;margin:1.75rem 0 .5rem}
+.counter{margin:0;color:var(--dust)}
+.warn{margin:.5rem 0 0;padding:.5rem .75rem;background:var(--warn-bg);border-radius:6px}
+label{display:block;font-weight:600;margin-bottom:.2rem}
+input[type=text],input[type=date],input[type=email],input[type=password]{width:100%;min-height:44px;font:inherit;padding:.5rem .75rem;border:1px solid var(--dust);border-radius:6px;background:var(--field);color:var(--ink)}
+.field{margin-bottom:.75rem}
+.wide{width:100%}
+.shelf{margin:0 0 1.75rem}
+.shelf h3{font-size:16px;margin:1rem 0 .25rem;color:var(--dust)}
+.shelf ul{list-style:none;margin:0;padding:0}
+/* the one bold element: the board */
+.shelf::after{content:"";display:block;height:12px;background:var(--oak);border-bottom:4px solid var(--oak-edge);border-radius:2px;margin:0 -.5rem}
+.item{display:grid;grid-template-columns:1fr auto;gap:.1rem .75rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.name{font-size:20px;font-weight:600;overflow-wrap:anywhere;grid-column:1/-1}
+.left{font-weight:600}
+.badges{grid-column:1/-1}
+.badge{display:inline-block;font-size:14px;font-weight:700;padding:0 .55rem;border-radius:3px;margin-right:.3rem;border:1px solid var(--ink)}
+.b-exp{background:var(--ink);color:var(--wall)}
+.meta{grid-column:1/-1;margin:0;color:var(--dust);font-size:14px}
+.actions{grid-column:1/-1;display:flex;gap:.5rem;margin-top:.35rem}
+.toast{display:flex;gap:.75rem;align-items:center;justify-content:space-between;margin:0 0 1rem;padding:.5rem .5rem .5rem 1rem;border:1px solid var(--ink);border-radius:6px;background:var(--field)}
+.toast p{margin:0;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--dust);margin:.4rem 0}
+footer{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;padding:1rem 0;font-size:14px}
+footer a{min-height:44px;display:inline-flex;align-items:center}
+.tb{border:1px solid var(--ink);padding:0 .4rem;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hero h1{font-size:34px;line-height:1.15}
+.hero .tag{font-size:20px;max-width:32rem}
+.features{padding-left:1.2rem}
+.plans{display:grid;gap:1.5rem;margin-top:1rem}
+.plan h3{font-size:20px;margin:0;color:var(--ink)}
+.price{font-size:26px;font-weight:700;margin:.2rem 0}
+.plan ul{padding-left:1.2rem;margin:.5rem 0 1rem}
+.plan .btn{margin-bottom:1rem}
+.hint{margin:.25rem 0 0;color:var(--dust);font-size:14px}
+.err{margin:.25rem 0 0;font-weight:700}
+input[aria-invalid=true]{border:2px solid var(--ink)}
+.pw{display:flex;gap:.5rem}.pw input{flex:1;min-width:0}
+.check{display:flex;gap:.6rem;align-items:flex-start;margin:1rem 0}
+.check input{width:24px;height:24px;margin:10px}
+.check label{font-weight:400}
+@media (min-width:600px){.plans{grid-template-columns:1fr 1fr}.addrow{display:flex;gap:.75rem;align-items:flex-end}.addrow .field{flex:1}}
+</style>
+</head>
+<body>
+<a class="skip" href="#app-main">Skip to main content</a>
+<p class="mock">Design mock, look 3 of 3: Pantry shelves. Draft, not approved. Screens: <a href="#s-app">List</a>, <a href="#s-landing">Landing and pricing</a>, <a href="#s-signup">Sign up</a>.</p>
+
+<section class="screen phone" id="s-app" aria-label="Screen: household list">
+<header class="top">
+<p class="devbar"><a href="#">Dev build: emails go to the Outbox</a></p>
+<a class="word" href="#">Pantry Timer</a>
+<nav aria-label="Main"><ul><li><button class="btn-quiet" type="button">Account: Ana</button></li></ul></nav>
+</header>
+<main id="app-main">
+<h1>Ana's household</h1>
+<p class="counter">26 of 30 items (Free plan)</p>
+<p class="warn">4 left on Free. Upgrade for unlimited items.</p>
+<form aria-labelledby="h-add" novalidate>
+<h2 id="h-add">Add an item</h2>
+<div class="addrow">
+<div class="field"><label for="n1">Name</label><input id="n1" type="text" maxlength="100" placeholder="e.g. Milk"></div>
+<div class="field"><label for="d1">Expiry date</label><input id="d1" type="date"></div>
+<div class="field"><button class="btn wide" type="submit">Add item</button></div>
+</div>
+</form>
+<section aria-labelledby="h-list">
+<h2 id="h-list">What to eat first</h2>
+<div class="shelf"><h3>Front shelf: eat these first</h3>
+<ul>
+<li class="item"><span class="name">Greek yoghurt</span><span class="badges"><span class="badge b-exp">Expired</span><span class="badge">Eat first</span></span><span class="left">expired 2 days ago</span><span></span><p class="meta">Expiry date: 11/29/2026</p><p class="meta">Added by Sam</p><div class="actions"><button class="btn-quiet" aria-label="Edit Greek yoghurt">Edit</button><button class="btn-quiet" aria-label="Remove Greek yoghurt">Remove</button></div></li>
+<li class="item"><span class="name">Milk</span><span class="badges"><span class="badge">Eat first</span></span><span class="left">expires today</span><span></span><p class="meta">Expiry date: 12/1/2026</p><p class="meta">Added by Ana</p><div class="actions"><button class="btn-quiet" aria-label="Edit Milk">Edit</button><button class="btn-quiet" aria-label="Remove Milk">Remove</button></div></li>
+<li class="item"><span class="name">Leftover lentil soup from Sunday, the big blue tub at the back</span><span class="badges"><span class="badge">Eat first</span></span><span class="left">2 days left</span><span></span><p class="meta">Expiry date: 12/3/2026</p><p class="meta">Added by Ana</p><div class="actions"><button class="btn-quiet" aria-label="Edit Leftover lentil soup from Sunday, the big blue tub at the back">Edit</button><button class="btn-quiet" aria-label="Remove Leftover lentil soup from Sunday, the big blue tub at the back">Remove</button></div></li>
+</ul></div>
+<div class="shelf"><h3>Back shelf: later</h3>
+<ul>
+<li class="item"><span class="name">&lt;b&gt;Rice&lt;/b&gt;</span><span class="left">20 days left</span><span></span><p class="meta">Expiry date: 12/21/2026</p><p class="meta">Added by Ana</p><div class="actions"><button class="btn-quiet" aria-label="Edit &lt;b&gt;Rice&lt;/b&gt;">Edit</button><button class="btn-quiet" aria-label="Remove &lt;b&gt;Rice&lt;/b&gt;">Remove</button></div></li>
+</ul></div>
+<p class="note">(Mock shows 4 of the 26 rows.)</p>
+</section>
+<div class="toast"><p>Removed Bread.</p><button class="btn" type="button">Undo</button></div>
+<p class="note">Your list is saved on this Pantry Timer server and shared with your household.</p>
+<p class="note">Updated just now</p>
+</main>
+<footer><a href="#">Terms (draft)</a><a href="#">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" class="sr"></div>
+</section>
+
+<section class="screen" id="s-landing" aria-label="Screen: landing and pricing">
+<header class="top"><a class="word" href="#">Pantry Timer</a><nav aria-label="Main (landing)"><ul><li><a href="#">Sign in</a></li><li><a href="#s-signup">Sign up</a></li></ul></nav></header>
+<div class="hero">
+<h1>Know what to eat first, together</h1>
+<p class="tag">One shared list of what expires next, on every phone in your home. No install.</p>
+<a class="btn" href="#s-signup">Sign up free</a>
+</div>
+<ul class="features"><li>One list for the whole household.</li><li>Reminders before food goes off.</li><li>Works in any browser.</li></ul>
+<h2>Plans</h2>
+<div class="plans">
+<section class="plan shelf" aria-labelledby="p-free"><h3 id="p-free">Free</h3><p class="price">$0</p><ul><li>1 member</li><li>Up to 30 items</li><li>No email reminders</li><li>Export any time</li></ul><a class="btn" href="#s-signup">Start free</a></section>
+<section class="plan shelf" aria-labelledby="p-hh"><h3 id="p-hh">Household</h3><p class="price">$3 a month (placeholder price)</p><ul><li>Up to 6 members</li><li>Unlimited items (fair use 1,000)</li><li>Daily email reminders</li><li>Choose your Eat first window</li></ul><a class="btn" href="#s-signup">Start free, upgrade later</a></section>
+</div>
+<footer><a href="#">Terms (draft)</a><a href="#">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+</section>
+
+<section class="screen phone" id="s-signup" aria-label="Screen: sign up">
+<header class="top"><a class="word" href="#">Pantry Timer</a></header>
+<h1>Create your household</h1>
+<form novalidate>
+<div class="field"><label for="e3">Email</label><input id="e3" type="email" autocomplete="email" value="bo@test.local"></div>
+<div class="field"><label for="p3">Password</label><div class="pw"><input id="p3" type="password" autocomplete="new-password" aria-invalid="true" aria-describedby="p3h p3e"><button class="btn-quiet" type="button" aria-pressed="false">Show password</button></div><p class="hint" id="p3h">At least 8 characters.</p><p class="err" id="p3e">Password must be at least 8 characters. Yours has 5.</p></div>
+<div class="field"><label for="n3">Display name (optional)</label><input id="n3" type="text" autocomplete="nickname" maxlength="60"></div>
+<div class="check"><input id="c3" type="checkbox"><label for="c3">I agree to the draft <a href="#">Terms</a> and <a href="#">Privacy notice</a></label></div>
+<button class="btn wide" type="submit">Create account</button>
+</form>
+<p>Already have an account? <a href="#">Sign in</a></p>
+<footer><a href="#">Terms (draft)</a><a href="#">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+</section>
+</body>
+</html>

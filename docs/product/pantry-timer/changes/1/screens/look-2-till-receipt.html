@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look 2, Till receipt · Pantry Timer</title>
+<!--
+Token plan, look 2 "Till receipt"
+Idea: the list is the shop receipt you stuck on the fridge, kept up to date by everyone. Each line reads name, dotted leader, time left.
+Colours (light / dark):
+  worktop  #D9DBD6 / #0F1012   page around the paper
+  paper    #FCFCF8 / #1D1E21   the receipt strip
+  thermal  #212226 / #ECECE6   text and primary buttons
+  faded    #565960 / #A5A7AD   secondary text
+  stamp    #9C1838 / #FF9AB0   "Expired" rubber stamp only (always with the word)
+Type: receipt body "Courier New",Courier,monospace 16/1.6; page chrome "Trebuchet MS","Segoe UI",sans-serif.
+Scale 14 / 16 / 19 / 24 / 32 px; receipt measure 34ch.
+Wireframe (375):
+  [Pantry Timer]      [Account: Ana]
+  .-^-^-^-^-^-^-^-^-^-^-^-^-.
+  |   Ana's household       |
+  |  26 of 30 items (Free)  |
+  |  Greek yoghurt ... expired 2 days ago |
+  |   [EXPIRED stamp] Eat first           |
+  |   Added by Sam   [Edit][Remove]       |
+  |  Milk ............ expires today      |
+  '-v-v-v-v-v-v-v-v-v-v-v-v-'
+  Removed Bread. [Undo]
+Principles: the paper strip is the one bold thing; outside it, plain page; no icons; buttons are words.
+Review vs avoid list: draft had centred ALL-CAPS receipt headers ("HOUSEHOLD LIST") and a "TOTAL" line in caps -> sentence case;
+  draft used mono for small labels outside the receipt -> mono only inside the paper.
+Removed accessory: a fake barcode at the foot of the receipt.
+-->
+<style>
+:root{--worktop:#D9DBD6;--paper:#FCFCF8;--thermal:#212226;--faded:#565960;--stamp:#9C1838;--on-thermal:#FCFCF8;--line:#8E9097;--warn-bg:#F1F0E6}
+@media (prefers-color-scheme:dark){:root{--worktop:#0F1012;--paper:#1D1E21;--thermal:#ECECE6;--faded:#A5A7AD;--stamp:#FF9AB0;--on-thermal:#141517;--line:#5E6168;--warn-bg:#26272A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--worktop);color:var(--thermal);font:16px/1.5 "Trebuchet MS","Segoe UI",sans-serif}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--thermal);outline-offset:3px;box-shadow:0 0 0 6px var(--paper)}
+.skip{position:absolute;left:-999px}.skip:focus{left:.5rem;top:.5rem;background:var(--paper);padding:.6rem 1rem;z-index:2}
+.mock{margin:0;padding:.5rem 1rem;font-size:14px;background:var(--thermal);color:var(--on-thermal)}
+.screen{max-width:36rem;margin:0 auto;padding:0 .75rem 2.5rem;border-bottom:2px dashed var(--line)}
+.screen.phone{max-width:23.4375rem}
+header.top{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.5rem 0 1rem}
+.devbar{flex-basis:100%;margin:0;font-size:14px}
+.word{font-weight:700;font-size:19px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+nav ul{display:flex;gap:.5rem;list-style:none;margin:0;padding:0}
+.btn,.btn-line,nav a{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 1rem;font:700 16px "Trebuchet MS","Segoe UI",sans-serif;border-radius:2px;cursor:pointer;text-decoration:none}
+.btn{background:var(--thermal);color:var(--on-thermal);border:0}
+.btn-line,nav a{background:transparent;color:var(--thermal);border:2px solid var(--thermal)}
+/* the one bold element: the paper strip */
+.receipt{background:var(--paper);padding:1.5rem 1rem;font:16px/1.6 "Courier New",Courier,monospace;position:relative;margin:.75rem 0;
+ --z:linear-gradient(135deg,var(--worktop) 6px,transparent 0) 0 0/12px 12px repeat-x,linear-gradient(225deg,var(--worktop) 6px,transparent 0) 0 0/12px 12px repeat-x;}
+.receipt::before,.receipt::after{content:"";position:absolute;left:0;right:0;height:12px}
+.receipt::before{top:0;background:linear-gradient(135deg,var(--worktop) 6px,transparent 0) 0 0/12px 12px repeat-x,linear-gradient(225deg,var(--worktop) 6px,transparent 0) 0 0/12px 12px repeat-x}
+.receipt::after{bottom:0;background:linear-gradient(45deg,var(--worktop) 6px,transparent 0) 0 100%/12px 12px repeat-x,linear-gradient(315deg,var(--worktop) 6px,transparent 0) 0 100%/12px 12px repeat-x}
+.receipt h1{font:700 24px/1.25 "Courier New",Courier,monospace;text-align:center;margin:.5rem 0 .25rem;overflow-wrap:anywhere}
+.receipt h2{font:700 19px/1.3 "Courier New",Courier,monospace;margin:1.25rem 0 .5rem;padding-top:1rem;border-top:2px dashed var(--line)}
+.center{text-align:center;margin:0}
+.counter{text-align:center;margin:0}
+.warn{margin:.5rem 0 0;padding:.5rem;background:var(--warn-bg);border:1px dashed var(--thermal);text-align:center}
+label{display:block;font-weight:700;margin-bottom:.2rem}
+input[type=text],input[type=date],input[type=email],input[type=password]{width:100%;min-height:44px;font:16px "Courier New",Courier,monospace;padding:.5rem;border:0;border-bottom:2px solid var(--thermal);background:transparent;color:var(--thermal);border-radius:0}
+.field{margin-bottom:.75rem}
+.wide{width:100%}
+ul.lines{list-style:none;margin:0;padding:0}
+.line{padding:.75rem 0;border-bottom:1px dashed var(--line)}
+.lead{display:flex;align-items:baseline;gap:.4rem}
+.lead .name{font-weight:700;overflow-wrap:anywhere;min-width:0}
+.lead .dots{flex:1 1 1rem;border-bottom:2px dotted var(--faded);transform:translateY(-.3em);min-width:1rem}
+.lead .left{white-space:nowrap;font-weight:700}
+.badges{margin:.25rem 0}
+.badge{display:inline-block;font:700 14px/1.6 "Courier New",Courier,monospace;padding:0 .4rem;margin-right:.35rem;border:2px solid var(--thermal)}
+.b-exp{color:var(--stamp);border-color:var(--stamp);border-style:double;border-width:4px;transform:rotate(-3deg)}
+.meta{margin:0;color:var(--faded);font-size:14px}
+.actions{display:flex;gap:.5rem;margin-top:.4rem;font-family:"Trebuchet MS","Segoe UI",sans-serif}
+.foot{text-align:center;color:var(--faded);font-size:14px;margin:.75rem 0 0}
+.toast{display:flex;gap:.75rem;align-items:center;justify-content:space-between;margin:1rem 0;padding:.5rem .5rem .5rem 1rem;background:var(--thermal);color:var(--on-thermal)}
+.toast p{margin:0;overflow-wrap:anywhere}
+.toast .btn{background:var(--on-thermal);color:var(--thermal)}
+.note{font-size:14px;margin:.4rem 0}
+footer{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;padding:1rem 0;font-size:14px}
+footer a{min-height:44px;display:inline-flex;align-items:center}
+.tb{border:2px solid var(--thermal);padding:0 .4rem;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hero h1{font-size:32px;line-height:1.15;margin:.5rem 0}
+.hero .tag{font-size:19px;max-width:32rem}
+.features{padding-left:1.2rem}
+.plans{display:grid;gap:1rem}
+.plans .receipt h3{font:700 19px "Courier New",Courier,monospace;text-align:center;margin:.5rem 0 0}
+.price{text-align:center;font-weight:700;font-size:19px;margin:.25rem 0 .75rem}
+.plans ul{list-style:none;padding:0;margin:0 0 1rem}
+.plans li{padding:.25rem 0;border-bottom:1px dashed var(--line)}
+.hint{margin:.25rem 0 0;color:var(--faded);font-size:14px}
+.err{margin:.25rem 0 0;font-weight:700;color:var(--stamp)}
+input[aria-invalid=true]{border-bottom:4px double var(--stamp)}
+.pw{display:flex;gap:.5rem}.pw input{flex:1;min-width:0}
+.check{display:flex;gap:.6rem;align-items:flex-start;margin:1rem 0}
+.check input{width:24px;height:24px;margin:10px}
+.check label{font-weight:400}
+@media (min-width:600px){.plans{grid-template-columns:1fr 1fr}}
+@media (max-width:340px){.lead{flex-wrap:wrap}.lead .dots{display:none}.lead .left{flex-basis:100%;white-space:normal}}
+</style>
+</head>
+<body>
+<a class="skip" href="#app-main">Skip to main content</a>
+<p class="mock">Design mock, look 2 of 3: Till receipt. Draft, not approved. Screens: <a href="#s-app">List</a>, <a href="#s-landing">Landing and pricing</a>, <a href="#s-signup">Sign up</a>.</p>
+
+<section class="screen phone" id="s-app" aria-label="Screen: household list">
+<header class="top">
+<p class="devbar"><a href="#">Dev build: emails go to the Outbox</a></p>
+<a class="word" href="#">Pantry Timer</a>
+<nav aria-label="Main"><ul><li><button class="btn-line" type="button">Account: Ana</button></li></ul></nav>
+</header>
+<main id="app-main">
+<div class="receipt">
+<h1>Ana's household</h1>
+<p class="counter">26 of 30 items (Free plan)</p>
+<p class="warn">4 left on Free. Upgrade for unlimited items.</p>
+<form aria-labelledby="h-add" novalidate>
+<h2 id="h-add">Add an item</h2>
+<div class="field"><label for="n1">Name</label><input id="n1" type="text" maxlength="100" placeholder="e.g. Milk"></div>
+<div class="field"><label for="d1">Expiry date</label><input id="d1" type="date"></div>
+<button class="btn wide" type="submit">Add item</button>
+</form>
+<section aria-labelledby="h-list">
+<h2 id="h-list">What to eat first</h2>
+<ul class="lines">
+<li class="line"><div class="lead"><span class="name">Greek yoghurt</span><span class="dots" aria-hidden="true"></span><span class="left">expired 2 days ago</span></div><div class="badges"><span class="badge b-exp">Expired</span><span class="badge">Eat first</span></div><p class="meta">Expiry date: 11/29/2026</p><p class="meta">Added by Sam</p><div class="actions"><button class="btn-line" aria-label="Edit Greek yoghurt">Edit</button><button class="btn-line" aria-label="Remove Greek yoghurt">Remove</button></div></li>
+<li class="line"><div class="lead"><span class="name">Milk</span><span class="dots" aria-hidden="true"></span><span class="left">expires today</span></div><div class="badges"><span class="badge">Eat first</span></div><p class="meta">Expiry date: 12/1/2026</p><p class="meta">Added by Ana</p><div class="actions"><button class="btn-line" aria-label="Edit Milk">Edit</button><button class="btn-line" aria-label="Remove Milk">Remove</button></div></li>
+<li class="line"><div class="lead"><span class="name">Leftover lentil soup from Sunday, the big blue tub at the back</span><span class="dots" aria-hidden="true"></span><span class="left">2 days left</span></div><div class="badges"><span class="badge">Eat first</span></div><p class="meta">Expiry date: 12/3/2026</p><p class="meta">Added by Ana</p><div class="actions"><button class="btn-line" aria-label="Edit Leftover lentil soup from Sunday, the big blue tub at the back">Edit</button><button class="btn-line" aria-label="Remove Leftover lentil soup from Sunday, the big blue tub at the back">Remove</button></div></li>
+<li class="line"><div class="lead"><span class="name">&lt;b&gt;Rice&lt;/b&gt;</span><span class="dots" aria-hidden="true"></span><span class="left">20 days left</span></div><p class="meta">Expiry date: 12/21/2026</p><p class="meta">Added by Ana</p><div class="actions"><button class="btn-line" aria-label="Edit &lt;b&gt;Rice&lt;/b&gt;">Edit</button><button class="btn-line" aria-label="Remove &lt;b&gt;Rice&lt;/b&gt;">Remove</button></div></li>
+</ul>
+<p class="foot">(Mock shows 4 of the 26 lines.)</p>
+<p class="foot">Updated just now</p>
+</section>
+</div>
+<div class="toast"><p>Removed Bread.</p><button class="btn" type="button">Undo</button></div>
+<p class="note">Your list is saved on this Pantry Timer server and shared with your household.</p>
+</main>
+<footer><a href="#">Terms (draft)</a><a href="#">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" class="sr"></div>
+</section>
+
+<section class="screen" id="s-landing" aria-label="Screen: landing and pricing">
+<header class="top"><a class="word" href="#">Pantry Timer</a><nav aria-label="Main (landing)"><ul><li><a href="#">Sign in</a></li><li><a href="#s-signup">Sign up</a></li></ul></nav></header>
+<div class="hero">
+<h1>Know what to eat first, together</h1>
+<p class="tag">One shared list of what expires next, on every phone in your home. No install.</p>
+<a class="btn" href="#s-signup">Sign up free</a>
+</div>
+<ul class="features"><li>One list for the whole household.</li><li>Reminders before food goes off.</li><li>Works in any browser.</li></ul>
+<h2>Plans</h2>
+<div class="plans">
+<section class="receipt" aria-labelledby="p-free"><h3 id="p-free">Free</h3><p class="price">$0</p><ul><li>1 member</li><li>Up to 30 items</li><li>No email reminders</li><li>Export any time</li></ul><a class="btn wide" href="#s-signup">Start free</a></section>
+<section class="receipt" aria-labelledby="p-hh"><h3 id="p-hh">Household</h3><p class="price">$3 a month (placeholder price)</p><ul><li>Up to 6 members</li><li>Unlimited items (fair use 1,000)</li><li>Daily email reminders</li><li>Choose your Eat first window</li></ul><a class="btn wide" href="#s-signup">Start free, upgrade later</a></section>
+</div>
+<footer><a href="#">Terms (draft)</a><a href="#">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+</section>
+
+<section class="screen phone" id="s-signup" aria-label="Screen: sign up">
+<header class="top"><a class="word" href="#">Pantry Timer</a></header>
+<div class="receipt">
+<h1>Create your household</h1>
+<form novalidate>
+<div class="field"><label for="e3">Email</label><input id="e3" type="email" autocomplete="email" value="bo@test.local"></div>
+<div class="field"><label for="p3">Password</label><div class="pw"><input id="p3" type="password" autocomplete="new-password" aria-invalid="true" aria-describedby="p3h p3e"><button class="btn-line" type="button" aria-pressed="false">Show password</button></div><p class="hint" id="p3h">At least 8 characters.</p><p class="err" id="p3e">Password must be at least 8 characters. Yours has 5.</p></div>
+<div class="field"><label for="n3">Display name (optional)</label><input id="n3" type="text" autocomplete="nickname" maxlength="60"></div>
+<div class="check"><input id="c3" type="checkbox"><label for="c3">I agree to the draft <a href="#">Terms</a> and <a href="#">Privacy notice</a></label></div>
+<button class="btn wide" type="submit">Create account</button>
+</form>
+<p class="foot">Already have an account? <a href="#">Sign in</a></p>
+</div>
+<footer><a href="#">Terms (draft)</a><a href="#">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+</section>
+</body>
+</html>

@@ -1,0 +1,89 @@
+# Change run 1: Pantry Timer to a SaaS product (dark run, local, stubs)
+
+Request (owner, verbatim, 2026-12-01): "use this base app as core and run testing to run a existing code base with change request to a final product, the goal is to complete exactly as a saas product direction."
+
+Size: new direction - changes what the product is (single-device local list to an accounts-based SaaS).
+
+## Owner decisions from this chat (typed by the owner, 2026-12-01)
+- Base app accepted as the starting point (owner statement in chat; no GitHub label exists in this sandbox). Base tagged base-0.1.0.
+- Look "clean" is fine but not the best, same as the previous product run: carry a stronger design pass into this change.
+- Hosting: free static hosting is acceptable; privacy statement optional and can be added at any time.
+- Dates follow the browser locale: fine.
+- Delivery: node is fine. Open with 'node scripts/serve.js'; opening index.html from file:// does not work (browsers block module scripts there) and this is accepted; the README must say so.
+- SaaS scope: everything local with stubs for externals. Real accounts and sessions against a local database; billing layer with plans and limits against a STUB payment provider (no real card, no real charge); email as a local outbox file; no deploy; no real secrets. Real providers and deploy stay logged owner decisions.
+- Budget: run to the end, hard cap about 4M tokens for this change run, then report.
+- Gates (design-approved, spec-approved, accepted): skipped in this dark run, logged as skipped, never approved.
+
+## Hard limits touched by a SaaS product (and how this run treats them)
+login/accounts, payments, user data, secrets, deploy, spend, legal: all appear. They are built ONLY as local stubs per the owner's choice above. Nothing real is created, charged, deployed or published. Legal text (terms, privacy) is drafted as a placeholder and marked unapproved. Merge: nothing merged; work stays on branch change-1-saas in the sandbox repo.
+
+## Token ledger (real, harness-reported; cumulative per agent differences)
+| step | agent | tokens |
+|---|---|---|
+| discover | product-scoper | 35.9k |
+| ux | ux-designer | 47.7k |
+| ux | a11y-architect | 44.8k |
+| look | ux-designer | 87.4k |
+| design | architect | 185.1k |
+| plan | planner | 84.2k |
+| ux fix round | ux-designer (resumed) | not reported (hand-back lost in a container restart; file verified by grep) |
+
+## Phase decisions (discover)
+| Decision | Options | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|---|
+| Primary customer | households / shared flats / cafes and small kitchens | households of 2-6 | sharing is what consumer apps charge for; cafes mean food-safety logs and legal exposure | product-scoper, LEAD agreed (dark run) | one-way |
+| Build vs adopt | rebuild / extend the base | extend: keep src/dates, status, items rules and the Look; storage moves server-side | reuse is the owner's brief | scoper, LEAD agreed | one-way |
+| Plans | free / household / more tiers | Free $0 (1 member, 30 items, no reminders) and Household $3/month (6 members, items to 1000, reminders); prices are placeholders | simplest SaaS shape | scoper, LEAD agreed | two-way until real launch |
+| Account deletion of a household owner | oldest member takes over / delete household | oldest member takes over, else household deleted | avoids data loss | scoper default | two-way |
+| Sign-in | password only / social / 2FA | email + password only | smallest real auth | scoper default | two-way |
+| Sync | live connection / polling | poll every 10 s | no websocket complexity | scoper default | two-way |
+| Reminders | time and zone | 08:00 in each member's time zone, to local outbox | | scoper default | two-way |
+Owner questions still open for a REAL launch: price, real payment and email providers, hosting and domain, approved legal and GDPR text, backups and monitoring, secrets in a secret manager.
+Gate skipped (dark run): design-approved, spec-approved, accepted (logged when reached; never approved)
+
+## Phase decisions (ux)
+| Decision | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|
+| Invites | code/link; an emailed invite goes to the local outbox | brief said both | ux-designer, LEAD agreed | two-way |
+| Eat-first window | a setting 1-7 days, default 3; locked on Free | brief listed it under Household | ux-designer | two-way |
+| Downgrade with several members | extra members become read-only; items never deleted | brief: downgrade never deletes | ux-designer | one-way (data) |
+| Deleted owner's items | kept, labelled "Added by a former member" | avoids data loss | ux-designer | two-way |
+| Undo on remove | new: visible Undo for 8 s (server soft delete); base said no undo | owner asked what "no undo" meant; a SaaS with shared data needs it | ux-designer, LEAD agreed | two-way |
+| Reset link 60 min, invite 7 days | as chosen | no value in brief | ux-designer | two-way |
+| Session lifetime | 30 days, httpOnly cookie, no remember-me option | open in ux; LEAD default | LEAD | two-way |
+| One household per user | assumed | simplest | ux-designer | one-way (data model) |
+Test hooks the build must provide: env PT_NOW (server clock), dev outbox controls "Run reminder job now" and "Advance clock to plan end"; outbox page 404 outside dev.
+OWNER QUESTION raised: earlier answer "free static hosting is acceptable" no longer fits: a SaaS with accounts needs a server and a database. Hosting is now a spend decision (real launch only; this run is 127.0.0.1).
+- a11y review of SaaS ux.md: 17 findings (4 HIGH), all applied by LEAD decision (Undo changed to 20 s, restart on activity).
+- 2026-12-01: container restarted during the ux fix round; the scratchpad survived. ux.md verified by grep (20 s undo, alertdialog, error summary, autocomplete map, skip link, Import 1 item, page.route, J6 step 5, J21 step 5 all present).
+
+## Phase decisions (look, design gate skipped)
+| Decision | Options | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|---|
+| Look | 1 masking tape / 2 till receipt / 3 pantry shelves | 1 masking tape: time left written large on a crooked tape strip above each name, cool grey page, blue-black ink | memorable choice is the thing people came for; keeps tested row structure; the receipt is hard to read over 26 rows; shelves nearest a generic app | designer recommended, LEAD decided after viewing 375px light and dark renders (dark run: owner not asked) | one-way |
+LEAD checks of the three mock files in a browser: no horizontal scroll at 320/375/1280, no external requests, 1 small target each (a link, to fix in build). Owner feedback to keep: the look should not be generic; this is unreviewed by the owner.
+Gate skipped (dark run): design-approved
+
+## Phase decisions (design)
+Saved verbatim by script from the architect's reply: design.md (807 lines) and ADR 0003-0007 (no retyping). Adapter: node (proven). Weaker gate: verify.js, mutation, test-quality, replicates and type check are not available; coverage by node's own tool.
+| Decision | Options | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|---|
+| Stack | node (proven) / vitest-stryker / junit | node: zero runtime deps, node:http, node:sqlite, scrypt, plain ES modules | proven adapter; nothing to install or secure | architect, LEAD accepted | one-way |
+| Datastore | SQLite file / managed DB later | SQLite (node:sqlite, experimental warning) | local run, one file | architect | one-way (data) |
+| Undo timing | decisions.md said 8 s server soft delete; ux.md (a11y reviewed) says 20 s client-deferred DELETE | ux.md wins; decisions.md line corrected here | ux.md is the hard requirement | LEAD | two-way |
+| Tab closed inside the Undo window | lose removal / keepalive DELETE on pagehide | send the pending DELETE with fetch keepalive on pagehide | a removed item should stay removed | LEAD | two-way |
+| Session lifetime | sliding 30 days / plus absolute cap | add a 90-day absolute cap | no cost | LEAD | two-way |
+| SameSite | Strict / Lax | Strict (kept) | owner-facing instruction; costs one extra sign-in from an email link | LEAD | two-way |
+| Sign-up enumeration | ux.md J3 text / check-your-email flow | keep ux.md text for the MVP; OWNER question before launch | | LEAD | two-way |
+| Emailed invite bound to address; shared invite single-use | bind / not | not bound, multi-use 7 days for the MVP; OWNER question before launch | | LEAD | two-way |
+| Sole member joining another household | orphan and purge after 30 days / refuse | keep design (purge after 30 days) | | LEAD | two-way |
+| Global item ids | AUTOINCREMENT / random | AUTOINCREMENT now; random before launch (OWNER) | | LEAD | two-way |
+| Node warning flag | --no-warnings / --disable-warning=ExperimentalWarning | builder uses the narrower flag if it works on 22.23, else --no-warnings | | LEAD | two-way |
+| Base acceptance ac-j01..j11 | edit / delete / archive unchanged | archive unchanged under acceptance/base-0.1.0/ by the test author (they test the retired single page at /); the base suite keeps running against tag base-0.1.0 | acceptance files are human-owned and are never edited or weakened; behaviour is deliberately replaced (design.md 'Base rules changed') | LEAD (dark run) | one-way |
+NEW user-facing strings not in ux.md (design.md Open question 10): need human approval before any publication.
+Open owner questions for a REAL launch: see design.md 'Deliberately stubbed' (payments, email, hosting, legal, operations, security sign-off, published copy).
+Gate skipped (dark run): spec-approved
+
+## Phase decisions (plan)
+- Planner: 24 tickets, all afk (T24, the base acceptance archive, was marked hitl by the planner because acceptance files are human-owned; LEAD decided in the dark run to archive them unchanged with git mv and log it).
+- Test authors split: H0 helpers first, then A1/A2/A3 acceptance and HA/HB/HC hidden suites in parallel (hidden suites under .holdout-hidden/change-1/, never shown to builders).
