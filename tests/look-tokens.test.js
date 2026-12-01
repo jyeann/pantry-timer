@@ -34,7 +34,8 @@ test('tokens.css carries the approved Look A values and declares a light-only sc
 
 test('app.css uses tokens only: no raw colour, pixel size, shadow or dark scheme (design.md Architecture)', () => {
   const css = strip(read('public/app.css'));
-  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, 'raw hex');
+  const decls = [...css.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).join(';');
+  assert.doesNotMatch(decls, /#[0-9a-f]{3,8}\b/i, 'raw hex in a declaration');
   assert.doesNotMatch(css, /\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\(/i, 'raw colour function');
   assert.doesNotMatch(css.replace(/@media[^{]*/g, ''), /\d\s*px\b/, 'pixel size outside a breakpoint');
   for (const [, v] of css.matchAll(/box-shadow\s*:\s*([^;}]+)/g)) assert.match(v.trim(), /^(none|var\(--shadow-[a-z-]+\))$/, `shadow ${v}`);
