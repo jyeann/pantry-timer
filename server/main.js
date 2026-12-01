@@ -1,5 +1,6 @@
 // Server entry (design.md Architecture, Rules 32, 37, 60, 62, 93, 94, 96, 98, 100).
-// Pipeline: Host check -> security headers -> URI limit -> route -> Origin (writes) -> body limits -> handler.
+// Pipeline: Host check -> security headers -> URI limit -> route -> Origin (writes) -> body limits (415) ->
+// session (401) -> CSRF token (403) -> handler (Rule 55 order).
 import http from 'node:http';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -15,6 +16,13 @@ import { HttpError, sendJson, sendError, sendBuffer, sendRedirect, errorBody } f
 import { resolvePage, NOT_FOUND } from './http/pages.js';
 import { buildStaticTable, TYPES } from './http/static.js';
 import { registerTestRoutes } from './http/test-routes.js';
+import { registerDevRoutes } from './http/dev-routes.js';
+import { registerAccountRoutes } from './http/account-routes.js';
+import { parseCookies, cookieName, sessionCookie } from './http/cookies.js';
+import { createSessionStore } from './auth/sessions.js';
+import { createTokenStore } from './auth/tokens.js';
+import { createOutbox } from './mail/outbox.js';
+import { createAccountService } from './services/account.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAX_URL_LENGTH = 2048;
@@ -66,13 +74,18 @@ export async function startServer(options = {}) {
   const statics = buildStaticTable(ROOT, { production });
   const db = openDatabase(config.dbPath, { nowIso: clock.nowIso });
 
+  const sessions = createSessionStore({ db, clock });
+  const tokens = createTokenStore({ db, clock });
+  const outbox = createOutbox({ path: config.outboxPath, clock });
+  const account = createAccountService({ db, clock, sessions, tokens, outbox, production, log });
+
   const router = createRouter();
-  if (config.testRoutes) registerTestRoutes(router, { clock });
+  registerAccountRoutes(router, { account, production });
+  if (config.devRoutes) registerDevRoutes(router, { outbox });
+  if (config.testRoutes) registerTestRoutes(router, { clock, db });
 
   const ctx = {
-    config, clock, db, log, router, statics, production, port: 0, origin: '',
-    /** Session lookup; sign-in arrives in a later ticket (T5). */
-    sessionFor: () => null,
+    config, clock, db, log, router, statics, production, port: 0, origin: '', sessions, account, outbox,
     pageHooks: { beforePage: null },
   };
 
@@ -103,12 +116,24 @@ export async function startServer(options = {}) {
     server.closeAllConnections();
   });
 
-  return { server, url: ctx.origin, origin: ctx.origin, db, clock, config, router, pageHooks: ctx.pageHooks, close };
+  return { server, url: ctx.origin, origin: ctx.origin, db, clock, config, router, pageHooks: ctx.pageHooks, outbox, close };
 }
 
 function sendPage(ctx, res, name, status) {
   const body = ctx.statics.pages.get(name) ?? Buffer.from('Not found');
   sendBuffer(res, status, body, TYPES.html);
+}
+
+/** Cookie value of the session cookie, or undefined. */
+function tokenFrom(ctx, req) {
+  return parseCookies(req.headers.cookie)[cookieName({ production: ctx.production })];
+}
+
+/** Valid session for the request (Rules 52, 102); a slid session gets a fresh cookie on this response. */
+function sessionFrom(ctx, req, res, token) {
+  const session = ctx.sessions.lookup(token);
+  if (session && session.refreshed) res.setHeader('Set-Cookie', sessionCookie(token, { production: ctx.production }));
+  return session;
 }
 
 async function handleApi(ctx, req, res, url, state) {
@@ -123,7 +148,16 @@ async function handleApi(ctx, req, res, url, state) {
     const buf = await readBody(req, BODY_LIMITS[m.options.bodyLimit ?? 'default']);
     body = m.options.rawBody ? buf : parseJsonObject(buf, req.headers['content-type']);
   }
-  const result = await m.handler({ req, res, url, params: m.params, body, ctx });
+  const token = tokenFrom(ctx, req);
+  let session = null;
+  if (m.options.auth) {
+    session = sessionFrom(ctx, req, res, token);
+    if (!session) throw new HttpError(401, 'session_ended');
+    state.userId = session.userId;
+    if (m.options.auth === 'csrf' && !ctx.sessions.csrfMatches(session, req.headers['x-csrf-token'])) throw new HttpError(403, 'csrf_failed');
+  }
+  const ip = req.socket.remoteAddress ?? '';
+  const result = await m.handler({ req, res, url, params: m.params, body, ctx, session, token, ip });
   if (result && !res.headersSent) sendJson(res, result.status, result.body, result.headers);
 }
 
@@ -139,7 +173,10 @@ function handlePage(ctx, req, res, url, state) {
     sendBuffer(res, 200, asset.body, asset.type);
     return;
   }
-  const r = resolvePage(pathname, { session: ctx.sessionFor(req), hasPage: (n) => ctx.statics.pages.has(n) });
+  const session = sessionFrom(ctx, req, res, tokenFrom(ctx, req));
+  if (session) state.userId = session.userId;
+  const pageSession = session ? { householdId: ctx.account.householdIdOf(session.userId) } : null;
+  const r = resolvePage(pathname, { session: pageSession, hasPage: (n) => ctx.statics.pages.has(n), dev: ctx.config.devRoutes });
   state.route = r.route ?? '(not-found)';
   if (ctx.pageHooks.beforePage) ctx.pageHooks.beforePage(pathname);
   if ('redirect' in r) sendRedirect(res, r.redirect, r.status);

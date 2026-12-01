@@ -5,7 +5,8 @@ export class HttpError extends Error {
   /**
    * @param {number} status
    * @param {string} code API error code
-   * @param {{params?: object, fields?: object, headers?: Record<string, string>}} [extra]
+   * @param {{params?: object, fields?: object, headers?: Record<string, string>, message?: string, context?: string}} [extra]
+   *   message: an already-built copy.js string; context: picks a context-specific copy.js message (e.g. 'signin')
    */
   constructor(status, code, extra = {}) {
     super(code);
@@ -15,6 +16,8 @@ export class HttpError extends Error {
     this.params = extra.params;
     this.fields = extra.fields;
     this.headers = extra.headers;
+    this.publicMessage = extra.message;
+    this.context = extra.context;
   }
 }
 
@@ -31,8 +34,8 @@ export function sendJson(res, status, body, headers = {}) {
 }
 
 /** Error body `{error:{code,message,params?,fields?}}` with the message from copy.js (Rule 38). */
-export function errorBody(code, params, fields) {
-  const error = { code, message: errorMessage(code, params) };
+export function errorBody(code, params, fields, { message, context } = {}) {
+  const error = { code, message: message ?? errorMessage(code, params, context) };
   if (params !== undefined) error.params = params;
   if (fields !== undefined) error.fields = fields;
   return { error };
@@ -43,7 +46,7 @@ export function errorBody(code, params, fields) {
  * @param {HttpError} err
  */
 export function sendError(res, err) {
-  sendJson(res, err.status, errorBody(err.code, err.params, err.fields), err.headers);
+  sendJson(res, err.status, errorBody(err.code, err.params, err.fields, { message: err.publicMessage, context: err.context }), err.headers);
 }
 
 /**

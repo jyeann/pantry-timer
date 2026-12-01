@@ -110,3 +110,9 @@ LEAD verified: npm test 249/249, coverage 99% lines (floor 80), AC-J1 1/1. Hidde
 Builder decisions kept: static HTML shells with strings checked against copy.js by test (Rule 38 vs 37); dev bar stripped in production; added public/server-error.html (Rule 98); engines >=22.13; --disable-warning=ExperimentalWarning works on 22.23.5 (OQ 12 resolved); import_batches may need migration 2 for stored first result (T21); next= keeps path only (Rule 62; Rule 61 /checkout?session= may need a decision in run 4).
 New copy needing a human: 404 page text, page titles, placeholder legal text.
 Builder slip: wrote two test files after their code (copy, log); logged, not repeated by rule. Stray folder /tmp/.data created by an accidental run from /tmp (deletion was denied to the agent): harmless.
+
+## Build run 2 (T5-T7) - builder tdd-guide, 257.4k tokens
+LEAD verified: npm test 348/348; acceptance J1, J2, J3, J5: 6/6. Hidden HA suite run by LEAD (never by the builder): 103/140 pass on first contact; the 37 failures are routes of later tickets (PATCH /api/me, items, invites, join, billing, import, /reminders/off, dev clock), none in scope of T5-T7.
+Builder decisions kept: focus goes to h1 only on /app (Rule 80 vs AC-J1.5 conflict: the AC wins); reset revokes all sessions and issues none (Rule 53 vs reset API: API and ux.md win); terms error field named fields.terms; top-level code of a 400 with fields = first field's code.
+NEW copy needing a human: generic 429 text, over-1,024-character password text, sign-in countdown text, reset email body, welcome-banner 'Close', outbox labels To:/Subject:.
+Running token total (harness-reported): about 2.2M of the 4M cap.

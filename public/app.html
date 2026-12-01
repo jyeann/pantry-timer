@@ -6,17 +6,19 @@
 <title>Your list · Pantry Timer</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/app.css">
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/client/pages/app.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
 <!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
 <a class="word" href="/">Pantry Timer</a>
+<nav aria-label="Main" id="account"></nav>
 </header>
 <main id="main" tabindex="-1">
-<h1>Pantry Timer</h1>
-<p class="tag">See what to eat first, before it goes off.</p>
+<div id="welcome" class="banner closable" hidden><p id="welcome-text"></p><button id="welcome-close" class="btn-quiet" type="button">Close</button></div>
+<h1 id="household" tabindex="-1">Your list</h1>
+<p id="counter" class="counter"></p>
 <form id="add-form" aria-labelledby="fh" novalidate>
 <h2 id="fh">Add an item</h2>
 <div class="row">
@@ -27,11 +29,10 @@
 </form>
 <section aria-labelledby="lh">
 <h2 id="lh">What to eat first</h2>
-<p id="unreadable" class="note" hidden>Your saved list could not be read, so it starts empty.</p>
 <p id="empty" class="empty">Nothing here yet. Add an item above with its expiry date to see what to eat first.</p>
 <ul id="list" role="list" hidden></ul>
 </section>
-<p id="note" class="note">Your list is saved only in this browser on this device. Clearing your browser data deletes it.</p>
+<p id="note" class="note">Your list is saved on this Pantry Timer server and shared with your household.</p>
 </main>
 <footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
 <div role="status" id="status" class="sr"></div>

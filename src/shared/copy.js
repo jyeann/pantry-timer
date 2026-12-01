@@ -3,6 +3,10 @@
 
 export const SERVER_ERROR = 'Something went wrong on the server. Nothing was changed. Try again.';
 
+const SIGNIN_RATE_LIMITED = 'Too many sign-in attempts. Wait 1 minute and try again.';
+const RESET_LINK_INVALID = 'This reset link has already been used or has expired. Ask for a new one.';
+const tooShort = (params) => `Password must be at least 8 characters. Yours has ${params && Number.isInteger(params.length) ? params.length : 0}.`;
+
 /** API error messages by code (design.md API). Generic HTTP errors show the generic server text (API "Generic errors"). */
 const ERROR_MESSAGES = Object.freeze({
   server_error: SERVER_ERROR,
@@ -13,16 +17,153 @@ const ERROR_MESSAGES = Object.freeze({
   bad_json: SERVER_ERROR,
   bad_request: SERVER_ERROR,
   not_found: 'Not found. This item does not exist or is not in your household.',
+  session_ended: 'Your session ended. Sign in again to continue.',
+  email_taken: 'An account with this email already exists. Sign in instead, or reset your password.',
+  bad_credentials: 'Email or password is not right. Check both, or reset your password.',
+  // NEW copy (design.md Open question 10: 429 text outside sign-in), needs a human.
+  rate_limited: 'Too many attempts. Wait a few minutes and try again.',
+  token_invalid: RESET_LINK_INVALID,
+  password_mismatch: 'The two passwords do not match.',
+  too_short: tooShort,
+  // NEW copy (design.md Rule 49 rejects over 1,024 code points; ux.md has no text), needs a human.
+  too_long: 'Password must be 1,024 characters or fewer.',
+  invalid: 'Enter an email address like name@example.com.',
+  required: 'Tick the box to agree to the draft Terms and Privacy notice.',
+});
+
+/** Context-specific messages for a shared code (design.md API: sign-in has its own 429 text). */
+const CONTEXT_MESSAGES = Object.freeze({
+  signin: Object.freeze({ rate_limited: SIGNIN_RATE_LIMITED }),
 });
 
 /**
  * @param {string} code
- * @param {object} [_params] used by later message builders
+ * @param {object} [params] values for message builders
+ * @param {string} [context] e.g. 'signin'
  * @returns {string}
  */
-export function errorMessage(code, _params) {
-  return Object.hasOwn(ERROR_MESSAGES, code) ? ERROR_MESSAGES[code] : SERVER_ERROR;
+export function errorMessage(code, params, context) {
+  const byContext = context && Object.hasOwn(CONTEXT_MESSAGES, context) ? CONTEXT_MESSAGES[context] : null;
+  const table = byContext && Object.hasOwn(byContext, code) ? byContext : ERROR_MESSAGES;
+  if (!Object.hasOwn(table, code)) return SERVER_ERROR;
+  const v = table[code];
+  return typeof v === 'function' ? v(params) : v;
 }
+
+/** Field error text by field and code (design.md API POST /api/users, POST /api/password/reset; ux.md J3, J5.6). */
+const FIELD_MESSAGES = Object.freeze({
+  email: Object.freeze({ invalid: ERROR_MESSAGES.invalid, too_long: 'Email is too long.', email_taken: ERROR_MESSAGES.email_taken }),
+  password: Object.freeze({ too_short: tooShort, too_long: ERROR_MESSAGES.too_long }),
+  terms: Object.freeze({ required: ERROR_MESSAGES.required }),
+  confirm: Object.freeze({ password_mismatch: ERROR_MESSAGES.password_mismatch }),
+});
+
+/**
+ * @param {string} field
+ * @param {string} code
+ * @param {object} [params]
+ */
+export function fieldMessage(field, code, params) {
+  if (!Object.hasOwn(FIELD_MESSAGES, field) || !Object.hasOwn(FIELD_MESSAGES[field], code)) return SERVER_ERROR;
+  const v = FIELD_MESSAGES[field][code];
+  return typeof v === 'function' ? v(params) : v;
+}
+
+/** "1 item", "N items" (ux.md J8.3 plural rule; design.md Interfaces). */
+export function plural(n, word) {
+  return `${n} ${n === 1 ? word : `${word}s`}`;
+}
+
+/** Notice texts by `notice` key (design.md Rule 62; ux.md J2.3, J4.1, J4.6, J5.4, J10.4, J14.3, J20.3). */
+export const NOTICES = Object.freeze({
+  'signed-out': 'You are signed out.',
+  'session-ended': ERROR_MESSAGES.session_ended,
+  'password-changed': 'Password changed. Sign in with your new password.',
+  'account-deleted': 'Your account was deleted.',
+  welcome: 'Account created. Welcome to Pantry Timer.',
+  joined: (household) => `You joined ${household}.`,
+  upgraded: 'You are on Household.',
+});
+
+/** Shared form strings (ux.md J2, J3, Copy, Accessibility "Forms"). */
+const problems = (n) => `There are ${n} problems`;
+export const FORM = Object.freeze({ showPassword: 'Show password', problems });
+
+/** /signup (ux.md J2, J3, Screens). */
+export const SIGNUP = Object.freeze({
+  h1: 'Sign up',
+  email: 'Email',
+  password: 'Password',
+  hint: 'At least 8 characters.',
+  displayName: 'Display name (optional)',
+  terms: 'I agree to the draft Terms and Privacy notice',
+  create: 'Create account',
+  creating: 'Creating account...',
+  haveAccount: 'Already have an account? Sign in',
+  signInInstead: 'Sign in instead',
+  resetPassword: 'Reset your password',
+  problems,
+});
+
+/** /signin (ux.md J4, Screens). */
+export const SIGNIN = Object.freeze({
+  h1: 'Sign in',
+  email: 'Email',
+  password: 'Password',
+  submit: 'Sign in',
+  forgot: 'Forgot password?',
+  newHere: 'New here? Sign up',
+  rateLimited: SIGNIN_RATE_LIMITED,
+  canRetry: 'You can try again.',
+  // NEW copy (ux.md J4.5 asks for a visible countdown without wording), needs a human.
+  countdown: (s) => `You can try again in ${s} ${s === 1 ? 'second' : 'seconds'}.`,
+});
+
+/** /forgot (ux.md J5.1, J5.2). */
+export const FORGOT = Object.freeze({
+  h1: 'Reset your password',
+  email: 'Email',
+  submit: 'Send reset link',
+  sent: 'If an account exists for that email, a reset link is on its way. In this test build, open the Outbox to find it.',
+});
+
+/** /reset (ux.md J5.4 to J5.6). */
+export const RESET = Object.freeze({
+  h1: 'Set a new password',
+  password: 'New password',
+  confirm: 'Confirm new password',
+  save: 'Save new password',
+  invalid: RESET_LINK_INVALID,
+  again: 'Send a new reset link',
+});
+
+/** Password reset email (design.md Rule 90; ux.md J5.3). */
+export const RESET_MAIL = Object.freeze({
+  subject: 'Reset your Pantry Timer password',
+  link: 'Set a new password',
+  // NEW copy (body text is not in ux.md), needs a human.
+  text: 'Someone asked to reset the password for your Pantry Timer account. Use the link "Set a new password" within 60 minutes. If it was not you, ignore this email; your password stays the same.',
+});
+
+/** /dev/outbox (ux.md Screens table). */
+export const OUTBOX_PAGE = Object.freeze({
+  h1: 'Outbox',
+  banner: 'Dev only. These emails were not sent. Passwords are never shown here.',
+  empty: 'No emails yet.',
+  clear: 'Clear outbox',
+  to: 'To',
+  subject: 'Subject',
+});
+
+/** /app shell (ux.md J2.3, J4.1, J6a, Screens). */
+export const APP = Object.freeze({
+  empty: 'Nothing here yet. Add an item above with its expiry date to see what to eat first.',
+  accountButton: (label) => `Account: ${label}`,
+  signOut: 'Sign out',
+  householdTitle: (name) => name,
+  // NEW copy (ux.md J2.3 says the banner can be closed; the button text is not given), needs a human.
+  closeBanner: 'Close',
+});
 
 /** Frame (ux.md "Screens and states", Copy). */
 export const FRAME = Object.freeze({

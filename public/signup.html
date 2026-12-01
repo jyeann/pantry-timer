@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up · Pantry Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/src/client/pages/signup.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+<!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
+<a class="word" href="/">Pantry Timer</a>
+<nav aria-label="Main"><ul><li><a href="/signin">Sign in</a></li><li><a href="/signup" aria-current="page">Sign up</a></li></ul></nav>
+</header>
+<main id="main" tabindex="-1">
+<h1 tabindex="-1">Sign up</h1>
+<div id="summary" class="summary" role="alert" tabindex="-1" hidden></div>
+<form id="signup-form" novalidate>
+<div class="field">
+<label for="email">Email</label>
+<input id="email" name="email" type="email" autocomplete="email" maxlength="254" spellcheck="false">
+<p id="email-error" class="field-error" hidden></p>
+<p id="email-taken-links" class="err-links" hidden><a href="/signin">Sign in instead</a> <a href="/forgot">Reset your password</a></p>
+</div>
+<div class="field">
+<label for="password">Password</label>
+<div class="pw"><input id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-hint"><button type="button" class="btn-quiet show" aria-pressed="false">Show password</button></div>
+<p id="password-hint" class="hint">At least 8 characters.</p>
+<p id="password-error" class="field-error" hidden></p>
+</div>
+<div class="field">
+<label for="display-name">Display name (optional)</label>
+<input id="display-name" name="displayName" autocomplete="nickname" maxlength="60">
+</div>
+<div class="field check">
+<input id="terms" name="agreeTerms" type="checkbox"><label for="terms">I agree to the draft <a href="/terms">Terms</a> and <a href="/privacy">Privacy notice</a></label>
+<p id="terms-error" class="field-error" hidden></p>
+</div>
+<p id="form-error" class="err" hidden></p>
+<button id="create" class="btn wide" type="submit">Create account</button>
+</form>
+<p>Already have an account? <a href="/signin">Sign in</a></p>
+</main>
+<footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" class="sr"></div>
+</body>
+</html>
