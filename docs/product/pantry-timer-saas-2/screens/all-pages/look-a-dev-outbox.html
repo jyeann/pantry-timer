@@ -153,6 +153,7 @@ h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(
 .foot a{color:var(--color-text);display:inline-flex;align-items:center;min-height:var(--target)}
 .tag-test{padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full);background:var(--color-text);color:var(--color-card);font-weight:var(--weight-heading)}
 .grid{display:grid;gap:var(--space-sm)}
+p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 .price{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
 .ticks{margin:0;padding-left:var(--space-md)}
 .notice{padding:var(--space-sm) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
@@ -175,7 +176,7 @@ h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(
 </head>
 <body data-states="Empty|Job ran|Focus">
 <a class="skip" href="#main">Skip to main content</a>
-<div class="devbar">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
+<div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
 <header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#app">Household list</a><a class="btn" href="#settings">Settings</a><a class="btn" href="#account">Account: Maya</a></nav></header>
 <main id="main">
 <div class="stack-lg"><div class="hero"><h1>Outbox</h1></div><p class="card notice strong">Dev only. These emails were not sent. Passwords are never shown here.</p><div class="actions"><button type="button" class="btn primary" >Run reminder job now</button><button type="button" class="btn" >Advance clock to plan end</button><button type="button" class="btn" >Clear outbox</button></div><ul class="items"><li class="card pad stack"><p><strong>To:</strong> maya@example.com</p><h3>Eat first today: 2 items</h3><p class="meta" style="color:var(--color-text-muted)">1 Dec 2026, 08:00</p><p>Spinach, expires today<br>Greek yoghurt, 2 days left</p><p><a href="#x">Turn off these reminders</a></p></li><li class="card pad stack"><p><strong>To:</strong> maya@example.com</p><h3>Reset your Pantry Timer password</h3><p class="meta" style="color:var(--color-text-muted)">1 Dec 2026, 07:40</p><p>Use the link below within 60 minutes.</p><p><a href="#x">Set a new password</a></p></li></ul></div>

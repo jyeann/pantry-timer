@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pantry Timer · Pantry Timer</title>
+<title>Know what to eat first · Pantry Timer</title>
 <style>
 :root{
   --color-surface:#FBFAF8;
@@ -153,6 +153,7 @@ h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(
 .foot a{color:var(--color-text);display:inline-flex;align-items:center;min-height:var(--target)}
 .tag-test{padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full);background:var(--color-text);color:var(--color-card);font-weight:var(--weight-heading)}
 .grid{display:grid;gap:var(--space-sm)}
+p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 .price{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
 .ticks{margin:0;padding-left:var(--space-md)}
 .notice{padding:var(--space-sm) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
@@ -175,7 +176,7 @@ h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(
 </head>
 <body data-states="Focus">
 <a class="skip" href="#main">Skip to main content</a>
-<div class="devbar">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
+<div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
 <header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#signin">Sign in</a><a class="btn primary" href="#signup">Sign up</a></nav></header>
 <main id="main">
 <div class="stack-lg"><div class="hero"><h1 class="display">Know what to eat first, together</h1><p class="lede">One shared list of what expires next, on every phone in your home. No install.</p><a class="btn primary" href="#signup">Sign up free</a></div>

@@ -153,6 +153,7 @@ h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(
 .foot a{color:var(--color-text);display:inline-flex;align-items:center;min-height:var(--target)}
 .tag-test{padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full);background:var(--color-text);color:var(--color-card);font-weight:var(--weight-heading)}
 .grid{display:grid;gap:var(--space-sm)}
+p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 .price{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
 .ticks{margin:0;padding-left:var(--space-md)}
 .notice{padding:var(--space-sm) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
@@ -175,7 +176,7 @@ h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(
 </head>
 <body data-states="Error|Disabled|Other household|Loading|Focus">
 <a class="skip" href="#main">Skip to main content</a>
-<div class="devbar">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
+<div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
 <header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#signin">Sign in</a><a class="btn primary" href="#signup">Sign up</a></nav></header>
 <main id="main">
 <div class="stack-lg"><div class="hero"><h1>Join a household</h1></div><div class="card big pad stack"><h2>You have an invite</h2><p>Maya invited you to Maya's household on Pantry Timer.</p><div class="actions"><a class="btn primary" href="#signup">Sign up to join</a><a class="btn" href="#signin">Sign in to join</a></div></div></div>
@@ -183,7 +184,7 @@ h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(
 <div class="states"><h2>All states</h2>
 <section class="frame" aria-label="State: Error"><h3 class="tag">State: Error</h3><div class="card big pad stack"><h2>Invite not valid</h2><p>This invite is no longer valid. Ask Maya for a new one.</p></div></section>
 <section class="frame" aria-label="State: Disabled"><h3 class="tag">State: Disabled</h3><div class="card big pad stack"><h2>Household is full</h2><p>Maya's household already has 6 members, the most the Household plan allows.</p></div></section>
-<section class="frame" aria-label="State: Other household"><h3 class="tag">State: Other household</h3><form class="card big pad stack-lg" novalidate onsubmit="return false"><h2>Leave your household to join?</h2><p>You are already in Sam's flat. Joining Maya's household means leaving Sam's flat. Your items stay in Sam's flat.</p><div><label for="join2-c">Type the new household name to confirm</label><input type="text" id="join2-c" value="" aria-describedby="join2-c-h"><p class="hint" id="join2-c-h">Type exactly Maya's household to continue.</p></div><button type="submit" class="btn primary" aria-disabled="true">Join Maya's household</button></form></section>
+<section class="frame" aria-label="State: Other household"><h3 class="tag">State: Other household</h3><form class="card big pad stack-lg" novalidate onsubmit="return false"><h2>Leave your household to join?</h2><p>You are already in Sam's flat. Joining Maya's household means leaving Sam's flat. Your items stay in Sam's flat.</p><div><label for="join2-c">Type the new household name to confirm</label><input type="text" id="join2-c" value="" aria-describedby="join2-c-h"><p class="hint" id="join2-c-h">Type exactly Maya's household to continue.</p></div><button type="submit" class="btn primary" aria-disabled="true" aria-describedby="join2-c-h">Join Maya's household</button></form></section>
 <section class="frame" aria-label="State: Loading"><h3 class="tag">State: Loading</h3><div class="card big pad stack"><h2>Joining</h2><p>Joining Maya's household...</p></div></section>
 <section class="frame" aria-label="State: Focus"><h3 class="tag">State: Focus</h3><div class="card big pad stack"><h2>You have an invite</h2><p>Maya invited you to Maya's household on Pantry Timer.</p><div class="actions"><a class="btn primary is-focus" href="#signup">Sign up to join</a><a class="btn" href="#signin">Sign in to join</a></div></div></section>
 </div>

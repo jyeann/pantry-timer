@@ -153,6 +153,7 @@ h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(
 .foot a{color:var(--color-text);display:inline-flex;align-items:center;min-height:var(--target)}
 .tag-test{padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full);background:var(--color-text);color:var(--color-card);font-weight:var(--weight-heading)}
 .grid{display:grid;gap:var(--space-sm)}
+p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 .price{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
 .ticks{margin:0;padding-left:var(--space-md)}
 .notice{padding:var(--space-sm) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
@@ -175,7 +176,7 @@ h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(
 </head>
 <body data-states="Focus">
 <a class="skip" href="#main">Skip to main content</a>
-<div class="devbar">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
+<div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
 <header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#signin">Sign in</a><a class="btn primary" href="#signup">Sign up</a></nav></header>
 <main id="main">
 <div class="stack-lg"><div class="hero"><h1>Privacy (draft)</h1></div><p class="card notice strong">Draft, not approved. This text is a placeholder and is not a legal agreement.</p><section class="card pad stack"><h2>What we keep</h2><p>Your email, your display name, your sign-in and the items on your household list.</p></section><section class="card pad stack"><h2>Who can see it</h2><p>Only members of your household can see your list.</p></section><section class="card pad stack"><h2>Emails</h2><p>We send reminders you turn on and password reset links. In this test build they go to the Outbox.</p></section><section class="card pad stack"><h2>Deleting your data</h2><p>Deleting your account removes your rows from the database.</p></section></div>
