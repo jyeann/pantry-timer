@@ -219,3 +219,33 @@ test('the stylesheet carries the Look 1 tokens for light and dark, the focus rin
   assert.match(css, /:focus-visible\{outline:3px solid var\(--biro\);outline-offset:3px\}/);
   assert.doesNotMatch(css, /@import|@font-face|url\(/);
 });
+
+// ---------- change 2: own origin only (design.md Rule 117, Rule 119, Conflict C4; ux.md J38) ----------
+
+/** Every file under src/ and public/ (all types; vendor/ is outside this scan, Conflict C4). */
+const ownFiles = [...walk(path.join(root, 'src'), ''), ...walk(path.join(root, 'public'), '')];
+const OTHER_HOST = /jsdelivr|unpkg|https?:\/\//i;
+
+test('the own-origin scanner flags CDN names and absolute http(s) URLs', () => {
+  assert.match('import x from "https://cdn.example/x.js"', OTHER_HOST);
+  assert.match('fastly.jsdelivr.net/npm/zxing-wasm', OTHER_HOST);
+  assert.match('//unpkg.com/x', OTHER_HOST);
+  assert.match('http://127.0.0.1:4000', OTHER_HOST);
+  assert.doesNotMatch("'/vendor/zxing-wasm-3.1.8/zxing_reader.wasm'", OTHER_HOST);
+});
+
+test('no file under src/ or public/ names a CDN or an http:// or https:// URL', () => {
+  assert.ok(ownFiles.length > 0);
+  for (const f of ownFiles) assert.doesNotMatch(read(f), OTHER_HOST, rel(f));
+});
+
+test('detector.js points the wasm at the literal own-origin path (Rule 119)', () => {
+  const code = read(path.join(root, 'src', 'client', 'scan', 'detector.js'));
+  assert.ok(code.includes("'/vendor/zxing-wasm-3.1.8/zxing_reader.wasm'"));
+  assert.ok(code.includes("'/vendor/barcode-detector-3.2.5/ponyfill.js'"));
+});
+
+test('vendor/ is outside src/, so the scans above never cover third-party code (Conflict C4)', () => {
+  assert.equal(fs.existsSync(path.join(root, 'src', 'vendor')), false);
+  assert.ok(fs.existsSync(path.join(root, 'vendor', 'barcode-detector-3.2.5', 'ponyfill.js')));
+});

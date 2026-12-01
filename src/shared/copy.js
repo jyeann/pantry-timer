@@ -484,3 +484,56 @@ export const REMINDER_MAIL = Object.freeze({
   // NEW copy, needs a human: lead-in of the absolute app link in the body.
   open: 'Open Pantry Timer',
 });
+
+/**
+ * /app/scan (change 2 ux.md "New copy needing owner approval", rows 1 to 30, verbatim; design.md Rule 128).
+ * Field errors (row 18) and the lookup error codes are added with the typed path (ticket T11).
+ */
+export const SCAN = Object.freeze({
+  appLink: 'Scan a barcode', // row 1
+  title: 'Scan a barcode · Pantry Timer', // row 2
+  h1: 'Scan a barcode', // row 2
+  intro: "Scan a product's barcode or type its number. We fill in the name; you add the expiry date.", // row 3
+  typeHeading: 'Type the number', // row 4
+  cameraHeading: 'Or use the camera', // row 4
+  checkHeading: 'Check and add', // row 4
+  startCamera: 'Start camera', // row 5
+  stopCamera: 'Stop camera', // row 5
+  lookUp: 'Look up', // row 5
+  retryLookup: 'Try the lookup again', // row 5
+  cancel: 'Cancel', // row 5
+  privacy: 'The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.', // row 6
+  videoLabel: 'Camera preview', // row 7
+  permissionAsked: 'Your browser is asking to use the camera. Choose Allow to scan.', // row 8
+  decoderLoading: 'Getting the scanner ready...', // row 9
+  scanning: 'Camera on. Point it at a barcode.', // row 10
+  nothingRead: 'No barcode found yet. Move closer, add light, or type the number above.', // row 11
+  stopped: 'Camera off.', // row 12
+  denied: 'Camera access is blocked. Type the barcode number above, or allow the camera in your browser settings and press Start camera again.', // row 13
+  noCamera: 'No camera found. Type the barcode number above.', // row 14
+  busy: 'The camera could not start. It may be in use by another app. Close it and press Start camera, or type the barcode number above.', // row 15
+  decoderFailed: 'The scanner could not load. Type the barcode number above.', // row 16
+  fieldLabel: 'Barcode number', // row 17
+  fieldHint: 'The 8, 12 or 13 digits under the stripes. Spaces are fine.', // row 17
+  lookingUp: (digits) => `Looking up ${digits}...`, // row 19
+  barcodeLine: (digits) => `Barcode: ${digits}`, // row 20
+  foundVisible: (name) => `Found: ${name}. Check the name, then enter the expiry date.`, // row 21
+  foundAnnounced: (name) => `Found ${name}. Check the name, then enter the expiry date.`, // row 21
+  unknown: (digits) => `No product name found for ${digits}. Type the name, then enter the expiry date.`, // row 22
+  lookupFailed: (digits) => `Could not look up ${digits} just now. Type the name, then enter the expiry date.`, // row 23
+  rateLimited: 'Too many lookups in a short time. Type the name, or try the lookup again in 1 minute.', // row 24
+  duplicateNote: (name, phrase) => `Already in your list: ${name}, ${phrase}. Adding it again makes a second entry.`, // row 25
+  duplicateSuffix: ' It is already in your list.', // row 25
+  addedToast: (name) => `Added ${name}.`, // row 26
+  addedUndoSuffix: ' Press Ctrl+Z to undo.', // row 26
+  undone: (name) => `Undone. ${name} is not in your list.`, // row 27
+  undoFailed: (name) => `Could not undo. ${name} is still in your list. Remove it from the list instead.`, // row 28
+  cameraOffOnReturn: 'The camera turned off when you left this page. Press Start camera to scan again.', // row 29
+  attribution: 'Product data from Open Food Facts', // row 30
+  /** Rule 120 error state -> camera message (rows 13 to 15). */
+  cameraError: Object.freeze({
+    denied: 'Camera access is blocked. Type the barcode number above, or allow the camera in your browser settings and press Start camera again.',
+    no_camera: 'No camera found. Type the barcode number above.',
+    busy: 'The camera could not start. It may be in use by another app. Close it and press Start camera, or type the barcode number above.',
+  }),
+});

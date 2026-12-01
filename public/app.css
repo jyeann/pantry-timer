@@ -136,3 +136,9 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 .import-panel{margin:.5rem 0 1rem;padding:.75rem;border:2px solid var(--line)}
 .import-panel h2{margin-top:0}
 .sync-line{color:var(--pencil);font-size:14px}
+.btn-outline{min-height:44px;min-width:44px;padding:.5rem 1.25rem;font:inherit;font-weight:700;border:2px solid var(--biro);border-radius:8px;background:transparent;color:var(--biro);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.full{width:100%}
+.preview{display:block;width:100%;max-width:100%;height:auto;margin:.75rem 0;background:#000}
+.preview[hidden],.scan-link[hidden]{display:none}
+.scan-link{margin:.25rem 0 .5rem}
+.scan-link a{min-height:44px;display:inline-flex;align-items:center}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan a barcode · Pantry Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/src/client/pages/app-scan.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+<!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
+<a class="word" href="/app">Pantry Timer</a>
+<nav aria-label="Main" id="account"></nav>
+</header>
+<main id="main" tabindex="-1">
+<h1 id="title" tabindex="-1">Scan a barcode</h1>
+<p class="back"><a href="/app">Back to the list</a></p>
+<p id="intro">Scan a product's barcode or type its number. We fill in the name; you add the expiry date.</p>
+<p id="counter" class="counter"></p>
+<section id="typed" aria-labelledby="typed-h">
+<h2 id="typed-h">Type the number</h2>
+<div class="field"><label for="barcode">Barcode number</label><input id="barcode" inputmode="numeric" autocomplete="off" maxlength="20" aria-describedby="barcode-hint"><p id="barcode-hint" class="hint">The 8, 12 or 13 digits under the stripes. Spaces are fine.</p></div>
+<button id="lookup" class="add" type="button">Look up</button>
+</section>
+<section id="camera" aria-labelledby="camera-h">
+<h2 id="camera-h">Or use the camera</h2>
+<button id="camera-button" class="btn-outline full" type="button">Start camera</button>
+<p id="privacy">The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.</p>
+<video id="preview" class="preview" muted playsinline aria-label="Camera preview" hidden></video>
+<p id="camera-msg"></p>
+</section>
+<p id="result"></p>
+<section id="check" aria-labelledby="check-h" hidden>
+<h2 id="check-h">Check and add</h2>
+<p id="barcode-line"></p>
+</section>
+<p id="attribution" class="note">Product data from Open Food Facts</p>
+</main>
+<footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" id="status" class="sr"></div>
+</body>
+</html>

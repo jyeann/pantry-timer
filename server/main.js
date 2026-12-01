@@ -10,11 +10,11 @@ import { createClock } from './clock.js';
 import { openDatabase } from './db.js';
 import { createLogger } from './log.js';
 import { createRouter } from './http/router.js';
-import { applySecurityHeaders, isAllowedHost, isSameOrigin, allowedOrigins } from './http/security.js';
+import { applySecurityHeaders, isAllowedHost, isSameOrigin, allowedOrigins, pageHeaders } from './http/security.js';
 import { BODY_LIMITS, readBody, parseJsonObject } from './http/body.js';
 import { HttpError, sendJson, sendError, sendBuffer, sendRedirect, errorBody } from './http/respond.js';
 import { resolvePage, NOT_FOUND } from './http/pages.js';
-import { buildStaticTable, TYPES } from './http/static.js';
+import { buildStaticTable, loadVendorFiles, TYPES } from './http/static.js';
 import { registerTestRoutes } from './http/test-routes.js';
 import { registerDevRoutes } from './http/dev-routes.js';
 import { registerAccountRoutes } from './http/account-routes.js';
@@ -86,6 +86,7 @@ export async function startServer(options = {}) {
   const write = options.log ?? (config.mode === 'test' ? null : (line) => process.stdout.write(`${line}\n`));
   const log = createLogger({ write, production, clock });
   const statics = buildStaticTable(ROOT, { production });
+  const vendor = loadVendorFiles(path.join(ROOT, 'vendor')); // Rule 117: read once; a missing file stops start-up
   const db = openDatabase(config.dbPath, { nowIso: clock.nowIso });
 
   const sessions = createSessionStore({ db, clock });
@@ -115,7 +116,7 @@ export async function startServer(options = {}) {
   if (config.testRoutes) registerTestRoutes(router, { clock, db });
 
   const ctx = {
-    config, clock, db, log, router, statics, production, port: 0, origin: '', sessions, account, items, outbox,
+    config, clock, db, log, router, statics, vendor, production, port: 0, origin: '', sessions, account, items, outbox,
     pageHooks: { beforePage: null },
   };
 
@@ -155,6 +156,8 @@ export async function startServer(options = {}) {
 
 function sendPage(ctx, res, name, status) {
   const body = ctx.statics.pages.get(name) ?? Buffer.from('Not found');
+  // Rule 118: only a page answered with 200 may carry page-scoped headers (today: /app/scan).
+  if (status === 200) for (const [k, v] of Object.entries(pageHeaders(name))) res.setHeader(k, v);
   sendBuffer(res, status, body, TYPES.html);
 }
 
@@ -199,6 +202,12 @@ function handlePage(ctx, req, res, url, state) {
   const { pathname } = url;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     sendPage(ctx, res, NOT_FOUND.page, 404);
+    return;
+  }
+  const vendored = ctx.vendor.get(pathname);
+  if (vendored) {
+    state.route = '/vendor/*'; // Rule 117: global headers, GET and HEAD only
+    sendBuffer(res, 200, vendored.body, vendored.type);
     return;
   }
   const asset = ctx.statics.assets.get(pathname);

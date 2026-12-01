@@ -1,7 +1,7 @@
 // Safe redirect targets and notice keys (design.md Rules 61, 62). Pure.
 import { NOTICES } from './copy.js';
 
-const SAFE_NEXT = /^\/(app|settings\/(account|household|plan|reminders)|checkout(\?session=cs_test_[A-Za-z0-9_-]{1,32})?|join\/[A-Za-z0-9_-]{1,64})$/;
+const SAFE_NEXT = /^\/(app(\/scan)?|settings\/(account|household|plan|reminders)|checkout(\?session=cs_test_[A-Za-z0-9_-]{1,32})?|join\/[A-Za-z0-9_-]{1,64})$/;
 
 /** Links an outbox message may carry, and the only ones the dev page renders as links (design.md Security notes "XSS"). */
 export const OUTBOX_LINK_RE = /^\/(reset|join\/[A-Za-z0-9_-]{1,64}|reminders\/off)(\?token=[A-Za-z0-9_-]{20,64})?$/;
