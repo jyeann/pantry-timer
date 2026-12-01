@@ -44,6 +44,7 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | R6 build T12 | general-purpose agent as builder, opus [phase:build][class:coding] | 234.6k |
 | R7 build T13-T14 (+ pagehide follow-up) | general-purpose agent as builder, opus [phase:build][class:coding] | 210.0k + 8.9k |
 | R8 build T15 | general-purpose agent as builder, opus [phase:build][class:coding] | 170.1k |
+| review: code / spec / security / a11y / performance | general-purpose agents as reviewers, opus [phase:review][class:judgement] | 162.0k / 223.9k / 187.6k / 212.5k / 195.8k |
 | ux amend for B | general-purpose agent acting as ux-designer, opus [phase:ux][class:judgement] | 150.4k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
@@ -193,3 +194,8 @@ Builder decisions accepted: Undo failed text in a separate #undo-alert (role=ale
 LEAD re-ran: npm test 1047 tests, 1046 pass, 0 fail, 1 skipped; coverage lines 99.66, branches 96.58, functions 97.86; frozen clean; no 'dependencies'; version 0.3.0; acceptance 150/150; hidden 209/209. ALL EIGHT BUILD RUNS DONE (T1-T15).
 Builder notes: package.json and package-lock.json were still 0.1.0 although change 1 shipped as 0.2.0 in the CHANGELOG (fixed by the bump to 0.3.0; CHANGELOG says so); design.md line 102 is stale (package.json now changes version too); with PT_LOOKUP=off the page says 'Could not look up ... just now' rather than 'lookups are off' (ADR-0018 negative, wording choice left to the owner); the tab/newline name quirk is documented. New safety tests: frozen diff with a control, no 'dependencies', version matches the User-Agent, no image/storage APIs in src/client/scan, notices linked from no page. README has a Barcode scanner section with honest caveats.
 Next: review phase (code, spec, security, a11y, performance in parallel), then a QA walk by an agent that has not read the tests, then release checks.
+
+## Review phase, round 1 (2026-12-01)
+Five reviewers ran in parallel, read-only, none read the hidden tests. Result and every decision are in review-round-1.md (binding). Open HIGH: 2 (a11y H1 focus lost during a retry because Check and add hides; a11y H2 decoder loading shows 'Start camera' with the camera already on and a dead button). No CRITICAL. MEDIUM fixed this round: a11y M1-M5, spec M1-M2, code #1-#4. Security: all LOW, four fixed (S1-S4); owner notes: ODbL cache legal question OPEN; cache inference re-confirmation; global upstream budget fairness. Performance: one MEDIUM (vendor files no-store and uncompressed, ~1 MB per scan visit without a native detector) DEFERRED to hosting time with the numbers (cold slow 4G 5.3 s). Tech debt recorded: app-scan.js 650-line closure and duplication with app.js.
+LEAD verified directly before triage: reviewers' claims about the R7 state matched what I had already seen (button S1 with toast, retry hiding). Not re-verified by LEAD: the reviewers' measurements.
+Process: fix round 1 of at most 3: test authors first (A1, A2, HE, HD), then one builder run, then LEAD re-run and targeted re-review.
