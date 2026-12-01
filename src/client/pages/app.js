@@ -373,6 +373,19 @@ export async function createPage({
     dropNoticeParam(location, history);
   }
 
+  // Rule 64: the sign-up invite had become invalid, so the person got their own household instead.
+  let inviteInvalid = null;
+  try {
+    inviteInvalid = storage.getItem('pt.invite-invalid');
+    storage.removeItem('pt.invite-invalid');
+  } catch { /* storage blocked */ }
+  if (inviteInvalid) {
+    let params = {};
+    try { params = JSON.parse(inviteInvalid) ?? {}; } catch { params = {}; }
+    $('invite-invalid').textContent = errorMessage('invite_invalid', typeof params.ownerLabel === 'string' ? { ownerLabel: params.ownerLabel } : undefined);
+    $('invite-invalid').hidden = false;
+  }
+
   const drafts = takeDrafts(storage);
   if (drafts && drafts.add) {
     nameInput.value = drafts.add.name;

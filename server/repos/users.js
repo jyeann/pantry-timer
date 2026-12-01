@@ -5,6 +5,7 @@ const BY_ID = 'SELECT id, email, password_hash, display_name, time_zone, eat_fir
 const INSERT = 'INSERT INTO users (email, password_hash, display_name, time_zone, created_at, password_changed_at) VALUES (?, ?, ?, ?, ?, ?)';
 const SET_PASSWORD = 'UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?';
 const SET_ZONE = 'UPDATE users SET time_zone = ? WHERE id = ?';
+const SET_FORMER = 'UPDATE users SET former_household_name = ?, former_reason = ? WHERE id = ?';
 
 /** @param {import('node:sqlite').DatabaseSync} db */
 export function createUserRepo(db) {
@@ -13,6 +14,7 @@ export function createUserRepo(db) {
   const insert = db.prepare(INSERT);
   const setPassword = db.prepare(SET_PASSWORD);
   const setZone = db.prepare(SET_ZONE);
+  const setFormer = db.prepare(SET_FORMER);
   return {
     byEmail: (email) => byEmail.get(email) ?? null,
     byId: (id) => byId.get(id) ?? null,
@@ -22,5 +24,7 @@ export function createUserRepo(db) {
     },
     setPassword: (id, passwordHash, nowIso) => { setPassword.run(passwordHash, nowIso, id); },
     setTimeZone: (id, tz) => { setZone.run(tz, id); },
+    /** The household a user was removed from or left (Rule 39 /no-household); null clears it. */
+    setFormer: (id, name, reason) => { setFormer.run(name, reason, id); },
   };
 }

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Household settings · Pantry Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/src/client/pages/settings-household.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+<!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
+<a class="word" href="/">Pantry Timer</a>
+<nav aria-label="Main" id="account"></nav>
+</header>
+<main id="main" tabindex="-1">
+<h1 id="title" tabindex="-1">Household settings</h1>
+<p id="household-name" class="tag"></p>
+<p id="extra" class="warn" hidden></p>
+<div id="error" role="alert" class="alert"></div>
+<section aria-labelledby="members-heading">
+<h2 id="members-heading" tabindex="-1"></h2>
+<p id="member-msg" class="notice" hidden></p>
+<div id="members-table" class="members-wide"></div>
+<ul id="member-cards" class="cards" aria-labelledby="members-heading"></ul>
+</section>
+<section id="invite-section" aria-labelledby="invite-heading" hidden>
+<h2 id="invite-heading" tabindex="-1">Invite someone</h2>
+<div id="invite-open" hidden>
+<form id="invite-form" novalidate>
+<div class="field">
+<label for="invite-email">Email</label>
+<input id="invite-email" name="email" type="email" autocomplete="off" maxlength="254" spellcheck="false">
+<p id="invite-email-error" class="field-error" hidden></p>
+</div>
+<button id="send" class="btn" type="submit">Send invite</button>
+</form>
+<p id="invite-msg" class="notice" aria-live="polite" hidden></p>
+<div id="pending" hidden>
+<h3 id="pending-heading">Pending invites</h3>
+<ul id="pending-list" class="pending" aria-labelledby="pending-heading"></ul>
+</div>
+<div class="field">
+<label for="invite-link">Invite link</label>
+<div class="pw"><input id="invite-link" type="text" readonly spellcheck="false"><button id="copy" class="btn-quiet" type="button">Copy link</button></div>
+<p id="copy-msg" class="hint" hidden></p>
+</div>
+<p id="invite-code"></p>
+<p class="actions"><button id="new-link" class="btn-quiet" type="button">Make a new link</button></p>
+</div>
+<div id="invite-plan" hidden>
+<p>Inviting members needs the Household plan.</p>
+<p class="actions"><button id="see-plan" class="btn" type="button">See Household plan</button></p>
+</div>
+<p id="invite-full" class="notice" hidden>Household is full.</p>
+</section>
+<section id="leave-area" class="leave">
+<p id="only-member" class="notice" hidden>Delete account to remove this household.</p>
+<p class="actions"><button id="leave-open" class="btn-quiet" type="button" aria-expanded="false" aria-controls="leave-form" hidden>Leave household</button></p>
+<p id="leave-blocked" class="err" hidden>Make another member owner before leaving.</p>
+<form id="leave-form" novalidate hidden>
+<div class="field">
+<label for="leave-name">Type the household name to confirm</label>
+<input id="leave-name" name="confirmName" type="text" autocomplete="off" spellcheck="false" maxlength="60" aria-describedby="leave-name-hint">
+<p id="leave-name-hint" class="hint"></p>
+<p id="leave-name-error" class="field-error" hidden></p>
+</div>
+<button id="leave-submit" class="btn" type="submit" aria-disabled="true">Leave</button>
+</form>
+</section>
+</main>
+<footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" id="status" class="sr"></div>
+</body>
+</html>

@@ -131,3 +131,11 @@ Builder decisions kept: owner-only error is 403 owner_only; limit warning at 30 
 Not done: owner deleted/orphaned subscription move (T12/T20).
 NEW copy needing a human: 'Plan and billing', 'Clock moved to <iso>.'
 Running token total: about 2.68M of the 4M cap. Remaining budget is tight: runs 4b, 5, 6 then review, QA, release, retro. If the cap bites, the later phases will be reported as not done.
+
+## Build run 4b (T12-T13) - builder tdd-guide, 276.6k tokens
+LEAD verified: npm test 576/576; acceptance J1-J7, J10-J15: 29/30 then 30/30 after the test author fixed AC-J10 (assertion compared {start,end,len} with {start,end}: a test bug, confirmed by LEAD; the builder did not edit the test).
+AMEND: acceptance/change-1/ac-j10-invite-and-join.test.js - the selection assertion now compares only start and end. Reason: test bug (extra len key), proven by LEAD; the product was right. By the test author.
+Hidden HB/HC billing suites run by LEAD: 72/77. 3 failures need later tickets (account deletion T20, Eat-first window T17, reminders T18); 2 were TEST bugs in the hidden suite (a miscount of checkout sessions; an undefined variable `sam`), sent to the HC author.
+Builder decisions kept: unknown invite code is 404 invite_invalid; members heading always 'of 6'; non-owner on owner-only routes 403 owner_only; sole member joining another household: provider.cancelAtPeriodEnd called after the join commits (failure logged, join stays); 'Make another member owner before leaving.' appears after pressing Leave; expired invite text at sign-up passes through sessionStorage; 'Invite sent to' visible line uses aria-live polite (not the status region).
+NEW copy needing a human: Household settings, Join a household, No household, Pending invites, table headers, 'Type the household name to confirm', 'Join household', 'Only the owner can change members and invites.', unknown-invite fallback, invite email subject/body/link text.
+Running token total: about 2.99M of the 4M cap. Runs 5 and 6 plus review, QA, release and retro must fit in about 1M: the reviewers will be asked for lean reports, and the review/QA scope is reduced if the cap is near.

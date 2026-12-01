@@ -12,7 +12,7 @@ export function registerAccountRoutes(router, { account, production }) {
 
   router.add('POST', '/api/users', async ({ body, ip, token }) => {
     const s = await account.signUp(body, { ip, oldToken: token });
-    return { status: 201, body: { next: '/app' }, headers: withCookie(s.token) };
+    return { status: 201, body: { next: '/app', ...(s.invite ?? {}) }, headers: withCookie(s.token) };
   });
 
   router.add('POST', '/api/session', async ({ body, ip, token }) => {

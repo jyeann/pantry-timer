@@ -59,7 +59,7 @@ test('an upgraded owner invites by email and link, copies the link (and sees the
   await page.getByRole('button', { name: 'Copy link', exact: true }).click();
   await expect(page.getByText('Could not copy. Select the link and copy it by hand.', { exact: true }).first()).toBeVisible();
   const sel = await linkField.evaluate((el) => ({ start: el.selectionStart, end: el.selectionEnd, len: el.value.length }));
-  expect(sel).toEqual({ start: 0, end: sel.len });
+  expect({ start: sel.start, end: sel.end }).toEqual({ start: 0, end: sel.len });
 
   // Code: visible "Invite code: ABCD-1234", accessible name spelled with spaces (ux.md J10.2, design.md Rule 65).
   await expect(page.getByText(`Invite code: ${code}`)).toBeVisible();

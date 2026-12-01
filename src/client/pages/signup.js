@@ -2,12 +2,35 @@
 import { createApi } from '../api.js';
 import { showProblems, problemItems, wireShowHide } from '../forms.js';
 import { signupProblems } from '../../shared/validate.js';
-import { SIGNUP, errorMessage, fieldMessage } from '../../shared/copy.js';
+import { joinTarget } from '../household-view.js';
+import { SIGNUP, JOIN, errorMessage, fieldMessage } from '../../shared/copy.js';
+
+/** sessionStorage key: the invite_invalid params for /app after a sign-up whose invite had expired (Rule 64). */
+export const INVITE_INVALID_KEY = 'pt.invite-invalid';
 
 const FIELDS = ['email', 'password', 'terms'];
 const IDS = { email: 'email', password: 'password', terms: 'terms' };
 
-export function createPage({ doc = document, api = createApi(), navigate = (p) => doc.location.assign(p) } = {}) {
+export function createPage({
+  doc = document,
+  api = createApi(),
+  navigate = (p) => doc.location.assign(p),
+  location = doc.location,
+  storage = globalThis.sessionStorage,
+} = {}) {
+  // ux.md J10.4, Screens "/signup": "Sign up to join <household>" when the person came from an invite.
+  const rawInvite = new URLSearchParams(location.search).get('invite');
+  const invite = rawInvite === null ? null : joinTarget(`/join/${encodeURIComponent(rawInvite)}`);
+  if (invite !== null) {
+    doc.getElementById('signin-link').setAttribute('href', `/signin?next=${encodeURIComponent(`/join/${invite}`)}`);
+    api.request('GET', `/api/invites/${encodeURIComponent(invite)}`).then((r) => {
+      if (r.status !== 200 || !r.body) return;
+      const p = doc.getElementById('invite-context');
+      p.textContent = JOIN.signupContext(r.body.householdName);
+      p.hidden = false;
+    }, () => {});
+  }
+
   const form = doc.getElementById('signup-form');
   const email = doc.getElementById('email');
   const password = doc.getElementById('password');
@@ -40,11 +63,19 @@ export function createPage({ doc = document, api = createApi(), navigate = (p) =
         ...values,
         displayName: displayName.value,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...(invite !== null ? { invite } : {}),
       });
     } catch {
       r = { status: 0, body: null };
     }
-    if (r.status === 201) { navigate('/app?notice=welcome'); return; }
+    if (r.status === 201) {
+      if (r.body && r.body.joined) { navigate('/app?notice=joined'); return; }
+      if (r.body && r.body.inviteInvalid) {
+        try { storage.setItem(INVITE_INVALID_KEY, JSON.stringify(r.body.inviteInvalid)); } catch { /* storage blocked */ }
+      }
+      navigate('/app?notice=welcome');
+      return;
+    }
     button.disabled = false;
     button.textContent = SIGNUP.create;
     const error = r.body && r.body.error;

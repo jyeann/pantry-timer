@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a household · Pantry Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/src/client/pages/join.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+<!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
+<a class="word" href="/">Pantry Timer</a>
+<nav aria-label="Main" id="account"></nav>
+</header>
+<main id="main" tabindex="-1">
+<h1 id="title" tabindex="-1">Join a household</h1>
+<div id="error" role="alert" class="alert"></div>
+<p id="invited" class="plan-current" hidden></p>
+<p id="visitor" class="actions" hidden><a id="signup-link" class="btn" href="/signup">Sign up to join</a><a id="signin-link" class="btn-quiet" href="/signin">Sign in to join</a></p>
+<form id="join-form" novalidate hidden>
+<p id="already" class="warn" hidden></p>
+<div id="confirm-field" class="field" hidden>
+<label for="join-name">Type the household name to confirm</label>
+<input id="join-name" name="confirmName" type="text" autocomplete="off" spellcheck="false" maxlength="60" aria-describedby="join-name-hint">
+<p id="join-name-hint" class="hint"></p>
+<p id="join-name-error" class="field-error" hidden></p>
+</div>
+<button id="join" class="btn" type="submit">Join household</button>
+</form>
+</main>
+<footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" id="status" class="sr"></div>
+</body>
+</html>

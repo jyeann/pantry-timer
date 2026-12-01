@@ -43,12 +43,34 @@ const ERROR_MESSAGES = Object.freeze({
   checkout_failed: CHECKOUT_FAILED,
   owner_only: OWNER_ONLY,
   no_household: (params) => `You are no longer a member of ${params && typeof params.name === 'string' ? params.name : 'your household'}.`,
+  // Households and invites (design.md API "Household, invites, members"; ux.md J10, J11, J13.3).
+  plan_required: 'Inviting members needs the Household plan.',
+  already_member: (params) => `${param(params, 'email')} is already in this household.`,
+  household_full: (params) => (params && typeof params.household === 'string'
+    ? `${params.household} already has 6 members, the most the Household plan allows.`
+    : 'Household is full.'),
+  invite_invalid: (params) => (params && typeof params.ownerLabel === 'string'
+    ? `This invite is no longer valid. Ask ${params.ownerLabel} for a new one.`
+    // NEW copy (design.md Open question 10: unknown invite code, no owner to name), needs a human.
+    : 'This invite link is not valid. Check the link, or ask the person who invited you for a new one.'),
+  already_in_household: (params) => `You are already in ${param(params, 'current')}. Joining ${param(params, 'target')} means leaving ${param(params, 'current')}. Your items stay in ${param(params, 'current')}.`,
+  confirm_mismatch: (params) => (params && typeof params.email === 'string'
+    ? `The email you typed does not match ${params.email}.`
+    : `The name you typed does not match ${param(params, 'household')}.`),
+  owner_must_transfer: 'Make another member owner before leaving.',
+  only_member: 'Delete account to remove this household.',
 });
+
+function param(params, key) {
+  return params && typeof params[key] === 'string' ? params[key] : '';
+}
 
 /** Context-specific messages for a shared code (design.md API: sign-in has its own 429 text). */
 const CONTEXT_MESSAGES = Object.freeze({
   signin: Object.freeze({ rate_limited: SIGNIN_RATE_LIMITED }),
   dev: Object.freeze({ no_subscription: NO_PLAN_END }),
+  // NEW copy (design.md API marks member and invite writes owner-only without text), needs a human.
+  household: Object.freeze({ owner_only: 'Only the owner can change members and invites.' }),
 });
 
 /**
@@ -104,7 +126,8 @@ export const NOTICES = Object.freeze({
 
 /** Shared form strings (ux.md J2, J3, Copy, Accessibility "Forms"). */
 const problems = (n) => `There are ${n} problems`;
-export const FORM = Object.freeze({ showPassword: 'Show password', problems });
+const typeExactly = (value) => `Type exactly ${value} to continue.`;
+export const FORM = Object.freeze({ showPassword: 'Show password', problems, typeExactly });
 
 /** /signup (ux.md J2, J3, Screens). */
 export const SIGNUP = Object.freeze({
@@ -284,4 +307,72 @@ export const DEV_CLOCK = Object.freeze({
   noPlanEnd: NO_PLAN_END,
   // NEW copy (ux.md gives no result line for the dev clock control), needs a human.
   advanced: (iso) => `Clock moved to ${iso}.`,
+});
+
+/** /settings/household (ux.md J10.1, J10.2, J11, J13.3, J15.4, Screens "/settings/household"). */
+export const HOUSEHOLD = Object.freeze({
+  // NEW copy (ux.md names the screen's regions but not its heading), needs a human.
+  h1: 'Household settings',
+  membersHeading: (n, limit) => `Members (${n} of ${limit})`,
+  // NEW copy (ux.md J11.1 lists the member fields but not the column headers), needs a human.
+  columns: Object.freeze({ name: 'Name', email: 'Email', role: 'Role', joined: 'Joined', actions: 'Actions' }),
+  owner: 'Owner',
+  member: 'Member',
+  joined: (date) => `Joined ${date}`,
+  removeLabel: (name) => `Remove ${name}`,
+  makeOwnerLabel: (name) => `Make ${name} owner`,
+  removeTitle: (name, household) => `Remove ${name} from ${household}?`,
+  removeText: 'They lose access straight away. Items they added stay in the list.',
+  keep: 'Keep',
+  removed: (name) => `${name} was removed.`,
+  inviteHeading: 'Invite someone',
+  email: 'Email',
+  send: 'Send invite',
+  inviteSent: (email) => `Invite sent to ${email}. In this test build it is in the Outbox.`,
+  // NEW copy (ux.md J10.1 lists pending invites without a heading), needs a human.
+  pending: 'Pending invites',
+  cancelInvite: (email) => `Cancel invite for ${email}`,
+  linkLabel: 'Invite link',
+  copy: 'Copy link',
+  copied: 'Link copied.',
+  copyFailed: 'Could not copy. Select the link and copy it by hand.',
+  code: (code) => `Invite code: ${code}`,
+  newLink: 'Make a new link',
+  planRequired: ERROR_MESSAGES.plan_required,
+  seePlan: 'See Household plan',
+  full: 'Household is full.',
+  leave: 'Leave household',
+  leaveConfirm: 'Leave',
+  // NEW copy (ux.md J11.4 says "types the household name" without a field label), needs a human.
+  confirmLabel: 'Type the household name to confirm',
+  typeExactly,
+  onlyMember: ERROR_MESSAGES.only_member,
+  ownerMustTransfer: ERROR_MESSAGES.owner_must_transfer,
+});
+
+/** /join/<code> (ux.md J10.3 to J10.6, Screens "/join/<code>"). */
+export const JOIN = Object.freeze({
+  // NEW copy (ux.md gives the page no heading), needs a human.
+  h1: 'Join a household',
+  invited: (owner, household) => `${owner} invited you to ${household} on Pantry Timer.`,
+  signUp: 'Sign up to join',
+  signIn: 'Sign in to join',
+  // NEW copy (ux.md J10.5 asks for a typed confirmation without naming the button), needs a human.
+  join: 'Join household',
+  signupContext: (household) => `Sign up to join ${household}`,
+});
+
+/** /no-household (ux.md J11.3, Screens "/no-household"). */
+export const NO_HOUSEHOLD = Object.freeze({
+  // NEW copy (ux.md gives the page no heading), needs a human.
+  h1: 'No household',
+  start: 'Start a new household',
+  message: (name) => ERROR_MESSAGES.no_household(name ? { name } : undefined),
+});
+
+/** Invite email (design.md Rule 90; subject and body are NEW copy, Open question 10, need a human). */
+export const INVITE_MAIL = Object.freeze({
+  subject: (household) => `You are invited to ${household} on Pantry Timer`,
+  text: (owner, household) => `${owner} invited you to ${household} on Pantry Timer. Open the link to join. It works once and expires in 7 days.`,
+  link: 'Open the invite',
 });

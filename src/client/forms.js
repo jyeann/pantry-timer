@@ -104,3 +104,33 @@ export function wireShowHide(button, input) {
     button.setAttribute('aria-pressed', show ? 'true' : 'false');
   });
 }
+
+/**
+ * Typed confirmation (Rule 80; ux.md Accessibility "Typed confirmation"): the button keeps aria-disabled="true"
+ * (still focusable) until the field matches `value` exactly; the hint "Type exactly <value> to continue." stays
+ * visible. Pressing the button with a mismatch shows `mismatch` under the field (`<input id>-error`).
+ * @param {{doc: Document, input: HTMLInputElement, button: HTMLElement, hint: HTMLElement, value: string,
+ *   mismatch: string, onConfirm: () => unknown}} options
+ * @returns {{sync: () => void}}
+ */
+export function wireTypedConfirmation({ doc, input, button, hint, value, mismatch, onConfirm }) {
+  hint.textContent = FORM.typeExactly(value);
+  hint.hidden = false;
+  const sync = () => {
+    if (input.value === value) button.removeAttribute('aria-disabled');
+    else button.setAttribute('aria-disabled', 'true');
+  };
+  input.addEventListener('input', sync);
+  button.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (input.value !== value) {
+      setFieldError(doc, input.id, mismatch);
+      input.focus();
+      return;
+    }
+    clearFieldErrors(doc, [input.id]);
+    onConfirm();
+  });
+  sync();
+  return { sync };
+}

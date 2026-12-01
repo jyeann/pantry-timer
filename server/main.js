@@ -30,6 +30,8 @@ import { createBillingEvents } from './billing/events.js';
 import { createProvider } from './billing/provider.js';
 import { createBillingService } from './services/billing.js';
 import { createScheduler } from './jobs/scheduler.js';
+import { createHouseholdService } from './services/household.js';
+import { registerHouseholdRoutes } from './http/household-routes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAX_URL_LENGTH = 2048;
@@ -85,13 +87,14 @@ export async function startServer(options = {}) {
   const sessions = createSessionStore({ db, clock });
   const tokens = createTokenStore({ db, clock });
   const outbox = createOutbox({ path: config.outboxPath, clock });
-  const account = createAccountService({ db, clock, sessions, tokens, outbox, production, log });
   const items = createItemService({ db, clock });
   // Rules 81 to 84: the stub delivers its signed events to the same handleBillingEvent as the webhook.
   const events = createBillingEvents({ db, clock, secret: config.webhookSecret, log });
   const provider = createProvider(config.billingProvider, {
     db, clock, secret: config.webhookSecret, deliver: (raw, signature) => events.handleBillingEvent(raw, signature),
   });
+  const household = createHouseholdService({ db, clock, outbox, provider, log });
+  const account = createAccountService({ db, clock, sessions, tokens, outbox, production, log, invites: household });
   const billing = createBillingService({ db, clock, provider });
   const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick()], log });
 
@@ -99,6 +102,7 @@ export async function startServer(options = {}) {
   registerAccountRoutes(router, { account, production });
   registerItemRoutes(router, { items });
   registerBillingRoutes(router, { billing, events });
+  registerHouseholdRoutes(router, { household });
   if (config.devRoutes) registerDevRoutes(router, { outbox, billing, sessions, production });
   if (config.testRoutes) registerTestRoutes(router, { clock, db });
 

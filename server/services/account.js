@@ -39,9 +39,11 @@ const isUniqueViolation = (err) => err && typeof err.message === 'string' && err
  *   sessions: ReturnType<typeof import('../auth/sessions.js').createSessionStore>,
  *   tokens: ReturnType<typeof import('../auth/tokens.js').createTokenStore>,
  *   outbox: ReturnType<typeof import('../mail/outbox.js').createOutbox>,
- *   production: boolean, log: {error: (err: unknown) => void}, defer?: (fn: () => void) => void}} deps
+ *   production: boolean, log: {error: (err: unknown) => void}, defer?: (fn: () => void) => void,
+ *   invites?: {resolve: (code: unknown) => {status: string, ownerLabel?: string}, admit: Function}}} deps
+ *   invites: the household service; sign-up with `invite` joins that household (Rule 64)
  */
-export function createAccountService({ db, clock, sessions, tokens, outbox, production, log, defer = setImmediate }) {
+export function createAccountService({ db, clock, sessions, tokens, outbox, production, log, defer = setImmediate, invites = null }) {
   const users = createUserRepo(db);
   const households = createHouseholdRepo(db);
   const audit = createAuditRepo(db);
@@ -78,7 +80,9 @@ export function createAccountService({ db, clock, sessions, tokens, outbox, prod
   return {
     /**
      * POST /api/users. Creates the user, a household named after them and the owner membership in one transaction.
-     * @returns {Promise<{token: string, csrfToken: string}>}
+     * With a valid `invite` the user joins that household as member instead; with an invalid one they get their own
+     * household and `invite.inviteInvalid` (Rule 64).
+     * @returns {Promise<{token: string, csrfToken: string, invite: null | {joined: boolean, inviteInvalid?: object}}>}
      */
     async signUp(body, { ip, oldToken }) {
       hitOrThrow(limits.signup, ip);
@@ -89,20 +93,29 @@ export function createAccountService({ db, clock, sessions, tokens, outbox, prod
       const passwordHash = await hashPassword(body.password);
       const displayName = normaliseDisplayName(body.displayName);
       const timeZone = isValidTimeZone(body.timeZone) ? body.timeZone : 'UTC';
+      const wantsInvite = invites !== null && body.invite !== undefined && body.invite !== null;
       let userId;
+      let invite = null;
       try {
         userId = transaction(db, () => {
           const nowIso = clock.nowIso();
           const id = users.insert({ email, passwordHash, displayName, timeZone, nowIso });
+          const r = wantsInvite ? invites.resolve(body.invite) : null;
+          if (r && r.status === 'ok') {
+            invites.admit(id, r, nowIso);
+            invite = { joined: true };
+            return id;
+          }
           const householdId = households.insert(householdNameFor({ displayName, email }), nowIso);
           households.addMember(id, householdId, 'owner', nowIso);
+          if (r) invite = { joined: false, inviteInvalid: r.ownerLabel === undefined ? {} : { ownerLabel: r.ownerLabel } };
           return id;
         });
       } catch (err) {
         if (isUniqueViolation(err)) throw new HttpError(409, 'email_taken');
         throw err;
       }
-      return freshSession(userId, oldToken);
+      return { ...freshSession(userId, oldToken), invite };
     },
 
     /** POST /api/session (Rules 51, 56, 59). */
