@@ -69,7 +69,12 @@ export async function createPage({
   let running = null;
   /** Digits and source of the result shown in "Check and add" (or of the running lookup). */
   let current = { digits: null, source: 'typed' };
-  let left = false;
+  /**
+   * Rule 124 AMEND: bumped by every pagehide. An add or Undo remembers it when its request starts and drops an answer
+   * that arrives after a later pagehide; a request started after the pagehide (page reused or restored from the
+   * back/forward cache) is answered normally. Lookups use lookupSeq, which pagehide also bumps (dropLookup).
+   */
+  let leaveGen = 0;
 
   // ---------- list state for Check and add (Rule 124): from GET /api/items on open and every poll ----------
   let items = [];
@@ -178,7 +183,7 @@ export async function createPage({
     show({ phase: 'looking_up', digits });
     await meLoaded; // the CSRF token for the POST (Rule 55)
     const out = await lookupBarcode({ api, digits });
-    if (mine !== lookupSeq || left) return; // stale: Cancel, another lookup started, or the page was left
+    if (mine !== lookupSeq) return; // stale: Cancel, another lookup started, or the page was left since it started
     running = null;
     if (out.kind === 'offline') poller.reportOffline();
     else poller.reportOnline();
@@ -317,13 +322,14 @@ export async function createPage({
     if (!entry) return;
     hideToast();
     const { item, sent } = entry;
+    const gen = leaveGen;
     let r;
     try {
       r = await api.request('DELETE', `/api/items/${item.id}`);
     } catch {
       r = { status: 0, body: null };
     }
-    if (left) return;
+    if (gen !== leaveGen) return; // the person left while the DELETE ran
     if (r.status === 401) { navigate(sessionEndedPath(SELF)); return; } // Rule 124: 401 from any call
     if (r.status === 403 && r.body?.error?.code === 'no_household') { navigate('/no-household'); return; }
     if (r.status !== 204 && r.status !== 404) {
@@ -364,13 +370,14 @@ export async function createPage({
     adding = true;
     formAlert.textContent = '';
     clearFieldErrors(doc, ADD_FIELDS);
+    const gen = leaveGen;
     let out;
     try {
       out = await submitItem({ api, raw: { name: nameInput.value, date: dateInput.value } });
     } finally {
       adding = false;
     }
-    if (left) return;
+    if (gen !== leaveGen) return; // the person left while the POST ran
     if (out.kind === 'invalid') { showFieldProblems(null, out.errors.name, out.errors.date); return; }
     if (out.kind === 'offline') { poller.reportOffline(); return; } // banner, adding paused, typed values kept
     poller.reportOnline();
@@ -539,12 +546,11 @@ export async function createPage({
     win.addEventListener('pagehide', () => {
       leaveStop();
       undo.flush(); // Rule 125: leaving ends the Undo offer; the item stays and nothing is sent
-      left = true; // Rule 124 AMEND: an answer arriving after leaving changes nothing
+      leaveGen += 1; // Rule 124 AMEND: answers to requests issued before leaving change nothing
       dropLookup();
     });
     win.addEventListener('pageshow', (e) => {
       if (!e || !e.persisted) return;
-      left = false;
       onReturn();
     });
   }

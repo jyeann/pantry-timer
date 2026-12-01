@@ -299,6 +299,7 @@ function deferred() {
   const promise = new Promise((r) => { resolve = r; });
   return { promise, resolve };
 }
+const FOUND_ANNOUNCED_T11 = 'Found Coca-Cola Original. Check the name, then enter the expiry date.';
 const lookupCalls = (h) => h.requests.filter((r) => r.path === '/api/lookup');
 
 async function typeAndEnter(h, value) {
@@ -540,6 +541,72 @@ test('Rule 124 AMEND: an answer arriving after leaving the page (pagehide) chang
   assert.equal(h.$('check').hidden, true);
   assert.equal(h.$('name').value, '');
   assert.equal(h.$('status').textContent, '');
+});
+
+for (const persisted of [false, true]) {
+  test(`Rule 124 AMEND: after a pagehide (persisted ${persisted}, no pageshow) a NEW lookup is answered normally`, async () => {
+    const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(FOUND) });
+    await h.done;
+    h.win.fire('pagehide', { persisted });
+    await typeAndEnter(h, '5449000000996');
+    assert.equal(h.$('check').hidden, false);
+    assert.equal(h.$('name').value, 'Coca-Cola Original');
+    assert.equal(h.$('status').textContent, FOUND_ANNOUNCED_T11);
+    assert.equal(h.doc.activeElement, h.$('date'));
+  });
+}
+
+test('Rule 124 AMEND: restored from the back/forward cache, an in-flight answer stays dropped and a new lookup works', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(() => d.promise, FOUND) });
+  await h.done;
+  await typeAndEnter(h, '8000000000002');
+  h.win.fire('pagehide', { persisted: true });
+  h.win.fire('pageshow', { persisted: true });
+  d.resolve(fail(404, 'not_found'));
+  await settle();
+  assert.equal(h.$('check').hidden, true, 'the answer to the lookup issued before leaving is ignored');
+  await typeAndEnter(h, '5449000000996');
+  assert.equal(h.$('name').value, 'Coca-Cola Original');
+  assert.equal(h.$('check').hidden, false);
+});
+
+test('after a pagehide without pageshow, Add item and Undo still work on a reused page', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [(b) => created(b, 1, 77)] }) });
+  await h.done;
+  h.win.fire('pagehide', { persisted: false });
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('status').textContent, 'Added Coca-Cola Original, 3 days left. Press Ctrl+Z to undo.');
+  assert.equal(h.$('toast').hidden, false);
+  h.$('undo').click();
+  await settle();
+  assert.equal(h.$('status').textContent, 'Undone. Coca-Cola Original is not in your list.');
+});
+
+test('an Add item answer arriving after pagehide changes nothing; an Undo answer after pagehide changes nothing', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [() => d.promise] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('date').value = plus(3);
+  h.$('check-form').dispatch('submit');
+  h.win.fire('pagehide', { persisted: true });
+  d.resolve(created({ name: 'Coca-Cola Original', expiry: plus(3) }, 1, 77));
+  await settle();
+  assert.equal(h.$('toast').hidden, true);
+  assert.equal(h.$('status').textContent, FOUND_ANNOUNCED);
+  const e = deferred();
+  const k = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [(b) => created(b, 1, 77)], deletes: [() => e.promise] }) });
+  await k.done;
+  await typeAndEnter(k, '5449000000996');
+  await submitAdd(k, plus(3));
+  k.$('undo').click();
+  k.win.fire('pagehide', { persisted: true });
+  e.resolve({ status: 204, ok: true, body: null });
+  await settle();
+  assert.equal(k.$('check').hidden, true);
+  assert.equal(k.$('status').textContent, 'Added Coca-Cola Original, 3 days left. Press Ctrl+Z to undo.');
 });
 
 test('Rule 124 AMEND: a camera read with different digits during a typed lookup wins; the older answer is ignored', async () => {
