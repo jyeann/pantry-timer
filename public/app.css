@@ -10,7 +10,7 @@ h3,h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:1
 h4{margin:0 0 var(--space-xs)}
 a{color:var(--color-text);text-decoration:underline;text-underline-offset:var(--space-2xs);font-weight:var(--weight-ui)}
 button{font-family:inherit}
-.sr-only,.sr{position:absolute;width:0;height:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sr-only,.sr{position:absolute;width:var(--space-2xs);height:var(--space-2xs);overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:absolute;left:var(--space-sm);top:var(--space-sm);z-index:3;padding:var(--space-xs) var(--space-md);min-height:var(--target);display:inline-flex;align-items:center;background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--radius-full);transform:translateY(-300%)}
 .skip:focus{transform:none}
 :focus{outline:none}
@@ -75,7 +75,8 @@ input::placeholder{color:var(--color-text-muted);opacity:1}
 input[aria-invalid=true]{border:thick solid var(--color-text)}
 input:disabled,button:disabled{opacity:.5;cursor:not-allowed}
 .check{display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:flex-start}
-.check input,input[type=checkbox]{width:var(--space-md);height:var(--space-md);flex:none;margin:var(--space-2xs) 0 0;accent-color:var(--color-text)}
+.check a{display:inline-flex;align-items:center;min-height:var(--target)}
+.check input,input[type=checkbox]{width:var(--target);height:var(--target);flex:none;margin:var(--space-2xs) 0 0;accent-color:var(--color-text)}
 .check label{flex:1;margin:0;min-height:var(--target);display:flex;align-items:center;font-weight:var(--text-body-w);font-size:var(--text-body-size);line-height:var(--text-body-lh)}
 .check .field-error,.check .err{flex-basis:100%}
 .withbtn,.pw,.link-row{display:flex;gap:var(--space-sm);align-items:center;flex-wrap:wrap}
@@ -169,7 +170,7 @@ ul.cards>li.card,.cards .card{padding:var(--space-sm) var(--space-md);display:gr
   .hdr,header.top,main,.foot,footer{padding-left:var(--space-md);padding-right:var(--space-md)}
   .addform .btn{margin-top:calc(var(--text-ui-size) * var(--text-ui-lh) + var(--space-xs))}
   .plans,.grid{grid-template-columns:1fr 1fr}
-  .row,.item,#list li{grid-template-columns:1fr auto;align-items:center;column-gap:var(--space-md)}
+  .row{grid-template-columns:1fr auto;align-items:center;column-gap:var(--space-md)}
   .row .right{display:flex;gap:var(--space-sm);align-items:center;justify-content:flex-end}
   .addrow{align-items:flex-end}
 }

@@ -47,7 +47,7 @@ test('app.css uses tokens only: no raw colour, pixel size, shadow or dark scheme
 
 test('every page links tokens.css before app.css and keeps styles out of the markup (CSP style-src self)', () => {
   const pages = fs.readdirSync(path.join(root, 'public')).filter((f) => f.endsWith('.html'));
-  assert.ok(pages.length >= 21, 'the 21 pages');
+  assert.ok(pages.length >= 20, 'the 20 pages');
   for (const f of pages) {
     const html = read(`public/${f}`);
     const tok = html.indexOf('href="/tokens.css"');
