@@ -5,8 +5,9 @@ import { OUTBOX_PAGE, DEV_CLOCK, SETTINGS, SERVER_ERROR, errorMessage } from '..
 
 export const safeOutboxLink = (href) => typeof href === 'string' && OUTBOX_LINK_RE.test(href);
 
-function line(doc, label, value) {
+function line(doc, label, value, cls) {
   const p = doc.createElement('p');
+  p.className = cls;
   p.textContent = `${label}: ${value}`;
   return p;
 }
@@ -19,7 +20,7 @@ function line(doc, label, value) {
 export function renderOutbox(doc, { list, empty }, messages) {
   const items = messages.map((m) => {
     const li = doc.createElement('li');
-    li.className = 'mail';
+    li.className = 'mail card pad';
     const h2 = doc.createElement('h2');
     h2.textContent = m.subject;
     const time = doc.createElement('time');
@@ -43,7 +44,7 @@ export function renderOutbox(doc, { list, empty }, messages) {
       }
       links.append(item);
     }
-    li.append(h2, line(doc, OUTBOX_PAGE.to, m.to), line(doc, OUTBOX_PAGE.subject, m.subject), meta, body, links);
+    li.append(h2, line(doc, OUTBOX_PAGE.to, m.to, 'to'), line(doc, OUTBOX_PAGE.subject, m.subject, 'subj'), meta, body, links);
     return li;
   });
   list.replaceChildren(...items);

@@ -13,13 +13,15 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
 <!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
-<a class="word" href="/">Pantry Timer</a>
+<a class="word" href="/"><span class="mark" aria-hidden="true"></span>Pantry Timer</a>
 </header>
-<main id="main" tabindex="-1">
-<section class="banner testmode" role="region" aria-label="Test mode"><p id="repeat">TEST MODE. No card is taken and nothing is charged.</p></section>
+<main id="main" class="flow" tabindex="-1">
+<section class="banner testmode" role="region" aria-label="Test mode"><p id="repeat"><strong>TEST MODE.</strong> No card is taken and nothing is charged.</p></section>
 <h1 tabindex="-1">Upgrade to Household</h1>
+<div class="card big pad stack order">
 <p class="line-item">Household plan, $3.00 / month (placeholder price)</p>
 <div class="actions"><button id="confirm" class="btn" type="button" aria-describedby="repeat">Confirm test upgrade</button><a class="btn-quiet" href="/settings/plan">Back</a></div>
+</div>
 <div id="error" role="alert" class="alert"></div>
 </main>
 <footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
