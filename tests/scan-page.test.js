@@ -1867,3 +1867,70 @@ test('G8: while a lookup runs "Add item" is described by #result (with add-pause
   e.resolve(MINTS);
   await settle();
 });
+
+// ---------- G9 (review-round-2.md section "G9"): no refill or focus move when the person moved on during the DELETE ----------
+
+test('G9: typing in Barcode number while the Undo DELETE runs: Undone announced, counter updated, no refill, focus stays (button and Ctrl+Z)', async () => {
+  for (const how of ['button', 'ctrlZ']) {
+    const d = deferred();
+    const h = await addedCola({ deletes: [() => d.promise] });
+    if (how === 'button') { h.$('undo').focus(); h.$('undo').click(); } else ctrlZ(h);
+    assert.equal(h.doc.activeElement, h.$('barcode'));
+    h.$('barcode').value = '40063';
+    d.resolve({ status: 204, ok: true, body: null });
+    await settle();
+    assert.equal(h.$('status').textContent, 'Undone. Cola is not in your list.', how);
+    assert.equal(h.$('counter').textContent, '0 of 30 items (Free plan)');
+    assert.equal(h.$('check').hidden, true, 'not refilled');
+    assert.equal(h.$('name').value, '');
+    assert.equal(h.$('date').value, '');
+    assert.equal(h.doc.activeElement, h.$('barcode'));
+    assert.equal(h.$('barcode').value, '40063');
+  }
+});
+
+test('G9: focus moved to another editable field during the DELETE counts as newer work; a button or body does not', async () => {
+  const d = deferred();
+  const h = await addedCola({ deletes: [() => d.promise] });
+  const other = el(h.doc, h.doc.body, 'input', { id: 'search' });
+  h.$('undo').focus();
+  h.$('undo').click();
+  other.focus();
+  d.resolve({ status: 204, ok: true, body: null });
+  await settle();
+  assert.equal(h.$('check').hidden, true);
+  assert.equal(h.doc.activeElement, other);
+  assert.equal(h.$('status').textContent, 'Undone. Cola is not in your list.');
+
+  for (const moveTo of ['body', 'lookup']) {
+    const e = deferred();
+    const k = await addedCola({ deletes: [() => e.promise] });
+    k.$('undo').focus();
+    k.$('undo').click();
+    if (moveTo === 'body') k.doc.activeElement = null; else k.$('lookup').focus();
+    e.resolve({ status: 204, ok: true, body: null });
+    await settle();
+    assert.equal(k.$('check').hidden, false, `refilled (${moveTo})`);
+    assert.equal(k.$('name').value, 'Cola');
+    assert.equal(k.doc.activeElement, k.$('date'));
+  }
+});
+
+test('G9: Undo failed after the person started typing shows the alert but leaves focus; untouched, focus goes to "Back to the list"', async () => {
+  const d = deferred();
+  const h = await addedCola({ deletes: [() => d.promise] });
+  h.$('undo').focus();
+  h.$('undo').click();
+  h.$('barcode').value = '4';
+  d.resolve(fail(500, 'server_error'));
+  await settle();
+  assert.equal(h.$('undo-alert').textContent, 'Could not undo. Cola is still in your list. Remove it from the list instead.');
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+  const e = deferred();
+  const k = await addedCola({ deletes: [() => e.promise] });
+  k.$('undo').focus();
+  k.$('undo').click();
+  e.resolve(fail(500, 'server_error'));
+  await settle();
+  assert.equal(k.doc.activeElement, k.$('back-link'));
+});

@@ -50,6 +50,8 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | QA walk (first-time customer, read no tests) | general-purpose agent [phase:qa][class:judgement] | 183.5k |
 | R10 fix round 2 (builder) | general-purpose agent as builder, opus [phase:build][class:coding] | 183.1k |
 | round-2 test authors (A1, A2, HE; cumulative incl. earlier work) | resumed authors | A1 292.3k, A2 353.9k, HE 379.8k |
+| QA retest | resumed QA agent | 207.0k (cumulative) |
+| G9 test authors (A2, HE) + builder G9 | resumed | A2 357.7k, HE 390.3k, builder 194.4k (cumulative per agent) |
 | ux amend for B | general-purpose agent acting as ux-designer, opus [phase:ux][class:judgement] | 150.4k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
@@ -225,3 +227,8 @@ Triage and binding amendments G1-G8: review-round-2.md. Fix round 2 of at most 3
 ## Fix round 2 built and verified (2026-12-01)
 Builder R10 (183.1k) built G1-G8 against the authors' red tests (nothing still red, no test judged wrong). LEAD re-ran: npm test 1082 tests, 1081 pass, 0 fail, 1 skipped; coverage lines 99.67, branches 96.50, functions 97.76; frozen clean; no 'dependencies'; npm run test:acceptance 185/185 (change-1 94 + change-2 91); hidden suite 262 tests, 261 pass, 0 fail, 1 skipped (F14, unobservable), identical on two runs.
 Builder decisions accepted: the Read-only-on-add text is never cleared by G3 (it is the only content left in that state); G1 closes only an OPEN section (a validation failure with no section open leaves a running first lookup alone); G5 moves focus first on every press of Undo from the toast (then Undone moves it to Expiry date when nothing newer exists: two focus moves on a slow network, accepted); G6 always calls scrollIntoView nearest (no-op when already visible).
+
+## QA retest and G9 (2026-12-01): third and last review/QA round trip
+QA retest at 0ba7c73 (an agent that read no tests): #1, #2, #3, #4, #5, #7, #9 FIXED; read-only member and the regression walk (375x812 and 1280x800, light and dark) pass; verdict 'yes, I would hand this to a real household today'. NOT fixed by design/deferral: #6 no visible Undone text, #8 camera-on hint announced only (owner decision 'use the defaults'). NEW-1 MEDIUM (slow Undo: the DELETE answer moved focus to Expiry date while the person was typing the next barcode, so digits went into the date): fixed as G9 (test authors first, then builder): when the DELETE answers and the person has moved on (Barcode field not empty, focus in another editable field, or newer lookup/form), the page announces Undone (or the Undo failed alert) and updates the counter and list but does not refill the form or move focus.
+LEAD re-ran after G9: npm test 1085 tests, 1084 pass, 0 fail, 1 skipped; coverage lines 99.63, branches 96.39, functions 97.76; frozen clean; no 'dependencies'; npm run test:acceptance 186/186 on two runs (change-1 94 + change-2 92); hidden suite 270 tests, 269 pass, 0 fail, 1 skipped (F14) on the first run (second run: see below).
+Builder G9 decisions accepted: focus on a button or body is not 'moving on' (refill and focus Expiry date as before); when newer work existed, Undo failed keeps focus where it is instead of going to Back to the list.

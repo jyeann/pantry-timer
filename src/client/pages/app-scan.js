@@ -121,7 +121,7 @@ export async function createPage({
     if (v.undoAlert !== null && undoAlert) undoAlert.textContent = v.undoAlert;
     if (v.fieldError !== null) showBarcodeError(doc, v.fieldError);
     if (v.announce !== null) announce(v.announce);
-    if (v.focus) $(v.focus)?.focus();
+    if (v.focus && !state.keepFocus) $(v.focus)?.focus(); // keepFocus: review-round-2.md G9
   }
 
   /**
@@ -437,16 +437,20 @@ export async function createPage({
     if (gen !== leaveGen) return; // the person left while the DELETE ran
     if (r.status === 401) { navigate(sessionEndedPath(SELF)); return; } // Rule 124: 401 from any call
     if (r.status === 403 && r.body?.error?.code === 'no_household') { navigate('/no-household'); return; }
+    // review-round-2.md G9: the person moved on while the DELETE ran (typed in Barcode number, went to another
+    // editable field) or newer work exists: never refill, never move focus.
+    const active = doc.activeElement;
+    const movedOn = barcode.value !== '' || (isTextField(active) && active !== barcode);
+    newer = newer || movedOn || lookupSeq !== seqAtPress || newerWork();
     if (r.status !== 204 && r.status !== 404) {
-      show({ phase: 'undo_failed', name: item.name, source: current.source });
+      show({ phase: 'undo_failed', name: item.name, source: current.source, keepFocus: newer });
       return;
     }
     items = items.filter((i) => i.id !== item.id);
     if (r.status === 204) itemCount = Math.max(0, itemCount - 1);
     clearAlert(); // review-round-2.md G3: Undo succeeded
     drawCounter();
-    // F3: a newer lookup or form (then, or started while the DELETE ran) is left alone; only Undone is announced.
-    newer = newer || lookupSeq !== seqAtPress || newerWork();
+    // F3, G9: a newer lookup or form (then, or started while the DELETE ran) is left alone; only Undone is announced.
     if (newer) {
       updateDuplicate();
       show({ phase: 'undone_newer', name: item.name });
