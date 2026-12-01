@@ -48,7 +48,7 @@ Order: H0 -> R1 (go/no-go) -> A1, A2, HD, HE in parallel -> R2 -> R3 -> R4 -> R5
 4. `npm run test:holdout` (change 1 + .holdout-hidden/change-2/)
 5. `git diff --exit-code f176b26 -- src/dates.js src/status.js src/items.js src/storage.js` (tag base-0.1.0 is not in this clone; safety.test.js covers it when present)
 6. `node --test tests/vendor.test.js` and `sha256sum vendor/barcode-detector-3.2.5/ponyfill.js vendor/zxing-wasm-3.1.8/zxing_reader.wasm` (0df035ef...aeaa6c, 8451d7fe...188f3d)
-7. `git diff --name-only <run start> -- acceptance/ tests/fixtures/` is empty (builder touched no test-author files); `node -e "process.exit('dependencies' in require('./package.json'))"`
+7. `git diff --name-only <run start> -- acceptance/ tests/fixtures/` is empty (builder touched no test-author files); `node -e "process.exit(Number('dependencies' in require('./package.json')))"` (Number: Node 22 rejects a boolean exit code; also asserted in tests/safety.test.js)
 
 ## Plan risks
 
