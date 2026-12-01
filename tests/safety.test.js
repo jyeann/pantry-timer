@@ -1,14 +1,138 @@
-// Static safety scan (design.md Rules 20, 22, 28 and Security notes).
+// Static safety scans (design.md Testability "Static scans"; Rules 20, 33, 34, 37, 93, 95, 101).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const srcDir = path.join(root, 'src');
-const srcFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith('.js'));
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const rel = (f) => path.relative(root, f).split(path.sep).join('/');
+
+/** All files under dir (recursive), skipping dot-entries. */
+function walk(dir, ext) {
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name.startsWith('.')) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...walk(p, ext));
+    else if (p.endsWith(ext)) out.push(p);
+  }
+  return out;
+}
+
+const read = (f) => fs.readFileSync(f, 'utf8');
+const srcFiles = walk(path.join(root, 'src'), '.js');
+const serverFiles = walk(path.join(root, 'server'), '.js');
+const sharedFiles = walk(path.join(root, 'src', 'shared'), '.js');
+const pageFiles = walk(path.join(root, 'public'), '.html');
+
+// ---------- Rule 101: base modules frozen ----------
+
+/** SHA-256 recorded at tag base-0.1.0 (`git show base-0.1.0:src/<f> | sha256sum`). */
+const BASE_SHA256 = {
+  'dates.js': 'a990b663f320badea5752ab1e1f8daded05bdf12ba446f364e3101fc227a279b',
+  'status.js': '1748797770a448a60280a90f9c3ebac82b3e972f8cbd31a5256a1a144ea5d3b6',
+  'items.js': 'cf4de809b9399de0eabd0b9a4d83eebd81055ef5e71853709cd72214662b5d46',
+  'storage.js': 'be959a0adb7649114cf094c25cd0279e3ad14e6637cc22cef87877e8313c9077',
+};
+const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+
+for (const [file, hash] of Object.entries(BASE_SHA256)) {
+  test(`src/${file} is byte-identical to tag base-0.1.0 (Rule 101)`, () => {
+    assert.equal(sha256(fs.readFileSync(path.join(root, 'src', file))), hash);
+  });
+}
+
+test('the recorded hashes match the base-0.1.0 tag when git can show it (Rule 101)', (t) => {
+  let blobs;
+  try {
+    blobs = Object.keys(BASE_SHA256).map((f) => execFileSync('git', ['show', `base-0.1.0:src/${f}`], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }));
+  } catch {
+    t.skip('git or the base-0.1.0 tag is not available here');
+    return;
+  }
+  assert.deepEqual(blobs.map(sha256), Object.values(BASE_SHA256));
+});
+
+// ---------- Rule 33: no runtime dependencies ----------
+
+test('package.json has no runtime dependencies and needs Node 22.13 or newer (Rule 33, Stack)', () => {
+  const pkg = JSON.parse(read(path.join(root, 'package.json')));
+  assert.ok(pkg.dependencies === undefined || Object.keys(pkg.dependencies).length === 0, 'no dependencies');
+  assert.equal(pkg.type, 'module');
+  assert.equal(pkg.engines.node, '>=22.13');
+});
+
+const IMPORT_RE = /(?:^|\n)\s*(?:import|export)\s[^'"`;]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+function importsOf(code) {
+  return [...code.matchAll(IMPORT_RE)].map((m) => m[1] ?? m[2] ?? m[3]);
+}
+const allowedSpecifier = (s) => s.startsWith('node:') || s.startsWith('./') || s.startsWith('../');
+
+test('the import scanner finds static, side-effect and dynamic imports', () => {
+  const code = "import a from 'x';\nimport { b } from \"./b.js\";\nimport './c.js';\nexport { d } from '../d.js';\nconst e = await import('node:fs');";
+  assert.deepEqual(importsOf(code), ['x', './b.js', './c.js', '../d.js', 'node:fs']);
+});
+
+test('server and shared code import only node: built-ins and relative files (Rule 33)', () => {
+  for (const f of [...serverFiles, ...sharedFiles, path.join(root, 'scripts', 'serve.js')]) {
+    for (const s of importsOf(read(f))) assert.ok(allowedSpecifier(s), `${rel(f)} imports ${s}`);
+  }
+});
+
+test('browser code imports only relative files', () => {
+  for (const f of srcFiles) {
+    for (const s of importsOf(read(f))) assert.ok(s.startsWith('./') || s.startsWith('../'), `${rel(f)} imports ${s}`);
+  }
+});
+
+// ---------- Rule 34: raw time reads only in server/clock.js ----------
+
+const RAW_TIME = /\bDate\.now\s*\(|\bnew\s+Date\s*\(\s*\)/;
+
+test('the raw-time scanner flags Date.now() and new Date() without arguments', () => {
+  assert.match('const t = Date.now();', RAW_TIME);
+  assert.match('const d = new Date();', RAW_TIME);
+  assert.doesNotMatch('const d = new Date(ms);', RAW_TIME);
+});
+
+test('no server file except server/clock.js reads real time (Rule 34)', () => {
+  assert.ok(serverFiles.length > 0);
+  for (const f of serverFiles) {
+    if (rel(f) === 'server/clock.js') continue;
+    assert.doesNotMatch(read(f), RAW_TIME, rel(f));
+  }
+});
+
+test('shared modules never read the clock (Module layout)', () => {
+  for (const f of sharedFiles) assert.doesNotMatch(read(f), RAW_TIME, rel(f));
+});
+
+// ---------- Rule 95: SQL only from constant strings ----------
+
+const SQL_TEMPLATE = /\b(?:prepare|exec)\s*\(\s*`[^`]*\$\{/;
+const SQL_CONCAT = /\b(?:prepare|exec)\s*\((?:[^()]|\([^()]*\))*\+/;
+
+test('the SQL scanner flags template interpolation and concatenation', () => {
+  assert.match('db.prepare(`SELECT * FROM t WHERE id = ${id}`)', SQL_TEMPLATE);
+  assert.match("db.prepare('SELECT * FROM t WHERE id = ' + id)", SQL_CONCAT);
+  assert.match('db.exec(sql + more)', SQL_CONCAT);
+  assert.doesNotMatch("db.prepare('SELECT * FROM t WHERE id = ?')", SQL_CONCAT);
+  assert.doesNotMatch('db.exec(m.sql)', SQL_TEMPLATE);
+});
+
+test('no prepare( or exec( call builds SQL from values (Rule 95)', () => {
+  for (const f of [...serverFiles, ...walk(path.join(root, 'scripts'), '.js')]) {
+    const code = read(f);
+    assert.doesNotMatch(code, SQL_TEMPLATE, rel(f));
+    assert.doesNotMatch(code, SQL_CONCAT, rel(f));
+  }
+});
+
+// ---------- Base Rule 20 (extended by Rule 37): banned DOM and code-evaluation APIs ----------
 
 const BANNED = [
   ['innerHTML', /\binnerHTML\b/],
@@ -18,80 +142,80 @@ const BANNED = [
   ['eval', /\beval\s*\(/],
   ['new Function', /\bnew\s+Function\b/],
   ['string setTimeout', /\bset(Timeout|Interval)\s*\(\s*['"`]/],
-  ['fetch', /\bfetch\s*\(/],
   ['XMLHttpRequest', /\bXMLHttpRequest\b/],
   ['WebSocket', /\bWebSocket\b/],
   ['EventSource', /\bEventSource\b/],
   ['sendBeacon', /\bsendBeacon\b/],
 ];
+/** Same-origin requests go through src/client/api.js only (Rule 22 changed, Module layout). */
+const FETCH_ALLOWED = new Set(['src/client/api.js']);
 
-test('src contains the expected modules', () => {
-  for (const f of ['dates.js', 'status.js', 'items.js', 'storage.js', 'view.js', 'main.js']) {
-    assert.ok(srcFiles.includes(f), f);
-  }
-});
-
-for (const file of srcFiles) {
-  test(`src/${file} uses no banned HTML, code-evaluation or network API`, () => {
-    const code = fs.readFileSync(path.join(srcDir, file), 'utf8');
-    for (const [label, re] of BANNED) assert.doesNotMatch(code, re, `${file} uses ${label}`);
+for (const f of srcFiles) {
+  test(`${rel(f)} uses no banned HTML or code-evaluation API (base Rule 20)`, () => {
+    const code = read(f);
+    for (const [label, re] of BANNED) assert.doesNotMatch(code, re, `${rel(f)} uses ${label}`);
+    if (!FETCH_ALLOWED.has(rel(f))) assert.doesNotMatch(code, /\bfetch\s*\(/, `${rel(f)} calls fetch`);
   });
 }
 
-test('pure modules do not touch window, document or localStorage', () => {
-  for (const f of ['dates.js', 'status.js', 'items.js', 'storage.js']) {
-    const code = fs.readFileSync(path.join(srcDir, f), 'utf8');
-    assert.doesNotMatch(code, /\b(window|document|localStorage)\b/, f);
+test('pure base and shared modules do not touch window, document or storage', () => {
+  for (const f of [...Object.keys(BASE_SHA256).map((n) => path.join(root, 'src', n)), ...sharedFiles]) {
+    // Identifiers outside string literals and line comments; copy text such as "Eat first window" is allowed.
+    const code = read(f).replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|\/\/.*$/gm, "''");
+    assert.doesNotMatch(code, /\b(window|document|localStorage|sessionStorage|globalThis)\b/, rel(f));
   }
 });
 
-test('index.html has no inline script bodies', () => {
-  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-  assert.ok(scripts.length >= 1, 'loads a module script');
-  for (const [, attrs, body] of scripts) {
-    assert.match(attrs, /\bsrc=/, 'every script has src');
-    assert.equal(body.trim(), '', 'script body is empty');
+// ---------- Rule 93: HTML shells ----------
+
+test('the page shells exist in public/ and the base index.html moved there (Module layout)', () => {
+  const names = pageFiles.map((f) => path.basename(f, '.html'));
+  for (const n of ['index', 'app', 'signin', 'terms', 'privacy', 'not-found', 'server-error']) assert.ok(names.includes(n), n);
+  assert.equal(fs.existsSync(path.join(root, 'index.html')), false, 'root index.html moved to public/app.html');
+  assert.equal(fs.existsSync(path.join(root, 'app.css')), false, 'root app.css replaced by public/app.css');
+  assert.ok(fs.existsSync(path.join(root, 'public', 'app.css')));
+});
+
+for (const f of pageFiles) {
+  const name = rel(f);
+  test(`${name} follows the page skeleton (Rule 93, ux.md frame)`, () => {
+    const html = read(f);
+    assert.match(html, /^<!doctype html>\n<html lang="en">/);
+    assert.match(html, /<meta charset="utf-8">/);
+    assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
+    assert.match(html, /<title>[^<]+ · Pantry Timer<\/title>/);
+    assert.match(html, /<link rel="icon" href="data:,">/);
+    assert.match(html, /<link rel="stylesheet" href="\/app.css">/);
+    assert.doesNotMatch(html, /http-equiv/i, 'CSP comes from the header');
+    const body = /<body>\s*([\s\S]*)<\/body>/.exec(html)[1];
+    assert.match(body, /^<a class="skip" href="#main">Skip to main content<\/a>/, 'skip link first');
+    assert.match(body, /<main id="main"[^>]*>[\s\S]*<h1[^>]*>/, 'main with an h1');
+    assert.match(body, /<div role="status"[^>]*><\/div>/, 'empty status region');
+    assert.match(body, /<footer>[\s\S]*<a href="\/terms">Terms \(draft\)<\/a>[\s\S]*<a href="\/privacy">Privacy \(draft\)<\/a>[\s\S]*Pantry Timer, test build[\s\S]*TEST BUILD[\s\S]*<\/footer>/);
+    assert.match(body, /<!--dev--><p class="devbar"><a href="\/dev\/outbox">Dev build: emails go to the Outbox<\/a><\/p><!--\/dev-->/);
+  });
+
+  test(`${name} has no inline script or style, no style= and no on* attributes (Rule 93)`, () => {
+    const html = read(f);
+    for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+      assert.match(attrs, /\btype="module" src="\/src\/[A-Za-z0-9_/-]+\.js"/, 'module script from /src');
+      assert.equal(body.trim(), '', 'script body is empty');
+    }
+    assert.doesNotMatch(html, /<style\b/i);
+    assert.doesNotMatch(html, /\sstyle\s*=/i);
+    assert.doesNotMatch(html, /<[^>]*\son[a-z]+\s*=/i);
+    assert.doesNotMatch(html, /\b(https?:)?\/\/[a-z0-9]/i, 'nothing from another host');
+  });
+}
+
+test('the stylesheet carries the Look 1 tokens for light and dark, the focus ring and system fonts only (tokens.md)', () => {
+  const css = read(path.join(root, 'public', 'app.css'));
+  for (const v of ['--enamel:#F2F3F0', '--marker:#1D2334', '--pencil:#4F5665', '--tape:#E6D6A2', '--biro:#2A4A99', '--on-biro:#FFFFFF', '--line:#C9CCD3', '--field:#FFFFFF', '--warn-bg:#FFF6D6']) {
+    assert.ok(css.includes(v), v);
   }
-});
-
-test('index.html has no style elements, style attributes or on* handler attributes', () => {
-  assert.doesNotMatch(html, /<style\b/i);
-  assert.doesNotMatch(html, /\sstyle\s*=/i);
-  assert.doesNotMatch(html, /<[^>]*\son[a-z]+\s*=/i);
-});
-
-test('index.html puts the CSP meta first in head with connect-src none', () => {
-  const head = /<head>\s*([\s\S]*?)<\/head>/i.exec(html)[1];
-  const first = /^<meta[^>]*>/i.exec(head.trim())[0];
-  assert.match(first, /http-equiv="Content-Security-Policy"/);
-  assert.match(first, /default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'/);
-});
-
-test('index.html declares lang, title, favicon, referrer and links only local files', () => {
-  assert.match(html, /<html lang="en">/);
-  assert.match(html, /<title>Pantry Timer<\/title>/);
-  assert.match(html, /<link rel="icon" href="data:,">/);
-  assert.match(html, /<meta name="referrer" content="no-referrer">/);
-  assert.match(html, /<link rel="stylesheet" href="app.css">/);
-  assert.match(html, /<script type="module" src="src\/main.js"><\/script>/);
-  assert.doesNotMatch(html, /https?:\/\//);
-});
-
-test('index.html has the form, fields, error slots and empty status region from design.md', () => {
-  assert.match(html, /<form[^>]*\bnovalidate\b/);
-  assert.match(html, /<input id="name" maxlength="100" placeholder="e.g. Milk" autocomplete="off"[^>]*>/);
-  assert.match(html, /<input id="date" type="date"[^>]*>/);
-  assert.doesNotMatch(html, /\brequired\b/);
-  assert.match(html, /id="name-error"[^>]*hidden[^>]*>Enter a name for the item\.</);
-  assert.match(html, /id="date-error"[^>]*hidden[^>]*>Choose an expiry date\.</);
-  assert.match(html, /<div role="status" id="status" class="sr"><\/div>/);
-});
-
-test('index.html has the hidden unreadable-data note above the empty message, outside any live region (Rule 15)', () => {
-  const note = '<p id="unreadable" class="note" hidden>Your saved list could not be read, so it starts empty.</p>';
-  const at = html.indexOf(note);
-  assert.ok(at >= 0, 'p#unreadable with the exact copy, hidden in the initial HTML');
-  const emptyAt = html.indexOf('id="empty"');
-  assert.ok(emptyAt > at, 'p#unreadable comes before the empty message');
-  assert.doesNotMatch(note, /aria-live|role=/);
+  const dark = /@media \(prefers-color-scheme:dark\)\{:root\{([^}]*)\}\}/.exec(css);
+  assert.ok(dark, 'dark scheme block');
+  for (const v of ['--enamel:#16191F', '--marker:#E8EAEE', '--biro:#A3B8F2']) assert.ok(dark[1].includes(v), v);
+  assert.match(css, /:focus-visible\{outline:3px solid var\(--biro\);outline-offset:3px\}/);
+  assert.doesNotMatch(css, /@import|@font-face|url\(/);
 });

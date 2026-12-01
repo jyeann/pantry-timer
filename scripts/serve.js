@@ -1,30 +1,36 @@
-// Test and development static server. Not part of the product. Binds 127.0.0.1 only and serves a fixed allowlist.
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
+// Product entry (design.md Module layout, Rules 31, 97, 100): `node scripts/serve.js` prints
+// "Serving at http://127.0.0.1:<port>". Configuration comes from PT_* environment variables; a failed
+// start-up guard exits with code 1 before listening.
 import { fileURLToPath } from 'node:url';
+import { startServer } from '../server/main.js';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
-
-function resolveRequest(urlPath) {
-  if (urlPath === '/') return path.join(root, 'index.html');
-  if (urlPath === '/app.css') return path.join(root, 'app.css');
-  const m = /^\/src\/([A-Za-z0-9_-]+\.js)$/.exec(urlPath);
-  return m ? path.join(root, 'src', m[1]) : null;
+/**
+ * Kept from the base entry: start a server and resolve the http.Server.
+ * @param {number} [port] overrides PT_PORT
+ * @param {Parameters<typeof startServer>[0]} [options]
+ */
+export async function start(port, options = {}) {
+  const app = await startServer({ ...options, port });
+  return app.server;
 }
 
-export function start(port = Number(process.env.PORT || process.argv[2] || 0)) {
-  const server = http.createServer((req, res) => {
-    const file = resolveRequest(new URL(req.url, 'http://x').pathname);
-    if (!file || !fs.existsSync(file)) { res.writeHead(404, { 'Cache-Control': 'no-store' }); res.end('Not found'); return; }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)], 'Cache-Control': 'no-store' });
-    fs.createReadStream(file).pipe(res);
-  });
-  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
+/** PT_PORT wins; the base entry's PORT and first argument still work. */
+function portFromCli() {
+  if (process.env.PT_PORT) return undefined;
+  const raw = process.env.PORT || process.argv[2];
+  return raw === undefined || raw === '' ? undefined : raw;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const server = await start();
-  console.log(`Serving at http://127.0.0.1:${server.address().port}`);
+  let app;
+  try {
+    app = await startServer({ port: portFromCli() });
+  } catch (err) {
+    process.stderr.write(`Pantry Timer did not start: ${err instanceof Error ? err.message : 'unknown error'}\n`);
+    process.exit(1);
+  }
+  process.stdout.write(`Serving at ${app.origin}\n`);
+  const shutdown = () => { app.close().then(() => process.exit(0)); };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 }

@@ -2,3 +2,4 @@ node_modules/
 .harness/
 *.png
 .holdout-hidden/
+.data/

@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": { "node": ">=22.13" },
   "scripts": {
-    "test": "node --test \"tests/*.test.js\"",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-exclude=\"src/view.js\" --test-coverage-exclude=\"src/main.js\" --test-coverage-lines=80 --test-coverage-branches=70 --test-coverage-functions=80 \"tests/*.test.js\"",
-    "test:acceptance": "node --no-warnings --test --test-concurrency=1 --test-timeout=180000 \"acceptance/change-1/*.test.js\"",
+    "serve": "node --disable-warning=ExperimentalWarning scripts/serve.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
+    "test:coverage": "node --disable-warning=ExperimentalWarning --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-include=\"server/**\" --test-coverage-exclude=\"src/client/pages/**\" --test-coverage-exclude=\"src/view.js\" --test-coverage-exclude=\"src/main.js\" --test-coverage-lines=80 --test-coverage-branches=70 --test-coverage-functions=80 \"tests/**/*.test.js\"",
+    "test:acceptance": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=180000 \"acceptance/change-1/*.test.js\"",
     "test:acceptance:base": "node --test --test-concurrency=1 --test-timeout=60000 \"acceptance/base-0.1.0/*.test.js\"",
-    "test:holdout": "node --no-warnings --test --test-concurrency=1 --test-timeout=180000 \".holdout-hidden/*.test.js\" \".holdout-hidden/change-1/*.test.js\"",
-    "serve": "node scripts/serve.js"
+    "test:holdout": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=180000 \".holdout-hidden/*.test.js\" \".holdout-hidden/change-1/*.test.js\""
   },
   "devDependencies": {
     "playwright": "1.63.0",

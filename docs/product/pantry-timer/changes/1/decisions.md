@@ -104,3 +104,9 @@ AMEND: changes/1/design.md - Rule 84: webhook event JSON shape fixed ({id,type,c
 - Acceptance (acceptance/change-1): 8+7+8 files, 67+ tests, all RED (startApp: server module not found), verified by LEAD. Hidden suites (.holdout-hidden/change-1): ha-* 140 tests, hb-* 44, hc-* 75 (all RED, none a test bug per authors and an independent checker). Base hidden and acceptance suites pass against tag base-0.1.0 only.
 - Token estimate at this point (harness-reported sums): about 1.75M of the 4M cap for this change run.
 Gate: builders see design.md, ux.md, tokens.md, acceptance/change-1/ and tests/ only. Hidden suites are run by LEAD, never by a builder (discipline, not enforcement).
+
+## Build run 1 (T1-T4) - builder tdd-guide, 190.3k tokens
+LEAD verified: npm test 249/249, coverage 99% lines (floor 80), AC-J1 1/1. Hidden HA suite run by LEAD: fails with 'sign-up failed: HTTP 404' because sign-up is T5 (run 2): expected, not a product defect. Hidden suites are therefore not run again until run 2.
+Builder decisions kept: static HTML shells with strings checked against copy.js by test (Rule 38 vs 37); dev bar stripped in production; added public/server-error.html (Rule 98); engines >=22.13; --disable-warning=ExperimentalWarning works on 22.23.5 (OQ 12 resolved); import_batches may need migration 2 for stored first result (T21); next= keeps path only (Rule 62; Rule 61 /checkout?session= may need a decision in run 4).
+New copy needing a human: 404 page text, page titles, placeholder legal text.
+Builder slip: wrote two test files after their code (copy, log); logged, not repeated by rule. Stray folder /tmp/.data created by an accidental run from /tmp (deletion was denied to the agent): harmless.

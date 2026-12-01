@@ -1,0 +1,190 @@
+// Server entry (design.md Architecture, Rules 32, 37, 60, 62, 93, 94, 96, 98, 100).
+// Pipeline: Host check -> security headers -> URI limit -> route -> Origin (writes) -> body limits -> handler.
+import http from 'node:http';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { loadConfig } from './config.js';
+import { createClock } from './clock.js';
+import { openDatabase } from './db.js';
+import { createLogger } from './log.js';
+import { createRouter } from './http/router.js';
+import { applySecurityHeaders, isAllowedHost, isSameOrigin } from './http/security.js';
+import { BODY_LIMITS, readBody, parseJsonObject } from './http/body.js';
+import { HttpError, sendJson, sendError, sendBuffer, sendRedirect, errorBody } from './http/respond.js';
+import { resolvePage, NOT_FOUND } from './http/pages.js';
+import { buildStaticTable, TYPES } from './http/static.js';
+import { registerTestRoutes } from './http/test-routes.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const MAX_URL_LENGTH = 2048;
+const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
+
+/** Map startServer options onto the environment names loadConfig reads (Rule 100); options win over process.env. */
+function envFromOptions(options) {
+  const env = { ...process.env };
+  const set = (key, value) => {
+    if (value === undefined || value === null) return;
+    env[key] = value instanceof Date ? value.toISOString() : String(value);
+  };
+  set('PT_ENV', options.env);
+  set('PT_PORT', options.port);
+  set('PT_DB_PATH', options.dbPath);
+  set('PT_OUTBOX_PATH', options.outboxPath);
+  set('PT_NOW', options.now);
+  set('PT_BILLING_WEBHOOK_SECRET', options.webhookSecret);
+  if (options.scheduler !== undefined) env.PT_SCHEDULER = options.scheduler ? 'on' : 'off';
+  return env;
+}
+
+function isApiPath(pathname) {
+  return pathname.startsWith('/api/') || pathname.startsWith('/dev/api/') || pathname.startsWith('/__test/');
+}
+
+function listen(server, port) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
+}
+
+/**
+ * @param {{env?: string, port?: number, dbPath?: string, outboxPath?: string, now?: string | Date, scheduler?: boolean,
+ *   webhookSecret?: string, log?: (line: string) => void}} [options]
+ * @returns {Promise<{server: http.Server, url: string, origin: string, db: import('node:sqlite').DatabaseSync,
+ *   clock: ReturnType<typeof createClock>, config: object, router: ReturnType<typeof createRouter>, pageHooks: object, close: () => Promise<void>}>}
+ */
+export async function startServer(options = {}) {
+  const config = loadConfig(envFromOptions(options));
+  const production = config.mode === 'production';
+  const clock = createClock({ fixed: config.now, allowOffset: !production });
+  const write = options.log ?? (config.mode === 'test' ? null : (line) => process.stdout.write(`${line}\n`));
+  const log = createLogger({ write, production, clock });
+  const statics = buildStaticTable(ROOT, { production });
+  const db = openDatabase(config.dbPath, { nowIso: clock.nowIso });
+
+  const router = createRouter();
+  if (config.testRoutes) registerTestRoutes(router, { clock });
+
+  const ctx = {
+    config, clock, db, log, router, statics, production, port: 0, origin: '',
+    /** Session lookup; sign-in arrives in a later ticket (T5). */
+    sessionFor: () => null,
+    pageHooks: { beforePage: null },
+  };
+
+  const server = http.createServer({ headersTimeout: 10_000, requestTimeout: 30_000 }, (req, res) => {
+    handle(ctx, req, res);
+  });
+
+  let dbClosed = false;
+  const closeDb = () => {
+    if (dbClosed) return;
+    dbClosed = true;
+    db.close();
+  };
+  server.on('close', closeDb);
+
+  try {
+    await listen(server, config.port);
+  } catch (err) {
+    closeDb();
+    throw err;
+  }
+  ctx.port = server.address().port;
+  ctx.origin = `http://127.0.0.1:${ctx.port}`;
+
+  const close = () => new Promise((resolve) => {
+    if (!server.listening) { closeDb(); resolve(); return; }
+    server.close(() => resolve());
+    server.closeAllConnections();
+  });
+
+  return { server, url: ctx.origin, origin: ctx.origin, db, clock, config, router, pageHooks: ctx.pageHooks, close };
+}
+
+function sendPage(ctx, res, name, status) {
+  const body = ctx.statics.pages.get(name) ?? Buffer.from('Not found');
+  sendBuffer(res, status, body, TYPES.html);
+}
+
+async function handleApi(ctx, req, res, url, state) {
+  const { pathname } = url;
+  if (pathname.startsWith('/dev/') && !ctx.config.devRoutes) throw new HttpError(404, 'not_found');
+  const m = ctx.router.match(req.method, pathname);
+  if (!m) throw new HttpError(404, 'not_found');
+  state.route = m.pattern;
+  let body = {};
+  if (WRITE_METHODS.has(req.method)) {
+    if (!m.options.skipOrigin && !isSameOrigin(req.headers, ctx.origin)) throw new HttpError(403, 'csrf_failed');
+    const buf = await readBody(req, BODY_LIMITS[m.options.bodyLimit ?? 'default']);
+    body = m.options.rawBody ? buf : parseJsonObject(buf, req.headers['content-type']);
+  }
+  const result = await m.handler({ req, res, url, params: m.params, body, ctx });
+  if (result && !res.headersSent) sendJson(res, result.status, result.body, result.headers);
+}
+
+function handlePage(ctx, req, res, url, state) {
+  const { pathname } = url;
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    sendPage(ctx, res, NOT_FOUND.page, 404);
+    return;
+  }
+  const asset = ctx.statics.assets.get(pathname);
+  if (asset) {
+    state.route = pathname === '/app.css' ? '/app.css' : '/src/*';
+    sendBuffer(res, 200, asset.body, asset.type);
+    return;
+  }
+  const r = resolvePage(pathname, { session: ctx.sessionFor(req), hasPage: (n) => ctx.statics.pages.has(n) });
+  state.route = r.route ?? '(not-found)';
+  if (ctx.pageHooks.beforePage) ctx.pageHooks.beforePage(pathname);
+  if ('redirect' in r) sendRedirect(res, r.redirect, r.status);
+  else sendPage(ctx, res, r.page, r.status);
+}
+
+async function handle(ctx, req, res) {
+  const started = process.hrtime.bigint();
+  const reqId = randomBytes(6).toString('base64url');
+  const state = { route: '(unmatched)', api: false, userId: undefined };
+  res.on('finish', () => {
+    const ms = Math.round(Number(process.hrtime.bigint() - started) / 1e5) / 10;
+    ctx.log.request({ reqId, method: req.method, route: state.route, status: res.statusCode, ms, userId: state.userId });
+  });
+  applySecurityHeaders(res);
+  try {
+    if (!isAllowedHost(req.headers.host, ctx.port)) {
+      state.route = '(bad-host)';
+      res.writeHead(400, { 'Content-Length': 0 });
+      res.end();
+      return;
+    }
+    if (req.url.length > MAX_URL_LENGTH) { state.api = true; throw new HttpError(414, 'uri_too_long'); }
+    if (!req.url.startsWith('/')) { state.api = true; throw new HttpError(400, 'bad_request'); }
+    const url = new URL(req.url, ctx.origin);
+    state.api = isApiPath(url.pathname);
+    if (state.api) await handleApi(ctx, req, res, url, state);
+    else handlePage(ctx, req, res, url, state);
+  } catch (err) {
+    respondToError(ctx, res, err, state, reqId);
+  }
+}
+
+function respondToError(ctx, res, err, state, reqId) {
+  if (res.headersSent) {
+    ctx.log.error(err, reqId);
+    res.destroy();
+    return;
+  }
+  if (err instanceof HttpError) {
+    if (state.api || err.status === 414 || err.status === 413 || err.status === 415) sendError(res, err);
+    else sendPage(ctx, res, NOT_FOUND.page, err.status);
+    return;
+  }
+  ctx.log.error(err, reqId);
+  if (state.api) sendJson(res, 500, errorBody('server_error'));
+  else sendPage(ctx, res, 'server-error', 500);
+}

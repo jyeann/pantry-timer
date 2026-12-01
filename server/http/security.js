@@ -1,0 +1,40 @@
+// Security headers, Host allowlist and Origin check (design.md Rules 32, 55, 93; Security notes).
+
+export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; manifest-src 'none'";
+
+/** Sent on every response (Rule 93). */
+export const SECURITY_HEADERS = Object.freeze({
+  'Content-Security-Policy': CSP,
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'Cache-Control': 'no-store',
+});
+
+/** @param {import('node:http').ServerResponse} res */
+export function applySecurityHeaders(res) {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+}
+
+/**
+ * DNS-rebinding guard (Rule 32): only 127.0.0.1:<port> or localhost:<port>.
+ * @param {string | undefined} host
+ * @param {number} port
+ */
+export function isAllowedHost(host, port) {
+  return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
+}
+
+/**
+ * Rule 55 step 1: Origin equals the server origin; with no Origin, Sec-Fetch-Site must be same-origin.
+ * @param {Record<string, string | string[] | undefined>} headers lower-case request headers
+ * @param {string} origin e.g. http://127.0.0.1:4000
+ */
+export function isSameOrigin(headers, origin) {
+  const o = headers.origin;
+  if (o !== undefined) return o === origin;
+  return headers['sec-fetch-site'] === 'same-origin';
+}

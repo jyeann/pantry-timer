@@ -1,0 +1,67 @@
+/* Pantry Timer, Look 1 "Masking tape" (screens/tokens.md, look-1-masking-tape.html). System fonts only. No shadows, no animation. */
+:root{--enamel:#F2F3F0;--marker:#1D2334;--pencil:#4F5665;--tape:#E6D6A2;--tape-ink:#1D2334;--biro:#2A4A99;--on-biro:#FFFFFF;--line:#C9CCD3;--field:#FFFFFF;--warn-bg:#FFF6D6;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--enamel:#16191F;--marker:#E8EAEE;--pencil:#A8AEBA;--tape:#5A4F33;--tape-ink:#F6EDCF;--biro:#A3B8F2;--on-biro:#101624;--line:#3A404C;--field:#1E222A;--warn-bg:#2E2A1C}}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--enamel);color:var(--marker);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
+a{color:var(--biro)}
+:focus-visible{outline:3px solid var(--biro);outline-offset:3px}
+main:focus{outline:none}
+.skip{position:absolute;left:-999px;top:.5rem;min-height:44px;display:inline-flex;align-items:center}
+.skip:focus{left:.5rem;background:var(--field);padding:.6rem 1rem;z-index:2}
+header.top,main,footer{max-width:34rem;margin:0 auto;padding-left:1rem;padding-right:1rem}
+main{padding-bottom:2rem}
+header.top{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding-top:.5rem;padding-bottom:1rem}
+.devbar{font-size:14px;margin:0;padding:.35rem 0;color:var(--pencil);flex-basis:100%}
+.devbar a{min-height:44px;display:inline-flex;align-items:center}
+.word{font-weight:700;font-size:20px;text-decoration:none;color:var(--marker);min-height:44px;display:inline-flex;align-items:center}
+nav ul{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;margin:0;padding:0}
+nav a,.btn-quiet{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 .75rem;font:inherit;font-weight:600;color:var(--biro);background:transparent;border:1px solid var(--line);border-radius:8px;text-decoration:none;cursor:pointer}
+h1{font-size:28px;line-height:1.2;margin:.25rem 0 .5rem;overflow-wrap:anywhere}
+h2{font-size:20px;line-height:1.2;margin:1.75rem 0 .75rem}
+p{overflow-wrap:anywhere}
+.tag{margin:.25rem 0 1.5rem;color:var(--pencil)}
+.counter{margin:0;color:var(--pencil)}
+.warn,.banner{margin:.5rem 0 1rem;padding:.5rem .75rem;background:var(--warn-bg);color:var(--marker);border-left:4px solid var(--marker)}
+.notice{margin:.5rem 0 1rem;padding:.5rem .75rem;background:var(--field);border-left:4px solid var(--marker)}
+form{margin-bottom:1.5rem}
+label{display:block;font-weight:600;margin-bottom:.25rem}
+input{width:100%;min-height:44px;font:inherit;padding:.5rem .75rem;border:1px solid var(--pencil);border-radius:8px;background:var(--field);color:var(--marker)}
+input::placeholder{color:var(--pencil);opacity:1}
+input[type=checkbox]{width:24px;height:24px;min-height:24px;margin:10px}
+input[aria-invalid=true]{border:2px solid var(--marker)}
+.field{margin-bottom:.75rem;min-width:0}
+.field-error,.err{margin:.25rem 0 0;font-weight:700;padding-left:.5rem;border-left:4px solid var(--marker)}
+.hint{margin:.25rem 0 0;color:var(--pencil);font-size:14px}
+button{font:inherit}
+.btn,.add{min-height:44px;min-width:44px;padding:.5rem 1.25rem;font:inherit;font-weight:700;border:0;border-radius:8px;background:var(--biro);color:var(--on-biro);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.wide,.add{width:100%}
+ul.list,#list{list-style:none;margin:0;padding:0}
+.item,#list li{padding:1rem 0;border-bottom:1px solid var(--line)}
+.tape{display:inline-block;background:var(--tape);color:var(--tape-ink);font:700 20px/1.2 ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;padding:.3rem 1rem .35rem;transform:rotate(-1.2deg);clip-path:polygon(2% 0,98% 4%,100% 50%,97% 100%,1% 96%,0 45%);margin:0 0 .4rem}
+.item:nth-child(even) .tape{transform:rotate(.8deg)}
+.name{font-size:20px;font-weight:700;overflow-wrap:anywhere;margin-right:.35rem}
+.badge{display:inline-block;font-size:14px;font-weight:700;padding:0 .5rem;border-radius:4px;margin-right:.25rem;border:2px solid var(--marker);vertical-align:.15em}
+.b-exp{background:var(--marker);color:var(--enamel)}
+.meta{margin:.15rem 0 .5rem;color:var(--pencil);font-size:14px}
+.meta span{display:block}
+.actions{display:flex;gap:.5rem}
+.toast{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin:1rem 0;padding:.5rem .5rem .5rem 1rem;border:2px solid var(--marker);border-radius:8px;background:var(--field)}
+.toast p{margin:0}
+.note,.sync{color:var(--pencil);font-size:14px;margin:.5rem 0}
+.empty{color:var(--pencil);padding:1.5rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0}
+footer{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;padding-top:1rem;padding-bottom:1rem;font-size:14px}
+footer a{min-height:44px;display:inline-flex;align-items:center}
+.tb{border:2px solid var(--marker);padding:0 .4rem;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hero h1{font-size:36px}
+.hero p.tag{font-size:20px;max-width:30rem;color:var(--marker)}
+.hero .sample{margin:1.5rem 0}
+.features{padding-left:1.2rem}
+.plans{display:grid;gap:1rem}
+.plan{padding:1rem 0;border-top:3px solid var(--marker)}
+.plan h3{margin:0;font-size:20px}
+.price{font-size:28px;font-weight:700;line-height:1.2;margin:.25rem 0}
+.plan ul{padding-left:1.2rem}
+@media (min-width:600px){.plans{grid-template-columns:1fr 1fr}.row,.addrow{display:flex;gap:.75rem;align-items:flex-end}.row .field,.addrow .field{flex:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.tape,.item:nth-child(even) .tape{transform:none}}

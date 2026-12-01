@@ -1,17 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Pantry Timer</title>
+<title>Your list · Pantry Timer</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css">
-<script type="module" src="src/main.js"></script>
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/src/main.js"></script>
 </head>
 <body>
-<main>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+<!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
+<a class="word" href="/">Pantry Timer</a>
+</header>
+<main id="main" tabindex="-1">
 <h1>Pantry Timer</h1>
 <p class="tag">See what to eat first, before it goes off.</p>
 <form id="add-form" aria-labelledby="fh" novalidate>
@@ -29,7 +32,8 @@
 <ul id="list" role="list" hidden></ul>
 </section>
 <p id="note" class="note">Your list is saved only in this browser on this device. Clearing your browser data deletes it.</p>
-<div role="status" id="status" class="sr"></div>
 </main>
+<footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" id="status" class="sr"></div>
 </body>
 </html>
