@@ -1,0 +1,16 @@
+# TASKS (hand-written here; the harness would generate this from GitHub sub-issues)
+T1 scaffolding (package.json, serve.js) - DONE by LEAD
+T2 page skeleton index.html (Rules 20,21,22,25,27,28; SC1,SC12)
+T3 app.css Look B (Rule 28,30; SC11)
+T4 src/dates.js (Rules 1,2,9,24)
+T5 src/status.js (Rules 3,4,5)
+T6 src/items.js input: normaliseName, validateInput (Rules 7,8,9)
+T7 src/items.js list ops: sortItems, addItem, removeItem, focusAfterRemove (Rules 6,10,12)
+T8 src/storage.js parseStored, serialise (Rules 14,15)
+T9 src/storage.js createStore (Rules 16-19)
+T10 src/view.js render (Rules 20,24,25)
+T11 src/view.js errors, announce, focus (Rules 13,21)
+T12 src/main.js startup + add flow (Rules 11,13,15,17,18,21,26,27)
+T13 src/main.js remove flow (Rule 12)
+T14 src/main.js visibilitychange (Rule 23)
+All afk. Source: planner run, 2026-11-30.

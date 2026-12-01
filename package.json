@@ -1,0 +1,19 @@
+{
+  "name": "pantry-timer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-exclude=\"src/view.js\" --test-coverage-exclude=\"src/main.js\" --test-coverage-lines=80 --test-coverage-branches=70 --test-coverage-functions=80 \"tests/*.test.js\"",
+    "test:acceptance": "node --test --test-concurrency=1 \"acceptance/*.test.js\"",
+    "test:holdout": "node --test --test-concurrency=1 \".holdout-hidden/*.test.js\"",
+    "serve": "node scripts/serve.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "playwright-core": "1.63.0",
+    "@axe-core/playwright": "4.14.1"
+  }
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantry Timer</title>
+<style>
+:root{--bg:#fffbea;--text:#000;--muted:#262626;--line:#000;--accent:#ffd400;--on-accent:#000;--exp-bg:#000;--exp-fg:#fff;--eat-bg:#ffd400;--eat-fg:#000;--focus:#0047ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--text:#fff;--muted:#e0e0e0;--line:#fff;--accent:#ffd400;--on-accent:#000;--exp-bg:#fff;--exp-fg:#000;--eat-bg:#ffd400;--eat-fg:#000;--focus:#7fb0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 "Arial Black","Helvetica Neue",Arial,sans-serif}
+main{max-width:40rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+h1{font-size:2.6rem;line-height:1.05;margin:0;text-transform:uppercase;letter-spacing:-.02em}
+.tag{margin:.5rem 0 1.5rem;font-family:Arial,sans-serif;font-weight:bold;color:var(--muted)}
+h2{font-size:1.3rem;margin:0 0 .75rem;text-transform:uppercase}
+form{border:3px solid var(--line);padding:1rem;margin-bottom:1.5rem;box-shadow:6px 6px 0 var(--line)}
+.field{margin-bottom:.75rem}
+label{display:block;margin-bottom:.25rem}
+input{width:100%;min-height:48px;font:17px Arial,sans-serif;padding:.5rem .75rem;border:3px solid var(--line);border-radius:0;background:var(--bg);color:var(--text)}
+button{min-height:48px;min-width:48px;font:900 1rem "Arial Black",Arial,sans-serif;text-transform:uppercase;border-radius:0;cursor:pointer}
+.add{width:100%;border:3px solid var(--line);background:var(--accent);color:var(--on-accent);padding:.5rem 1.25rem}
+:focus-visible{outline:4px solid var(--focus);outline-offset:3px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.875rem;border:3px solid var(--line);margin-bottom:.75rem}
+.info{flex:1 1 14rem;min-width:0;font-family:Arial,sans-serif}
+.name{font:900 1.3rem "Arial Black",Arial,sans-serif;overflow-wrap:anywhere;margin-right:.35rem}
+.badge{display:inline-block;font:900 .8rem "Arial Black",Arial,sans-serif;text-transform:uppercase;padding:.1rem .5rem;margin-right:.25rem;border:2px solid var(--line);vertical-align:.2em}
+.b-exp{background:var(--exp-bg);color:var(--exp-fg)}
+.b-eat{background:var(--eat-bg);color:var(--eat-fg)}
+.left{display:block;font-weight:bold;font-size:1.1rem}
+.date{display:block;color:var(--muted)}
+.remove{background:var(--bg);color:var(--text);border:3px solid var(--line);padding:.25rem 1rem}
+.note{font-family:Arial,sans-serif;font-weight:bold;border-left:6px solid var(--accent);padding-left:.75rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:600px){.row{display:flex;gap:.75rem;align-items:flex-end}.row .field{flex:1}.add{width:auto}}
+</style>
+</head>
+<body>
+<main>
+<h1>Pantry Timer</h1>
+<p class="tag">See what to eat first, before it goes off.</p>
+<form aria-labelledby="fh" novalidate>
+<h2 id="fh">Add an item</h2>
+<div class="row">
+<div class="field"><label for="name">Name</label><input id="name" maxlength="100" placeholder="e.g. Milk"></div>
+<div class="field"><label for="date">Expiry date</label><input id="date" type="date"></div>
+<div class="field"><button class="add" type="submit">Add item</button></div>
+</div>
+</form>
+<section aria-labelledby="lh">
+<h2 id="lh">What to eat first</h2>
+<p hidden>Nothing here yet. Add an item above with its expiry date to see what to eat first.</p>
+<ul>
+<li><div class="info"><span class="name">Bread</span><span class="badge b-exp">Expired</span><span class="badge b-eat">Eat first</span><span class="left">expired 2 days ago</span><span class="date">Expiry date: 11/28/2026</span></div><button class="remove" type="button" aria-label="Remove Bread">Remove</button></li>
+<li><div class="info"><span class="name">Milk</span><span class="badge b-eat">Eat first</span><span class="left">1 day left</span><span class="date">Expiry date: 12/1/2026</span></div><button class="remove" type="button" aria-label="Remove Milk">Remove</button></li>
+<li><div class="info"><span class="name">Beans</span><span class="badge b-eat">Eat first</span><span class="left">3 days left</span><span class="date">Expiry date: 12/3/2026</span></div><button class="remove" type="button" aria-label="Remove Beans">Remove</button></li>
+<li><div class="info"><span class="name">Rice</span><span class="left">20 days left</span><span class="date">Expiry date: 12/20/2026</span></div><button class="remove" type="button" aria-label="Remove Rice">Remove</button></li>
+</ul>
+</section>
+<p class="note">Your list is saved only in this browser on this device. Clearing your browser data deletes it.</p>
+<div role="status" class="sr"></div>
+</main>
+</body>
+</html>

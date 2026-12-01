@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Pantry Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<main>
+<h1>Pantry Timer</h1>
+<p class="tag">See what to eat first, before it goes off.</p>
+<form id="add-form" aria-labelledby="fh" novalidate>
+<h2 id="fh">Add an item</h2>
+<div class="row">
+<div class="field"><label for="name">Name</label><input id="name" maxlength="100" placeholder="e.g. Milk" autocomplete="off"><p id="name-error" class="field-error" hidden>Enter a name for the item.</p></div>
+<div class="field"><label for="date">Expiry date</label><input id="date" type="date"><p id="date-error" class="field-error" hidden>Choose an expiry date.</p></div>
+<div class="field"><button class="add" type="submit">Add item</button></div>
+</div>
+</form>
+<section aria-labelledby="lh">
+<h2 id="lh">What to eat first</h2>
+<p id="unreadable" class="note" hidden>Your saved list could not be read, so it starts empty.</p>
+<p id="empty" class="empty">Nothing here yet. Add an item above with its expiry date to see what to eat first.</p>
+<ul id="list" role="list" hidden></ul>
+</section>
+<p id="note" class="note">Your list is saved only in this browser on this device. Clearing your browser data deletes it.</p>
+<div role="status" id="status" class="sr"></div>
+</main>
+</body>
+</html>
