@@ -203,9 +203,8 @@ test('readNotice maps a known notice key to its text and ignores unknown keys (R
   assert.equal(readNotice(''), null);
 });
 
-test('the joined notice stays in its visible banner only; other notices are also announced (ux.md J2.3, J10.4, J14.3)', () => {
-  assert.equal(announcesNotice('joined'), false);
-  for (const key of ['welcome', 'upgraded', 'signed-out']) assert.equal(announcesNotice(key), true, key);
+test('every notice including joined is also announced in the status region (reviews.md row 5, ac-j25 test a; ux.md J2.3, J10.4, J14.3)', () => {
+  for (const key of ['joined', 'welcome', 'upgraded', 'signed-out']) assert.equal(announcesNotice(key), true, key);
 });
 
 test('dropNoticeParam removes only notice from the address bar with replaceState (Rule 62)', () => {
