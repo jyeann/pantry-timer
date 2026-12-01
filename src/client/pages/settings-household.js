@@ -3,7 +3,7 @@
 import { createApi } from '../api.js';
 import { writeStatus, mountAccountMenu } from '../frame.js';
 import { setFieldError, clearFieldErrors, wireTypedConfirmation } from '../forms.js';
-import { describeHousehold, renderMembers, renderCode, copyLink } from '../household-view.js';
+import { describeHousehold, renderMembers, renderCode, copyLink, confirmMakeOwner, inviteUrl } from '../household-view.js';
 import { openAlertDialog } from '../dialog.js';
 import { memberLabel } from '../../shared/people.js';
 import { emailProblem } from '../../shared/validate.js';
@@ -80,7 +80,7 @@ export async function createPage({
 
   function drawLink() {
     if (!data.link) return;
-    linkInput.value = data.link.path;
+    linkInput.value = inviteUrl(doc.location ? doc.location.origin : '', data.link.path);
     renderCode(doc, $('invite-code'), data.link.code);
   }
 
@@ -114,7 +114,7 @@ export async function createPage({
       });
       return;
     }
-    makeOwner(member);
+    confirmMakeOwner(doc, { opener, label: member.label, onAction: () => makeOwner(member) });
   }
 
   async function removeMember(member) {
@@ -131,7 +131,7 @@ export async function createPage({
 
   async function makeOwner(member) {
     const r = await send('POST', `/api/household/members/${member.userId}/owner`);
-    if (r.status !== 204) { failed(r); return; }
+    if (r.status !== 204) { failed(r); heading.focus(); return; }
     memberMsg.hidden = true;
     await load();
     heading.focus();

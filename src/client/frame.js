@@ -38,27 +38,45 @@ export function writeStatus(region, text) {
 }
 
 /**
- * Account menu (ux.md J4.1): button "Account: <name>" toggling a list with "Sign out". Esc closes it.
+ * Account menu (ux.md J4.1; Navigation and confirmation, LEAD amendment): button "Account: <name>" toggling a
+ * menu of links to the four settings pages and "Sign out". Enter/Space open (native button), focus moves to the
+ * first entry, Escape closes and returns focus to the button, Tab moves through the entries.
  * @param {{doc: Document, container: HTMLElement, label: string, onSignOut: () => Promise<void> | void}} options
  */
 export function mountAccountMenu({ doc, container, label, onSignOut }) {
   const button = doc.createElement('button');
   button.setAttribute('type', 'button');
   button.className = 'btn-quiet';
+  button.setAttribute('aria-haspopup', 'menu');
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', 'account-menu');
   button.textContent = APP.accountButton(label);
   const list = doc.createElement('ul');
   list.id = 'account-menu';
   list.className = 'menu';
+  list.setAttribute('role', 'menu');
+  list.setAttribute('aria-label', APP.accountButton(label));
   list.hidden = true;
-  const li = doc.createElement('li');
+  const entry = (node) => {
+    const li = doc.createElement('li');
+    li.setAttribute('role', 'none');
+    node.setAttribute('role', 'menuitem');
+    li.append(node);
+    list.append(li);
+    return node;
+  };
+  const items = APP.menu.map(({ label: text, href }) => {
+    const a = doc.createElement('a');
+    a.href = href;
+    a.className = 'btn-quiet';
+    a.textContent = text;
+    return entry(a);
+  });
   const signOut = doc.createElement('button');
   signOut.setAttribute('type', 'button');
   signOut.className = 'btn-quiet';
   signOut.textContent = APP.signOut;
-  li.append(signOut);
-  list.append(li);
+  entry(signOut);
 
   const setOpen = (open) => {
     list.hidden = !open;
@@ -67,10 +85,11 @@ export function mountAccountMenu({ doc, container, label, onSignOut }) {
   button.addEventListener('click', () => {
     const open = list.hidden;
     setOpen(open);
-    if (open) signOut.focus();
+    if (open) items[0].focus();
   });
   list.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    e.preventDefault();
     setOpen(false);
     button.focus();
   });

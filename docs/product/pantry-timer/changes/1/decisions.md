@@ -154,3 +154,7 @@ D1 fixed: the import route is POST /api/items/import with a 256 KiB cap (design 
 T23: J21 text-spacing clip, 44px targets (checkbox, solo links), edit form accessible name, J14 exact plan line, a click-before-load race on /checkout, J10 joined notice no longer copied into the status region.
 KNOWN CONFLICT between two acceptance tests (not edited): ac-j23-own-origin.test.js:89 needs the text 'You joined Ana's household.' exactly once, ac-j10-invite-and-join.test.js:82 allows the status region to repeat it (.first()). To pass J23 the builder dropped the screen-reader announcement of the joined notice (visible banner kept, as ux.md J10.4 asks). Fix for the test author: allow .first() in J23:89, then restore the announcement. NOT done (budget). Listed for the owner.
 Running token total: about 3.32M of the 4M cap.
+
+## Review and QA round (change 1)
+Tokens: security-reviewer 131.5k, spec-reviewer 62.2k, QA walker 93.5k = 287k. Running total about 3.61M of the 4M cap. See reviews.md for the triage.
+AMEND: changes/1/ux.md - appended 'Navigation and confirmation': account menu links to the four settings pages, 'Back to the list' on every settings page, confirmation dialog for 'Make <name> owner', absolute invite URL. Reason: the independent QA walk found these unreachable or unsafe; scripted tests visited the URLs directly. LEAD, dark run (two-way).

@@ -210,6 +210,14 @@ export const APP = Object.freeze({
   empty: 'Nothing here yet. Add an item above with its expiry date to see what to eat first.',
   accountButton: (label) => `Account: ${label}`,
   signOut: 'Sign out',
+  // ux.md Navigation and confirmation (LEAD amendment): account menu entries, in order, and the settings back link.
+  menu: Object.freeze([
+    Object.freeze({ label: 'Plan and billing', href: '/settings/plan' }),
+    Object.freeze({ label: 'Household', href: '/settings/household' }),
+    Object.freeze({ label: 'Reminders', href: '/settings/reminders' }),
+    Object.freeze({ label: 'Account settings', href: '/settings/account' }),
+  ]),
+  backToTheList: 'Back to the list',
   householdTitle: (name) => name,
   // NEW copy (ux.md J2.3 says the banner can be closed; the button text is not given), needs a human.
   closeBanner: 'Close',
@@ -331,6 +339,9 @@ export const HOUSEHOLD = Object.freeze({
   joined: (date) => `Joined ${date}`,
   removeLabel: (name) => `Remove ${name}`,
   makeOwnerLabel: (name) => `Make ${name} owner`,
+  // ux.md Navigation and confirmation (LEAD amendment).
+  makeOwnerTitle: (name) => `Make ${name} the owner?`,
+  makeOwnerText: 'You will become a member and lose owner rights.',
   removeTitle: (name, household) => `Remove ${name} from ${household}?`,
   removeText: 'They lose access straight away. Items they added stay in the list.',
   keep: 'Keep',

@@ -1,47 +1,115 @@
 # Pantry Timer
 
-A single web page where you list the items in your pantry with their expiry dates, and it shows what to eat first.
-It needs no account, no install and no server, and the list stays in your browser.
+A shared household pantry list with expiry dates, built as a local SaaS prototype.
+Households sign up, invite members, share one list that shows what to eat first, and get
+reminders. The app runs on your own machine: it is not deployed, charges nothing, and sends no email.
+
+## What is real and what is stubbed
+
+| Area | Status | Notes |
+|---|---|---|
+| Accounts (sign-up, sign-in, password reset) | REAL | Email and password, stored in a local SQLite database. |
+| Sessions | REAL | httpOnly cookie, 30 days. |
+| Households and invites | REAL | One household per user. Invite by code or link. |
+| Sync between devices | REAL | Other open tabs and devices pick up changes by polling every 10 s. |
+| Plans and limits | REAL | Enforced by the server. Free and Household plans; prices are placeholders. |
+| Reminders (scheduling and content) | REAL | 08:00 in each member's time zone, written to the outbox. |
+| Export | REAL | Member data can be exported. |
+| Account deletion | REAL | Ownership passes to the oldest member; a household with no members left is deleted. |
+| Payments | STUB | TEST MODE checkout. No card is taken and nothing is charged. |
+| Email delivery | STUB | Mail is written to a local outbox file, viewable at `/dev/outbox`. Nothing is sent. |
+| Hosting | STUB | Listens on 127.0.0.1 only. |
+| Legal pages | STUB | Terms and privacy text are drafts and are not approved. |
 
 ## Run it
 
-You need Node.js 22.12 or newer.
+You need Node.js 22.13 or newer. There are no other runtime dependencies to install.
 
 ```sh
-node scripts/serve.js
+node --disable-warning=ExperimentalWarning scripts/serve.js
 ```
 
-The script prints a `http://127.0.0.1:<port>` address. Open it in a browser.
-`scripts/serve.js` is a test and development helper, not part of the product. The page itself is three published paths: `index.html`, `app.css` and `src/`.
+The command prints a line like `Serving at http://127.0.0.1:PORT`. Open that exact address in your browser.
+
+- Use the printed `127.0.0.1` address. `localhost` is accepted for reading, but writes from a
+  `localhost` page are refused by the Origin check (403 `csrf_failed`).
+- Do not open `index.html` or any file in `public/` directly from `file://`. Browsers block the
+  module scripts there, so the page will not work. This was accepted by the owner. Always run the server.
+
+### Configuration
+
+The server reads these environment variables:
+
+| Variable | Meaning |
+|---|---|
+| `PT_ENV` | `development`, `test` or `production`. If unset, the server starts in **development**. |
+| `PT_PORT` | Port to listen on. `0` or unset picks a free port. |
+| `PT_DB_PATH` | SQLite database file. Default `.data/pantry-timer.db`, relative to the working directory. |
+| `PT_OUTBOX_PATH` | Outbox file for "sent" email. Default `.data/outbox.jsonl`. |
+| `PT_NOW` | Fixes the server clock (ISO instant with a time zone). Allowed only with `PT_ENV=test`. |
+| `PT_SCHEDULER` | `off` disables the in-process scheduler (`on` enables it in test mode). |
+| `PT_BILLING_PROVIDER` | Must be `stub` (the only provider in this build). |
+| `PT_BILLING_WEBHOOK_SECRET` | Required in production, 32 characters or more. Generated automatically in other modes. |
+| `PT_STUBS_ACK` | Must be `local-only` in production, to acknowledge that payments and email are stubs. |
+
+**Warning.** Without `PT_ENV`, the server runs in development mode. Development mode exposes
+`/dev/api/outbox`, which lists every mailed token without a session.
+Never expose a development server beyond localhost. Production mode refuses to start unless
+`PT_BILLING_WEBHOOK_SECRET` and `PT_STUBS_ACK=local-only` are set.
+
+Reminders can also be run once by hand:
+
+```sh
+node scripts/remind.js            # forced run: no 08:00 gate, no dedupe
+node scripts/remind.js --scheduled  # applies the 08:00 gate and once-per-day dedupe
+```
 
 ## Run the tests
 
 ```sh
-PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install   # skip the browser download where Chromium is already installed
-npm test                 # unit tests (Node's test runner)
-npm run test:coverage    # unit tests with coverage on the pure logic in src/
-npm run test:acceptance  # browser journey tests
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install   # the Playwright download is only needed for tests
+npm test                    # unit and server tests (Node test runner)
+npm run test:coverage       # the same tests with coverage thresholds (lines 80%, branches 70%, functions 80%)
+npm run test:acceptance     # change 1 browser journeys; needs Chromium
+npm run test:acceptance:base  # base 0.1.0 journeys; passes only against the tag base-0.1.0
 ```
 
-The acceptance tests need Chromium. Playwright finds it through the `PLAYWRIGHT_BROWSERS_PATH` environment variable, so set that to the folder that holds the browser if it is not in Playwright's default location.
-
-## What it stores, and where
-
-- The list is saved in the browser's `localStorage` under the key `pantry-timer`.
-- It is stored only in the browser on that device. Clearing browser data deletes it.
-- The page's own screen says this too.
+Acceptance tests need Chromium. Playwright finds it through `PLAYWRIGHT_BROWSERS_PATH`; set it to
+the folder that holds the browser if it is not in Playwright's default location.
 
 ## What is not included
 
-- No accounts, logins or sign-up.
-- No sync between devices.
-- No notifications or emails.
-- No hosting. Where the page is published is not decided yet.
-- No privacy statement. The only storage notice is the one on the page.
+- Real payments, card capture or invoices.
+- Real email delivery, or any email provider.
+- A domain, hosting, or TLS.
+- An approved privacy statement or terms of service.
+- Backups, monitoring, or a secret manager.
+- Social sign-in, two-factor sign-in, or mobile apps.
 
 ## Known limits
 
-- A second open tab does not update live. Stale rows can mislead until the next add or reload.
-- Dates use the browser's locale, so the format depends on the browser settings.
-- Removing an item has no undo and no confirmation.
-- The on-screen wording has not been approved by the owner.
+- A second open tab or device sees changes by polling every 10 s, not live.
+- The "You joined" notice is not announced to screen readers.
+- The password change form has no attempt limit on the current password.
+- Dates follow the browser locale, so the format depends on browser settings.
+- Copy, prices and plan limits are placeholders and unapproved.
+- During a pending Undo, the item counter can show rows the server still counts.
+- Reminder emails list no dates and no link back to the app.
+- Rate-limit and unsubscribe-token storage is not cleaned up yet.
+
+## Before a real launch
+
+- Payment provider, with real prices and tax handling.
+- Email provider and a sending domain.
+- Hosting and TLS.
+- Legal text approved by the owner (terms, privacy, data-protection notices).
+- Backups and monitoring.
+- Secrets in a secret manager, not environment files.
+- Security sign-off.
+- Owner decisions on the limits above.
+
+## Project notes
+
+- Base app (0.1.0, single-page, browser-only) is tagged `base-0.1.0`.
+- Change record and decisions: `docs/product/pantry-timer/changes/1/`.
+- Release notes: `CHANGELOG.md`.

@@ -512,3 +512,10 @@ Every check records requests (AC-J23).
 - What is the final price ($3 is a placeholder)? All copy here is published user text and needs a human.
 - Is read-only access for extra members after a downgrade (A3) acceptable?
 - How long should a session last, and should there be a "remember me" option?
+
+
+## Navigation and confirmation (LEAD amendment after the QA walk, change 1)
+- The account menu (the 'Account: <name>' button) offers, in this order: 'Plan and billing', 'Household', 'Reminders', 'Account settings', 'Sign out'. Each opens its page (/settings/plan, /settings/household, /settings/reminders, /settings/account). The menu works with keyboard (Enter/Space opens, Escape closes and returns focus to the button, Tab moves through the items).
+- Every settings page has a link 'Back to the list' (to /app) as the first link after the h1.
+- 'Make <name> owner' asks first, with the same alertdialog pattern as 'Remove <name>': 'Make <name> the owner? You will become a member and lose owner rights.' with the safe button 'Keep' first and 'Make <name> owner' second; Esc = Keep.
+- The invite link field and the copy button use the full URL (origin of the page plus /join/<code>).

@@ -5,6 +5,7 @@ import { localDateOfInstant } from '../shared/zone.js';
 import { extraMembersNotice, PLANS } from '../shared/plans.js';
 import { spellCode } from '../shared/invites.js';
 import { HOUSEHOLD } from '../shared/copy.js';
+import { openAlertDialog } from './dialog.js';
 
 const MAX = PLANS.household.members;
 const TARGET_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -154,4 +155,27 @@ export function joinTarget(pathname) {
   let v;
   try { v = decodeURIComponent(m[1]); } catch { return null; }
   return TARGET_RE.test(v) ? v : null;
+}
+
+/**
+ * Ask before handing over ownership (ux.md Navigation and confirmation, LEAD amendment): the same alertdialog
+ * pattern as "Remove <name>", "Keep" focused first, Esc = Keep.
+ * @param {Document} doc
+ * @param {{opener: HTMLElement, label: string, onAction: () => unknown}} options
+ */
+export function confirmMakeOwner(doc, { opener, label, onAction }) {
+  return openAlertDialog(doc, {
+    opener,
+    title: HOUSEHOLD.makeOwnerTitle(label),
+    text: HOUSEHOLD.makeOwnerText,
+    safeLabel: HOUSEHOLD.keep,
+    actionLabel: HOUSEHOLD.makeOwnerLabel(label),
+    onAction,
+  });
+}
+
+/** The full invite URL: the page origin plus /join/<code> (ux.md Navigation and confirmation, LEAD amendment). */
+export function inviteUrl(origin, linkPath) {
+  if (/^https?:\/\//.test(linkPath) || !origin) return linkPath;
+  return `${origin}${linkPath}`;
 }

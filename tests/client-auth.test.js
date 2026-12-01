@@ -234,9 +234,9 @@ test('the account menu is a button "Account: <name>" that opens a menu with "Sig
   button.click();
   assert.equal(list.hidden, false);
   assert.equal(button.getAttribute('aria-expanded'), 'true');
-  const signOut = list.children[0].children[0];
+  const signOut = list.children.at(-1).children[0];
   assert.equal(signOut.textContent, 'Sign out');
-  assert.equal(doc.activeElement, signOut, 'focus moves into the open menu');
+  assert.equal(doc.activeElement, list.children[0].children[0], 'focus moves to the first entry of the open menu');
   list.dispatch('keydown', { key: 'Escape' });
   assert.equal(list.hidden, true);
   assert.equal(doc.activeElement, button);

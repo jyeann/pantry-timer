@@ -118,8 +118,12 @@ test('the owner makes Sam owner from the members table and the roles swap', TEST
   t.after(() => app.close());
   const { ana, sam } = await twoMemberHousehold(app);
   const A = await openSignedIn(app, ana, '/settings/household');
-  // ux.md J11.1 row action "Make Sam owner"; no dialog is listed for it (ux.md "Destructive actions").
+  // ux.md J11.1 row action "Make Sam owner"; it asks first with an alertdialog (ux.md Navigation and confirmation (LEAD amendment)).
   await A.page.getByRole('button', { name: 'Make Sam owner', exact: true }).click();
+  const dialog = A.page.getByRole('alertdialog', { name: /^Make Sam the owner\?/ });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Make Sam owner', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
   await expect.poll(async () => (await sam.get('/api/household')).body.role).toBe('owner');
   await A.page.reload();
   const table = A.page.getByRole('table', { name: 'Members (2 of 6)' });
