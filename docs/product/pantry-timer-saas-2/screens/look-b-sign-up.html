@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-look="b">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up, look B - Pantry Timer</title>
+<style>
+:root{
+  --color-surface:#FBFAF8;
+  --color-text:#030303;
+  --color-card:#FFFFFF;
+  --color-accent:#4B73FF;
+  --color-brand-pink:#FF66F4;
+  --color-brand-red:#FF0178;
+  --space-xs:6px;
+  --space-sm:10px;
+  --space-md:24px;
+  --radius-sm:0.5px;
+  --radius-md:2.4px;
+  --radius-lg:4px;
+  --radius-full:9999px;
+  --weight-heading:600;
+  --weight-ui:480;
+  --weight-body:400;
+  --text-heading-1-size:52px;
+  --text-heading-1-lh:1;
+  --text-heading-1-ls:-2.08px;
+  --text-heading-1-w:600;
+  --text-heading-2-size:44px;
+  --text-heading-2-lh:1.2;
+  --text-heading-2-ls:-1.76px;
+  --text-heading-2-w:600;
+  --text-heading-3-size:30px;
+  --text-heading-3-lh:1.16;
+  --text-heading-3-ls:-0.9px;
+  --text-heading-3-w:600;
+  --text-lead-size:22.368px;
+  --text-lead-lh:1;
+  --text-lead-ls:-0.8947px;
+  --text-lead-w:600;
+  --text-body-size:16px;
+  --text-body-lh:1.5;
+  --text-body-ls:0;
+  --text-body-w:400;
+  --text-ui-size:14px;
+  --text-ui-lh:1.5;
+  --text-ui-ls:0;
+  --text-ui-w:480;
+  --text-caption-size:11px;
+  --text-caption-lh:1.73;
+  --text-caption-ls:-0.1094px;
+  --text-caption-w:400;
+  --shadow-card:0 4px 6px -2px oklch(0 0 0 / 0.02), 0 2px 3px -1px oklch(0 0 0 / 0.03), 0 0 0 0.5px oklch(0 0 0 / 0.08), inset 0 1px 0 0 oklch(1 0 0);
+  --font-sans:Inter, ui-sans-serif, system-ui;
+  --radius-card:var(--space-md);
+  --radius-control:var(--space-sm);
+  --space-2xs:calc(var(--space-xs) / 2);
+  --space-lg:calc(var(--space-md) * 2);
+  --target:calc(var(--space-md) + var(--space-sm) * 2);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--color-surface);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w);min-height:100vh}
+h1,h2,h3,p{margin:0}
+h1{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
+h2{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
+h3{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(--text-lead-lh);letter-spacing:var(--text-lead-ls);font-weight:var(--text-lead-w);line-height:1.2}
+a{color:var(--color-text);text-decoration:underline;text-decoration-color:var(--color-accent);text-decoration-thickness:var(--space-2xs);text-underline-offset:var(--space-2xs);font-weight:var(--weight-ui)}
+.sr-only{position:absolute;width:0;height:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:var(--space-sm);top:var(--space-sm);z-index:3;padding:var(--space-xs) var(--space-md);background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--radius-full);transform:translateY(-300%)}
+.skip:focus{transform:none}
+:focus{outline:none}
+:focus-visible,input[type=date]:focus-within,.is-focus{outline:medium solid var(--color-accent);outline-offset:var(--space-2xs)}
+.brandbar{height:var(--space-xs);background:linear-gradient(90deg,var(--color-brand-pink),var(--color-brand-red))}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) var(--space-sm);max-width:76ch;margin:0 auto}
+.wordmark{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading);font-size:var(--text-lead-size);letter-spacing:var(--text-lead-ls)}
+.nav{display:flex;gap:var(--space-sm);align-items:center}
+.nav a{display:inline-flex;align-items:center;min-height:var(--target)}
+main{max-width:76ch;margin:0 auto;padding:var(--space-sm) var(--space-sm) var(--space-lg);display:grid;gap:var(--space-lg)}
+.card{background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--radius-card)}
+.pad{padding:var(--space-md)}
+.stack{display:grid;gap:var(--space-sm)}
+.stack-lg{display:grid;gap:var(--space-md)}
+.hero{position:relative;display:grid;gap:var(--space-xs)}
+.hero .lede{font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w)}
+.rule{width:calc(var(--space-md) * 3);height:var(--space-xs);border-radius:var(--radius-full);background:linear-gradient(90deg,var(--color-brand-pink),var(--color-brand-red))}
+.glow{display:none;position:absolute;inset:calc(var(--space-lg) * -1) 0 auto auto;width:calc(var(--space-lg) * 4);height:calc(var(--space-lg) * 3);background:radial-gradient(closest-side,var(--color-brand-pink),transparent);opacity:.25;z-index:-1;pointer-events:none}
+label,.lbl{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);display:block;margin-bottom:var(--space-xs)}
+.hint{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--text-body-w)}
+input[type=text],input[type=email],input[type=password],input[type=date]{display:block;width:100%;min-height:var(--target);padding:var(--space-xs) var(--space-sm);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w);color:var(--color-text);background:var(--color-card);border:thin solid var(--color-text);border-radius:var(--radius-control);box-shadow:var(--shadow-card)}
+input[aria-invalid=true]{border:thick solid var(--color-text)}
+input:disabled,button:disabled{opacity:.5;cursor:not-allowed}
+.check{display:flex;gap:var(--space-sm);align-items:flex-start}
+.check input{width:var(--space-md);height:var(--space-md);flex:none;margin:var(--space-2xs) 0 0;accent-color:var(--color-text)}
+.check label{margin:0;min-height:var(--target);display:flex;align-items:center;font-weight:var(--text-body-w);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);min-height:var(--target);padding:var(--space-xs) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);color:var(--color-text);background:var(--color-card);border:thin solid var(--color-text);border-radius:var(--radius-full);box-shadow:var(--shadow-card);cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--color-accent);border-color:var(--color-text)}
+.btn.wide{width:100%}
+.err{display:flex;gap:var(--space-xs);align-items:flex-start;margin-top:var(--space-xs);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading)}
+.err svg{flex:none;width:var(--space-md);height:var(--space-md)}
+.banner{display:flex;gap:var(--space-sm);align-items:center;justify-content:space-between;flex-wrap:wrap;padding:var(--space-sm) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
+.banner strong{font-weight:var(--weight-heading)}
+.summary{padding:var(--space-sm) var(--space-md)}
+.summary h3{margin-bottom:var(--space-xs)}
+.summary ul{margin:0;padding-left:var(--space-md)}
+.addform{display:grid;gap:var(--space-sm)}
+.row{display:grid;gap:var(--space-xs);padding:var(--space-sm) var(--space-md)}
+.row .name{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-size:var(--text-body-size);font-weight:var(--weight-heading);overflow-wrap:anywhere}
+.row .meta{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--text-body-w)}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-sm)}
+.badge{display:inline-block;padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading);white-space:nowrap}
+.badge.eat{background:var(--color-accent);color:var(--color-text)}
+.badge.exp{background:var(--color-text);color:var(--color-card)}
+.skel{height:var(--space-md);border-radius:var(--radius-control);background:var(--color-surface)}
+.skel.s{width:40%}.skel.l{width:70%}
+.spinner{width:var(--space-md);height:var(--space-md);border:medium solid var(--color-text);border-right-color:transparent;border-radius:var(--radius-full);animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.states{display:grid;gap:var(--space-md)}
+.states>h2{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
+.frame{display:grid;gap:var(--space-sm)}
+.frame>.tag{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading);text-transform:none}
+.frame .inner{padding:var(--space-md);display:grid;gap:var(--space-sm)}
+.note{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--text-body-w)}
+@media (min-width:600px){
+  .glow{display:block}
+  .hdr,main{padding-left:var(--space-md);padding-right:var(--space-md)}
+  .addform{grid-template-columns:2fr 1fr auto;align-items:start}
+  .addform .btn{margin-top:calc(var(--target) / 2 - var(--space-2xs) + var(--space-md) / 2)}
+  .row{grid-template-columns:1fr auto;align-items:center;column-gap:var(--space-md)}
+  .row .right{display:flex;gap:var(--space-sm);align-items:center;justify-content:flex-end}
+}
+@media (min-width:768px){
+  h1{font-family:var(--font-sans);font-size:var(--text-heading-2-size);line-height:var(--text-heading-2-lh);letter-spacing:var(--text-heading-2-ls);font-weight:var(--text-heading-2-w)}
+  .row{padding:var(--space-sm) var(--space-md)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="brandbar" aria-hidden="true"></div>
+<header class="hdr"><span class="wordmark">Pantry Timer</span><nav class="nav" aria-label="Account"><a href="#account">Sign in</a></nav></header>
+<main id="main">
+<section class="frame" aria-labelledby="bs-main-h"><div class="hero"><div class="glow" aria-hidden="true"></div><h1 id="bs-main-h">Create your account</h1><div class="rule" aria-hidden="true"></div><p class="lede">One shared list for your whole household.</p></div><form class="card pad stack-lg" novalidate onsubmit="return false">
+<div><label for="bs-main-email">Email</label><input type="email" id="bs-main-email" autocomplete="email" value="maya@example.com"></div>
+<div><label for="bs-main-pw">Password</label><input type="password" id="bs-main-pw" autocomplete="new-password" aria-describedby="bs-main-ph" value="correct horse"><p class="hint" id="bs-main-ph">At least 8 characters.</p></div>
+<div><label for="bs-main-dn">Display name (optional)</label><input type="text" id="bs-main-dn" autocomplete="name" value="Maya"></div>
+<div><div class="check"><input type="checkbox" id="bs-main-terms" checked><label for="bs-main-terms">I agree to the draft Terms and Privacy notice</label></div></div>
+<button type="submit" class="btn primary wide">Create account</button></form></section>
+<div class="states"><h2>All states</h2>
+<section class="frame" aria-labelledby="bs-empty-h"><h3 id="bs-empty-h" class="tag">State: Empty</h3><form class="card pad stack-lg" novalidate onsubmit="return false">
+<div><label for="bs-empty-email">Email</label><input type="email" id="bs-empty-email" autocomplete="email"></div>
+<div><label for="bs-empty-pw">Password</label><input type="password" id="bs-empty-pw" autocomplete="new-password" aria-describedby="bs-empty-ph"><p class="hint" id="bs-empty-ph">At least 8 characters.</p></div>
+<div><label for="bs-empty-dn">Display name (optional)</label><input type="text" id="bs-empty-dn" autocomplete="name"></div>
+<div><div class="check"><input type="checkbox" id="bs-empty-terms"><label for="bs-empty-terms">I agree to the draft Terms and Privacy notice</label></div></div>
+<button type="submit" class="btn primary wide">Create account</button></form></section>
+<section class="frame" aria-labelledby="bs-loading-h"><h3 id="bs-loading-h" class="tag">State: Loading</h3><form class="card pad stack-lg" novalidate onsubmit="return false">
+<div><label for="bs-loading-email">Email</label><input type="email" id="bs-loading-email" autocomplete="email" value="maya@example.com" disabled></div>
+<div><label for="bs-loading-pw">Password</label><input type="password" id="bs-loading-pw" autocomplete="new-password" aria-describedby="bs-loading-ph" value="correct horse" disabled><p class="hint" id="bs-loading-ph">At least 8 characters.</p></div>
+<div><label for="bs-loading-dn">Display name (optional)</label><input type="text" id="bs-loading-dn" autocomplete="name" value="Maya" disabled></div>
+<div><div class="check"><input type="checkbox" id="bs-loading-terms" checked disabled><label for="bs-loading-terms">I agree to the draft Terms and Privacy notice</label></div></div>
+<button type="submit" class="btn primary wide" disabled aria-busy="true"><span class="spinner" aria-hidden="true"></span>Creating account...</button><p class="sr-only" role="status">Creating your account.</p></form></section>
+<section class="frame" aria-labelledby="bs-error-h"><h3 id="bs-error-h" class="tag">State: Error</h3><div class="card summary" role="alert"><h3>There are 3 problems</h3><ul><li><a href="#bs-error-email">Enter an email address like name@example.com.</a></li><li><a href="#bs-error-pw">Password must be at least 8 characters. Yours has 5.</a></li><li><a href="#bs-error-terms">Tick the box to agree to the draft Terms and Privacy notice.</a></li></ul></div><form class="card pad stack-lg" novalidate onsubmit="return false">
+<div><label for="bs-error-email">Email</label><input type="email" id="bs-error-email" autocomplete="email" value="maya@example" aria-invalid="true" aria-describedby="bs-error-ee"><p class="err" id="bs-error-ee"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span><span class="sr-only">Error: </span>Enter an email address like name@example.com.</span></p></div>
+<div><label for="bs-error-pw">Password</label><input type="password" id="bs-error-pw" autocomplete="new-password" aria-invalid="true" aria-describedby="bs-error-ph bs-error-pe" value="pears"><p class="hint" id="bs-error-ph">At least 8 characters.</p><p class="err" id="bs-error-pe"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span><span class="sr-only">Error: </span>Password must be at least 8 characters. Yours has 5.</span></p></div>
+<div><label for="bs-error-dn">Display name (optional)</label><input type="text" id="bs-error-dn" autocomplete="name"></div>
+<div><div class="check"><input type="checkbox" id="bs-error-terms" aria-invalid="true" aria-describedby="bs-error-te"><label for="bs-error-terms">I agree to the draft Terms and Privacy notice</label></div><p class="err" id="bs-error-te"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span><span class="sr-only">Error: </span>Tick the box to agree to the draft Terms and Privacy notice.</span></p></div>
+<button type="submit" class="btn primary wide">Create account</button></form></section>
+<section class="frame" aria-labelledby="bs-disabled-h"><h3 id="bs-disabled-h" class="tag">State: Disabled</h3><form class="card pad stack-lg" novalidate onsubmit="return false">
+<div><label for="bs-disabled-email">Email</label><input type="email" id="bs-disabled-email" autocomplete="email" value="maya@example.com" disabled></div>
+<div><label for="bs-disabled-pw">Password</label><input type="password" id="bs-disabled-pw" autocomplete="new-password" aria-describedby="bs-disabled-ph" value="correct horse" disabled><p class="hint" id="bs-disabled-ph">At least 8 characters.</p></div>
+<div><label for="bs-disabled-dn">Display name (optional)</label><input type="text" id="bs-disabled-dn" autocomplete="name" value="Maya" disabled></div>
+<div><div class="check"><input type="checkbox" id="bs-disabled-terms" checked disabled><label for="bs-disabled-terms">I agree to the draft Terms and Privacy notice</label></div></div>
+<button type="submit" class="btn primary wide" disabled aria-describedby="bs-disabled-lock">Create account</button><p class="err" id="bs-disabled-lock"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span>Too many attempts. Wait 1 minute and try again.</span></p></form></section>
+<section class="frame" aria-labelledby="bs-focus-h"><h3 id="bs-focus-h" class="tag">State: Focus</h3><form class="card pad stack-lg" novalidate onsubmit="return false">
+<div><label for="bs-focus-email">Email</label><input type="email" id="bs-focus-email" autocomplete="email" value="maya@example.com" class="is-focus"></div>
+<div><label for="bs-focus-pw">Password</label><input type="password" id="bs-focus-pw" autocomplete="new-password" aria-describedby="bs-focus-ph" value="correct horse"><p class="hint" id="bs-focus-ph">At least 8 characters.</p></div>
+<div><label for="bs-focus-dn">Display name (optional)</label><input type="text" id="bs-focus-dn" autocomplete="name" value="Maya"></div>
+<div><div class="check"><input type="checkbox" id="bs-focus-terms" checked><label for="bs-focus-terms">I agree to the draft Terms and Privacy notice</label></div></div>
+<button type="submit" class="btn primary wide is-focus">Create account</button></form></section>
+</div>
+</main>
+</body>
+</html>
