@@ -13,20 +13,22 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
 <!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
-<a class="word" href="/">Pantry Timer</a>
+<a class="word" href="/"><span class="mark" aria-hidden="true"></span>Pantry Timer</a>
 <nav aria-label="Main" id="account"></nav>
 </header>
 <main id="main" tabindex="-1">
 <h1 id="title" tabindex="-1">Email reminders</h1>
 <p class="back"><a href="/app">Back to the list</a></p>
 <div id="error" role="alert" class="alert"></div>
+<div class="card big pad stack">
 <div class="switch-row">
 <span id="switch-label">Email me a daily list of what to eat first</span>
-<button id="switch" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="switch-label switch-state"><span id="switch-state">Off</span></button>
+<button id="switch" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="switch-label switch-state"><span class="track" aria-hidden="true"></span><span id="switch-state">Off</span></button>
 </div>
 <p id="sent-at"></p>
 <p id="locked" class="notice" hidden>Email reminders need the Household plan.</p>
 <p id="saved" class="notice" hidden></p>
+</div>
 </main>
 <footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
 <div role="status" id="status" class="sr"></div>

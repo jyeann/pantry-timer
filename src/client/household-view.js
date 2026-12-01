@@ -105,7 +105,12 @@ export function renderMembers(doc, els, view, onAction) {
     li.className = 'card';
     const name = cell(doc, 'p', m.label);
     name.className = 'card-name';
-    li.append(name, cell(doc, 'p', m.email), cell(doc, 'p', m.role), cell(doc, 'p', m.joined));
+    const meta = [m.email, m.role, m.joined].map((t) => {
+      const p = cell(doc, 'p', t);
+      p.className = 'meta';
+      return p;
+    });
+    li.append(name, ...meta);
     if (m.actions.length) li.append(actionsFor(doc, m, onAction));
     return li;
   });

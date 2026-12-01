@@ -67,8 +67,9 @@ form.card{padding:var(--space-md);display:grid;gap:var(--space-sm)}
 .features,.ticks{margin:0;padding-left:var(--space-md)}
 ul.features{list-style:none;padding:0;display:grid;gap:var(--space-sm)}
 ul.features>li{font-weight:var(--weight-heading)}
-.plans{display:grid;gap:var(--space-sm)}
+.plans{display:grid;gap:var(--space-md)}
 .plan{background:var(--color-card);box-shadow:var(--shadow-float);border-radius:var(--radius-card);padding:var(--space-md);display:grid;gap:var(--space-sm);}
+.plan{align-content:start}
 .plan h3{margin:0}
 .plan ul{margin:0;padding-left:var(--space-md)}
 .price{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
@@ -165,19 +166,59 @@ ul.cards>li.card,.cards .card{padding:var(--space-sm) var(--space-md);display:gr
 .switch[aria-checked=true] .track{background:var(--color-text)}
 .switch[aria-checked=true] .track::after{left:var(--space-md);background:var(--color-card)}
 
-/* members: table from the container width, cards below */
-.mem{container-type:inline-size}
-.tblwrap{overflow-x:auto;display:none}
+/* members: table from 600 px when the box is also wide enough in text units, cards below */
+.mem{container-type:inline-size;display:grid;gap:var(--space-sm);align-content:start}
+.mem>*{margin:0}
+#members-table{overflow-x:auto}
 .tbl,.members-table{width:100%;border-collapse:collapse}
-.members-table{display:none;margin:0}
+.members-table{display:none}
 .tbl caption{text-align:left;font-weight:var(--weight-heading);padding-bottom:var(--space-sm)}
-.tbl th,.tbl td,.members-table th,.members-table td{text-align:left;vertical-align:top;padding:var(--space-sm);border-bottom:thin solid var(--color-hairline);overflow-wrap:anywhere}
-.members-table thead th{font-size:var(--text-ui-size);color:var(--color-text-muted)}
-@container (min-width:34em){.tblwrap{display:block}.cards{display:none}}
+.tbl th,.tbl td,.members-table th,.members-table td{text-align:left;vertical-align:top;padding:var(--space-sm);border-bottom:thin solid var(--color-hairline);overflow-wrap:normal}
+.members-table td:nth-child(2){overflow-wrap:anywhere}
+.members-table thead th{font-size:var(--text-ui-size);line-height:var(--text-ui-lh);font-weight:var(--text-ui-w);color:var(--color-text-muted)}
+.members-table tbody th{font-weight:var(--weight-heading)}
+.members-table .actions{gap:var(--space-xs)}
+@media (min-width:600px){
+  @container (min-width:34em){.members-table{display:table}.cards{display:none}}
+}
+.cards .meta{display:block}
+ul.cards>li.card{padding:var(--space-md);gap:var(--space-xs)}
+ul.cards>li.card>.actions{margin-top:var(--space-sm)}
+#invite-section{gap:var(--space-md)}
+#invite-section>*{margin:0}
+#invite-open{display:grid;gap:var(--space-md)}
+#invite-open>*{margin:0}
+#invite-form{display:flex}
+#invite-form .field,#invite-form>div{flex:2 1 12em}
+#invite-form>.btn{flex:none;width:100%}
+#invite-plan{display:grid;gap:var(--space-sm)}
+#invite-plan>*{margin:0}
+#invite-plan .btn{width:100%}
+.pending-box{display:grid;gap:var(--space-sm)}
+.pending-box>*{margin:0}
+.pending li{justify-content:space-between;padding:var(--space-sm) var(--space-md);border:thin solid var(--color-hairline);border-radius:var(--radius-control)}
+.link-row textarea{flex:1 1 12em}
+#invite-link{border-radius:var(--radius-control)}
+#leave-area{display:grid;gap:var(--space-sm);margin-top:0;padding-top:0;border-top:0}
+#leave-area>*{margin:0}
+#leave-form{gap:var(--space-md)}
+#leave-form .btn{width:100%}
+.back{text-align:center}
+#household-name{text-align:center;justify-self:center}
+.card .notice{font-weight:var(--weight-heading)}
+.card form{display:grid;gap:var(--space-sm)}
+.card form>*{margin:0}
+.card.danger h2{display:flex;align-items:center;gap:var(--space-xs)}
+.card.danger h2 svg{flex:none;width:var(--space-md);height:var(--space-md)}
+.card.danger .btn{width:100%}
+.card.big>h2{margin:0}
+.card form .btn,.card.big>.btn,.card.big>form>.btn{width:100%}
+.card .actions .btn,.card .actions .btn-quiet{width:auto}
+@media (min-width:600px){#invite-form>.btn{width:auto}}
 
 /* dialog */
 .dialog{position:fixed;left:var(--space-md);right:var(--space-md);top:15%;max-width:30rem;margin:0 auto;padding:var(--space-md);display:grid;gap:var(--space-sm);background:var(--color-card);color:var(--color-text);border-radius:var(--radius-card);box-shadow:var(--shadow-float);z-index:10}
-.dialog h2{margin:0}
+.dialog h2{margin:0;font-size:var(--text-lead-size);line-height:1.2;letter-spacing:var(--text-lead-ls)}
 .danger{border:thick solid var(--color-text);border-radius:var(--radius-control);padding:var(--space-md)}
 .btn.danger{border:thin solid var(--color-text);padding:var(--space-xs) var(--space-md)}
 
@@ -185,15 +226,13 @@ ul.cards>li.card,.cards .card{padding:var(--space-sm) var(--space-md);display:gr
   header.top{--gutter:var(--space-md)}
   .hdr,main,.foot,footer{padding-left:var(--space-md);padding-right:var(--space-md)}
   .addform .btn{margin-top:calc(var(--text-ui-size) * var(--text-ui-lh) + var(--space-xs))}
-  .grid{grid-template-columns:1fr 1fr}
+  .grid,.plans{grid-template-columns:1fr 1fr}
   .row{grid-template-columns:1fr auto;align-items:center;column-gap:var(--space-md)}
   .row .right{display:flex;gap:var(--space-sm);align-items:center;justify-content:flex-end}
   .addrow{align-items:flex-end}
 }
 @media (min-width:768px){
   h1{font-family:var(--font-sans);font-size:var(--text-heading-2-size);line-height:var(--text-heading-2-lh);letter-spacing:var(--text-heading-2-ls);font-weight:var(--text-heading-2-w);text-align:center}
-  .members-table{display:table}
-  .cards{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 

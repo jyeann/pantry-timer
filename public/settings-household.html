@@ -13,7 +13,7 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
 <!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
-<a class="word" href="/">Pantry Timer</a>
+<a class="word" href="/"><span class="mark" aria-hidden="true"></span>Pantry Timer</a>
 <nav aria-label="Main" id="account"></nav>
 </header>
 <main id="main" class="wide" tabindex="-1">
@@ -22,16 +22,16 @@
 <p id="household-name" class="tag"></p>
 <p id="extra" class="warn" hidden></p>
 <div id="error" role="alert" class="alert"></div>
-<section aria-labelledby="members-heading">
+<section class="mem" aria-labelledby="members-heading">
 <h2 id="members-heading" tabindex="-1"></h2>
 <p id="member-msg" class="notice" hidden></p>
 <div id="members-table" class="members-wide"></div>
 <ul id="member-cards" class="cards" aria-labelledby="members-heading"></ul>
 </section>
-<section id="invite-section" aria-labelledby="invite-heading" hidden>
+<section id="invite-section" class="card big pad stack" aria-labelledby="invite-heading" hidden>
 <h2 id="invite-heading" tabindex="-1">Invite someone</h2>
 <div id="invite-open" hidden>
-<form id="invite-form" novalidate>
+<form id="invite-form" class="addform" novalidate>
 <div class="field">
 <label for="invite-email">Email</label>
 <input id="invite-email" name="email" type="email" autocomplete="off" maxlength="254" spellcheck="false">
@@ -40,7 +40,7 @@
 <button id="send" class="btn" type="submit">Send invite</button>
 </form>
 <p id="invite-msg" class="notice" aria-live="polite" hidden></p>
-<div id="pending" hidden>
+<div id="pending" class="pending-box" hidden>
 <h3 id="pending-heading">Pending invites</h3>
 <ul id="pending-list" class="pending" aria-labelledby="pending-heading"></ul>
 </div>
@@ -62,7 +62,7 @@
 <p id="only-member" class="notice" hidden>Delete account to remove this household.</p>
 <p class="actions"><button id="leave-open" class="btn-quiet" type="button" aria-expanded="false" aria-controls="leave-form" hidden>Leave household</button></p>
 <p id="leave-blocked" class="err" hidden>Make another member owner before leaving.</p>
-<form id="leave-form" novalidate hidden>
+<form id="leave-form" class="card big pad stack" novalidate hidden>
 <div class="field">
 <label for="leave-name">Type the household name to confirm</label>
 <input id="leave-name" name="confirmName" type="text" autocomplete="off" spellcheck="false" maxlength="60" aria-describedby="leave-name-hint">
