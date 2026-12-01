@@ -26,13 +26,14 @@ const GLOBAL_PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), pay
 
 let video;
 let app;
+let browserArgs;
 
 before(async () => {
   video = await makeFakeVideo(CODE);
   if (video.skip) process.stdout.write(`AC-J27b: ${video.skip}\n`);
   // With ffmpeg: the Y4M of the barcode (design.md fake-device step 3). Without: Chromium's built-in fake device,
   // enough for the /app control, which needs a camera to exist so that only the policy can refuse it.
-  const browserArgs = video.skip
+  browserArgs = video.skip
     ? ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
     : fakeDeviceArgs(video.y4m);
   app = await startApp({ browserArgs });
@@ -62,8 +63,8 @@ function watchResponses(t) {
  * Shared flow of tests 1 and 2: sign up from "/", click to /app/scan, press "Start camera" and wait for the decoded
  * code to be sent. Returns {t, seen, lookupReq}.
  */
-async function scanFromLiveCamera(email) {
-  const t = await newPage(app, { permissions: ['camera'] }); // design.md fake-device step 3 "context permissions: ['camera']"
+async function scanFromLiveCamera(email, onApp = app) {
+  const t = await newPage(onApp, { permissions: ['camera'] }); // design.md fake-device step 3 "context permissions: ['camera']"
   const { page } = t;
   await recordCamera(page);
   const seen = watchResponses(t);
@@ -122,8 +123,12 @@ test('decodes a live fake camera stream: wasm from our origin, one lookup with e
 
 test('shows Found "Coca-Cola Original" from the live stream and asks the fixture exactly once for that code', TEST_OPTS, async (tc) => {
   if (video.skip) { tc.skip(video.skip); return; } // design.md Testability
-  app.fixture.reset();
-  const { t } = await scanFromLiveCamera('ana-j27b-2@test.local');
+  // Own app (fresh database), not the shared one: test 1 already looked up the same code, and the server keeps a
+  // found name in product_names for 30 days (design.md Rule 110, ADR-0011), so on the shared app this lookup would be
+  // a cache hit and never reach the fixture. fixture.reset() clears only the fixture's log, not that cache.
+  const own = await startApp({ browserArgs });
+  tc.after(() => own.close());
+  const { t } = await scanFromLiveCamera('ana-j27b-2@test.local', own);
   const { page } = t;
 
   // ux.md copy row 21 and state "Found"; design.md Testability step 4 "then Found 'Coca-Cola Original'".
@@ -141,8 +146,8 @@ test('shows Found "Coca-Cola Original" from the live stream and asks the fixture
 
   // design.md Rules 107, 113 and Security notes "What leaves the server": one upstream GET with exactly this path,
   // query, User-Agent and Accept, and no cookie.
-  assert.equal(app.fixture.requests.length, 1, 'exactly one request reached the fixture');
-  const [up] = app.fixture.requests;
+  assert.equal(own.fixture.requests.length, 1, 'exactly one request reached the fixture');
+  const [up] = own.fixture.requests;
   assert.equal(up.method, 'GET');
   assert.equal(up.path, `/api/v2/product/${CODE}.json`); // design.md Rule 107
   assert.equal(up.search, '?fields=code,product_name'); // design.md Rule 107
