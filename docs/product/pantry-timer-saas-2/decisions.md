@@ -20,3 +20,5 @@ Look: still pending the owner; recommendation now A (round 1 recommended B; supe
 | Token changes | edit tokens.json / overlay file of proposals | overlay `tokens.round2.json`, status proposed | tokens.json is the director's; proposals need sign-off | LEAD; open for the director | two-way |
 | Primary button | accent (round 1) / near-black pill | near-black pill, fill `color.text` | measured on the reference; also removes the white-on-accent contrast failure | LEAD; open for the director | two-way |
 | Network | leave blocked / add lovable.dev | added lovable.dev and www.lovable.dev to the personal environment "Claude Setup" (approved by the user at the prompt) | needed to try fetching the reference; did not work around the bot challenge | LEAD, approved by the owner | two-way |
+| Button edge | reference hairline #C5C5C5 (1.7 to 1) / muted grey #636363 (6.0 to 1) | muted grey | round 2 a11y review R2-01; WCAG 1.4.11 | LEAD; open for the director | two-way |
+| Round 2 a11y review | sample / all six files at 600, 768, 375 | all six files, plus reflow at 320 and text-only 200% | owner asked for every page, not one | owner asked, LEAD ran | two-way |

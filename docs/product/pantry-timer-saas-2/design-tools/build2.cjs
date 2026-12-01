@@ -45,7 +45,7 @@ function css(look) {
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--color-surface);color:var(--color-text);${typo('body')};min-height:100vh}
-h1,h2,h3,p{margin:0}
+h1,h2,h3,p,label,li,a{margin:0;overflow-wrap:anywhere}
 h1{${typo('heading-3')};text-align:center}
 h2{${typo('heading-3')}}
 h3{${typo('lead')};line-height:1.2}
@@ -55,10 +55,11 @@ a{color:var(--color-text);text-decoration:underline;text-underline-offset:var(--
 .skip:focus{transform:none}
 :focus{outline:none}
 :focus-visible,input[type=date]:focus-within,.is-focus{outline:medium solid var(--color-accent);outline-offset:var(--space-2xs)}
-.hdr{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm);max-width:96ch;margin:0 auto}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm);max-width:96ch;margin:0 auto}
 .wordmark{display:inline-flex;align-items:center;gap:var(--space-xs);font-family:var(--font-sans);font-size:var(--text-lead-size);letter-spacing:var(--text-lead-ls);font-weight:var(--weight-heading)}
 .mark{width:var(--space-md);height:var(--space-md);border-radius:var(--radius-full);${g ? 'background:linear-gradient(135deg,var(--color-brand-pink),var(--color-brand-red))' : 'background:var(--color-text)'}}
-main{max-width:64ch;margin:0 auto;padding:var(--space-lg) var(--space-sm) var(--space-lg);display:grid;gap:var(--space-lg)}
+main{max-width:64ch;margin:0 auto;padding:var(--space-lg) var(--space-sm) var(--space-lg);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-lg)}
+main *,.frame{min-width:0}
 .card{background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--r-control)}
 .card.big{box-shadow:var(--shadow-float);border-radius:var(--r-card)}
 .pad{padding:var(--space-md)}
@@ -74,7 +75,7 @@ input:disabled,button:disabled{opacity:.5;cursor:not-allowed}
 .check{display:flex;gap:var(--space-sm);align-items:flex-start}
 .check input{width:var(--space-md);height:var(--space-md);flex:none;margin:var(--space-2xs) 0 0;accent-color:var(--color-text)}
 .check label{margin:0;min-height:var(--target);display:flex;align-items:center;font-weight:var(--text-body-w);${typo('body')}}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);min-height:var(--target);padding:var(--space-xs) var(--space-md);${typo('ui')};color:var(--color-text);background:var(--color-card);border:thin solid var(--color-hairline);border-radius:var(--radius-full);cursor:pointer;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);min-height:var(--target);padding:var(--space-xs) var(--space-md);${typo('ui')};color:var(--color-text);background:var(--color-card);border:thin solid var(--color-text-muted);border-radius:var(--radius-full);cursor:pointer;text-decoration:none}
 .btn.primary{background:var(--color-text);color:var(--color-card);border-color:var(--color-text)}
 .btn.wide{width:100%}
 .err{display:flex;gap:var(--space-xs);align-items:flex-start;margin-top:var(--space-xs);${typo('ui')};font-weight:var(--weight-heading)}
@@ -84,7 +85,12 @@ input:disabled,button:disabled{opacity:.5;cursor:not-allowed}
 .summary{padding:var(--space-sm) var(--space-md)}
 .summary h3{margin-bottom:var(--space-xs)}
 .summary ul{margin:0;padding-left:var(--space-md)}
-.addform{display:grid;gap:var(--space-sm)}
+.summary a{display:inline-block;min-height:var(--space-lg);padding-top:var(--space-2xs)}
+button[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.addform{display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:flex-start}
+.addform>div{flex:2 1 12em;min-width:0}
+.addform>div:nth-child(2){flex:1 1 10em}
+.addform>.btn{flex:none}
 .row{display:grid;gap:var(--space-xs);padding:var(--space-sm) var(--space-md)}
 .row .name{${typo('ui')};font-size:var(--text-body-size);font-weight:var(--weight-heading);overflow-wrap:anywhere}
 .row .meta{${typo('ui')};font-weight:var(--text-body-w);color:var(--color-text-muted)}
@@ -102,7 +108,6 @@ input:disabled,button:disabled{opacity:.5;cursor:not-allowed}
 .note{${typo('ui')};font-weight:var(--text-body-w);color:var(--color-text-muted)}
 @media (min-width:${bp.sm}){
   .hdr,main{padding-left:var(--space-md);padding-right:var(--space-md)}
-  .addform{grid-template-columns:2fr 1fr auto;align-items:start}
   .addform .btn{margin-top:calc(var(--text-ui-size) * var(--text-ui-lh) + var(--space-xs))}
   .row{grid-template-columns:1fr auto;align-items:center;column-gap:var(--space-md)}
   .row .right{display:flex;gap:var(--space-sm);align-items:center;justify-content:flex-end}
@@ -133,7 +138,7 @@ function addForm(px, o = {}) {
   return `<form class="addform" novalidate onsubmit="return false">
 <div><label for="${px}-name">Name</label><input type="text" id="${px}-name" autocomplete="off" maxlength="100"${o.error ? ` aria-invalid="true" aria-describedby="${px}-ne"` : ''}${o.focus ? ' class="is-focus"' : ''}${o.fill ? ' value="Spinach"' : ''}${o.disabled ? ' value="Frozen peas"' : ''}${dis}>${nameErr}</div>
 <div><label for="${px}-date">Expiry date</label><input type="date" id="${px}-date"${o.error ? ` aria-invalid="true" aria-describedby="${px}-de"` : ''}${o.disabled ? ' value="2027-02-01"' : ''}${dis}>${dateErr}</div>
-<button type="submit" class="btn primary${o.focus ? ' is-focus' : ''}"${dis}${o.disabled ? ` aria-describedby="${px}-lim"` : ''}>Add item</button>
+<button type="submit" class="btn primary${o.focus ? ' is-focus' : ''}"${o.disabled ? ` aria-disabled="true" aria-describedby="${px}-lim"` : ''}>Add item</button>
 </form>${o.disabled ? `<p class="err" id="${px}-lim">${ICON}<span>Free plan holds 30 items. <a href="#upgrade">Upgrade to Household</a> to add more.</span></p>` : ''}`;
 }
 
@@ -157,8 +162,8 @@ function signupFrame(px, state, heading) {
   const pw = e ? 'aria-invalid="true" aria-describedby="' + px + '-ph ' + px + '-pe"' : `aria-describedby="${px}-ph"`;
   let top = '';
   if (e) top = `<div class="card summary" role="alert"><h3>There are 3 problems</h3><ul><li><a href="#${px}-email">Enter an email address like name@example.com.</a></li><li><a href="#${px}-pw">Password must be at least 8 characters. Yours has 5.</a></li><li><a href="#${px}-terms">Tick the box to agree to the draft Terms and Privacy notice.</a></li></ul></div>`;
-  const btn = state === 'loading' ? `<button type="submit" class="btn primary wide" disabled aria-busy="true"><span class="spinner" aria-hidden="true"></span>Creating account...</button><p class="sr-only" role="status">Creating your account.</p>` : `<button type="submit" class="btn primary wide${f ? ' is-focus' : ''}"${dis}${state === 'disabled' ? ` aria-describedby="${px}-lock"` : ''}>Create account</button>`;
-  const lock = state === 'disabled' ? `<p class="err" id="${px}-lock">${ICON}<span>Too many attempts. Wait 1 minute and try again.</span></p>` : '';
+  const btn = state === 'loading' ? `<button type="submit" class="btn primary wide" disabled aria-busy="true"><span class="spinner" aria-hidden="true"></span>Creating account...</button><p class="sr-only" role="status">Creating your account.</p>` : `<button type="submit" class="btn primary wide${f ? ' is-focus' : ''}"${state === 'disabled' ? ` aria-disabled="true" aria-describedby="${px}-lock"` : dis}>Create account</button>`;
+  const lock = state === 'disabled' ? `<p class="err" id="${px}-lock" role="status">${ICON}<span>Too many attempts. Wait 1 minute and try again.</span></p>` : '';
   return `<section class="frame" aria-labelledby="${px}-h">${heading(`${px}-h`)}${top}<form class="card big pad stack-lg" novalidate onsubmit="return false">
 <div><label for="${px}-email">Email</label><input type="email" id="${px}-email" autocomplete="email"${e ? ' value="maya@example" aria-invalid="true" aria-describedby="' + px + '-ee"' : filled ? ' value="maya@example.com"' : ''}${f ? ' class="is-focus"' : ''}${dis}>${e ? err(px + '-ee', 'Enter an email address like name@example.com.') : ''}</div>
 <div><label for="${px}-pw">Password</label><input type="password" id="${px}-pw" autocomplete="new-password" ${pw}${filled ? ' value="correct horse"' : e ? ' value="pears"' : ''}${dis}><p class="hint" id="${px}-ph">At least 8 characters.</p>${e ? err(px + '-pe', 'Password must be at least 8 characters. Yours has 5.') : ''}</div>

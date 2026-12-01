@@ -56,66 +56,66 @@ Tokens snapshot sha256 b196e4b6de88 (from claude-setup design/tokens.json at 15f
 | pass | look-a-household-list.html @600: no outside requests |  |
 | pass | look-a-household-list.html @600: interactive targets at least 44px high |  |
 | pass | look-a-household-list.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-household-list.html @600: text contrast, 65 text runs, lowest 5.10:1 |  |
+| pass | look-a-household-list.html @600: text contrast, 66 text runs, lowest 5.10:1 |  |
 | note | rendered font family stack: "Camera Plain Variable", Inter, ui-sans-serif, system-ui | |
 | pass | look-a-sign-up.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-a-sign-up.html @600: no outside requests |  |
 | pass | look-a-sign-up.html @600: interactive targets at least 44px high |  |
 | pass | look-a-sign-up.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-sign-up.html @600: text contrast, 53 text runs, lowest 5.76:1 |  |
+| pass | look-a-sign-up.html @600: text contrast, 54 text runs, lowest 5.76:1 |  |
 | pass | look-b-household-list.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-b-household-list.html @600: no outside requests |  |
 | pass | look-b-household-list.html @600: interactive targets at least 44px high |  |
 | pass | look-b-household-list.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-b-household-list.html @600: text contrast, 65 text runs, lowest 5.10:1 |  |
+| pass | look-b-household-list.html @600: text contrast, 66 text runs, lowest 5.10:1 |  |
 | pass | look-b-sign-up.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-b-sign-up.html @600: no outside requests |  |
 | pass | look-b-sign-up.html @600: interactive targets at least 44px high |  |
 | pass | look-b-sign-up.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-b-sign-up.html @600: text contrast, 53 text runs, lowest 5.76:1 |  |
+| pass | look-b-sign-up.html @600: text contrast, 54 text runs, lowest 5.76:1 |  |
 | pass | look-c-household-list.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-c-household-list.html @600: no outside requests |  |
 | pass | look-c-household-list.html @600: interactive targets at least 44px high |  |
 | pass | look-c-household-list.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-c-household-list.html @600: text contrast, 65 text runs, lowest 5.10:1 |  |
+| pass | look-c-household-list.html @600: text contrast, 66 text runs, lowest 5.10:1 |  |
 | pass | look-c-sign-up.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-c-sign-up.html @600: no outside requests |  |
 | pass | look-c-sign-up.html @600: interactive targets at least 44px high |  |
 | pass | look-c-sign-up.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-c-sign-up.html @600: text contrast, 53 text runs, lowest 5.76:1 |  |
+| pass | look-c-sign-up.html @600: text contrast, 54 text runs, lowest 5.76:1 |  |
 | pass | look-a-household-list.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-a-household-list.html @768: no outside requests |  |
 | pass | look-a-household-list.html @768: interactive targets at least 44px high |  |
 | pass | look-a-household-list.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-household-list.html @768: text contrast, 65 text runs, lowest 5.10:1 |  |
+| pass | look-a-household-list.html @768: text contrast, 66 text runs, lowest 5.10:1 |  |
 | pass | look-a-sign-up.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-a-sign-up.html @768: no outside requests |  |
 | pass | look-a-sign-up.html @768: interactive targets at least 44px high |  |
 | pass | look-a-sign-up.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-sign-up.html @768: text contrast, 53 text runs, lowest 5.76:1 |  |
+| pass | look-a-sign-up.html @768: text contrast, 54 text runs, lowest 5.76:1 |  |
 | pass | look-b-household-list.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-b-household-list.html @768: no outside requests |  |
 | pass | look-b-household-list.html @768: interactive targets at least 44px high |  |
 | pass | look-b-household-list.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-b-household-list.html @768: text contrast, 65 text runs, lowest 5.10:1 |  |
+| pass | look-b-household-list.html @768: text contrast, 66 text runs, lowest 5.10:1 |  |
 | pass | look-b-sign-up.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-b-sign-up.html @768: no outside requests |  |
 | pass | look-b-sign-up.html @768: interactive targets at least 44px high |  |
 | pass | look-b-sign-up.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-b-sign-up.html @768: text contrast, 53 text runs, lowest 5.76:1 |  |
+| pass | look-b-sign-up.html @768: text contrast, 54 text runs, lowest 5.76:1 |  |
 | pass | look-c-household-list.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-c-household-list.html @768: no outside requests |  |
 | pass | look-c-household-list.html @768: interactive targets at least 44px high |  |
 | pass | look-c-household-list.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-c-household-list.html @768: text contrast, 65 text runs, lowest 5.10:1 |  |
+| pass | look-c-household-list.html @768: text contrast, 66 text runs, lowest 5.10:1 |  |
 | pass | look-c-sign-up.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-c-sign-up.html @768: no outside requests |  |
 | pass | look-c-sign-up.html @768: interactive targets at least 44px high |  |
 | pass | look-c-sign-up.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-c-sign-up.html @768: text contrast, 53 text runs, lowest 5.76:1 |  |
+| pass | look-c-sign-up.html @768: text contrast, 54 text runs, lowest 5.76:1 |  |
 | pass | look-a-household-list.html: keyboard focus ring visible on 40 tab stops |  |
-| pass | look-a-sign-up.html: keyboard focus ring visible on 25 tab stops |  |
+| pass | look-a-sign-up.html: keyboard focus ring visible on 26 tab stops |  |
 | pass | look-b-household-list.html: keyboard focus ring visible on 40 tab stops |  |
-| pass | look-b-sign-up.html: keyboard focus ring visible on 25 tab stops |  |
+| pass | look-b-sign-up.html: keyboard focus ring visible on 26 tab stops |  |
 | pass | look-c-household-list.html: keyboard focus ring visible on 40 tab stops |  |
-| pass | look-c-sign-up.html: keyboard focus ring visible on 25 tab stops |  |
+| pass | look-c-sign-up.html: keyboard focus ring visible on 26 tab stops |  |

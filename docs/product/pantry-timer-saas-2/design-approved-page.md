@@ -16,7 +16,7 @@ Each look has the two key screens. Each file shows the screen filled, then the f
 | B | Inter, and rounder than the reference (cards 40 px, fields 24 px), same gradient mark | [look-b-household-list.html](screens/round2/look-b-household-list.html) | [look-b-sign-up.html](screens/round2/look-b-sign-up.html) |
 | C | Same font and corners as A, with no pink or red: the mark is near-black | [look-c-household-list.html](screens/round2/look-c-household-list.html) | [look-c-sign-up.html](screens/round2/look-c-sign-up.html) |
 
-Side by side with the reference (top left), then A, B, C: [side-by-side-reference-a-b-c.png](screens/round2/checks/side-by-side-reference-a-b-c.png). Screenshots at 600 px and 768 px are in `screens/round2/checks/`.
+Edges on white buttons and fields are a muted grey, not the reference's hairline (see below). Side by side with the reference (top left), then A, B, C: [side-by-side-reference-a-b-c.png](screens/round2/checks/side-by-side-reference-a-b-c.png). Screenshots at 600 px and 768 px are in `screens/round2/checks/`.
 
 What changed from round 1, all taken from the screenshot: primary button is a near-black pill with white text and secondary buttons are white pills with a light hairline edge (round 1 had accent-blue); big rounded cards with a soft, mostly downward shadow; muted grey for tagline and meta text; a centred heading and tagline; plain nav with a pill on the right; the gradient is only in a small mark, not a bar, underline or glow.
 
@@ -43,7 +43,13 @@ Household list and sign up, as in `ux.md`. Landing and pricing are not designed 
 
 Automated checks, all pass on the final files (115 checks, `screens/round2/checks/report.md`): tokens only (every colour, px size and shadow is a value from `tokens.json` or the round 2 proposals), 600 px and 768 px layouts with no horizontal scroll, axe WCAG 2.2 AA with 0 violations, computed text contrast on every text run (lowest 5.10 to 1), targets 44 px or larger, keyboard focus ring on every tab stop, every state drawn, no placeholder copy.
 
-Accessibility review: the `a11y-architect` role reviewed round 1 (`screens/checks/a11y-review.md`) and found no AA failure. **Round 2 was not reviewed again by an agent**; only the automated checks above ran on it. That agent type is not registered in this session.
+Accessibility review of round 2 (`a11y-architect` role, run by a general-purpose agent because that type is not registered here): [a11y-review.md](screens/round2/checks/a11y-review.md). It covered all six files at 600, 768 and 375 px (18 renders, all viewed), reflow at 320 px, axe on 24 runs (0 violations), contrast computed by hand, keyboard on every file, and the round 1 findings one by one. No look fails AA. After the review I fixed the cheap items and re-ran all checks (115 pass):
+- R2-01 button edge: white pill buttons now have a muted-grey edge (6.0 to 1) instead of the hairline (1.7 to 1). This moves a little away from the reference, which has the lighter hairline; the `color.hairline` proposal is now unused.
+- R2-02 large text: with text at 200% the add form no longer squeezes or scrolls sideways at 320, 375, 600 or 768 px (24 runs, 0 failures).
+- R2-03 disabled button: it stays focusable (`aria-disabled`) and its reason is linked; the sign-up lockout message is a status region.
+- R2-05 error-summary links are 24 px high.
+
+Still open, cheap, build-time items: R2-04 (no status message for add and remove results), R2-06 (heading levels in the state gallery, demo only), F-11 (focus should move to the error summary), F-12 (required fields not marked). Not checked: forced-colours mode, a real screen reader, Firefox and WebKit, touch devices, and real Camera Plain Variable metrics.
 
 ## Needs director decision
 
@@ -52,7 +58,7 @@ Accessibility review: the `a11y-architect` role reviewed round 1 (`screens/check
 | Token | Status | Used in | What you decide |
 |---|---|---|---|
 | `color.text-muted` #636363 | proposed, measured | tagline, hints, meta text (6.0 to 1 on white) | Add a muted text colour. The reference has one and the tokens have none |
-| `color.hairline` #C5C5C5 | proposed, measured | edge of white pill buttons | Add it. At 1.6 to 1 it is a soft edge, not a 3 to 1 boundary; the button's label identifies it |
+| `color.hairline` #C5C5C5 | proposed, measured | not used after the review | The reference's button edge. It is 1.7 to 1, under the 3 to 1 for control edges, so buttons use `color.text-muted` instead. Your call: keep AA-safe, or take the reference's lighter edge (a reviewer judged the label enough, arguably) |
 | `radius.card` 28 px | proposed, measured | big form cards, all looks | Replace `radius.md` 2.4 px and `radius.lg` 4 px, which are now unused. `radius.sm` is also unused |
 | `radius.control` 16 px | proposed, estimate | fields and list rows | Not measured; confirm or give a value |
 | `radius.card-lg` 40 px, `radius.control-lg` 24 px | proposed, estimate | look B only | Confirm or drop B |
@@ -71,4 +77,4 @@ Accessibility review: the `a11y-architect` role reviewed round 1 (`screens/check
 5. **Field edges.** Fields use a thin muted-grey border (6.0 to 1), which the reference does not show on its card. It is there for WCAG 1.4.11; the reference itself would fail it. Your call.
 6. **Not tokenised:** opacity (disabled .5), the 600 px and 768 px media-query numbers (taken from `breakpoint.*`), widths in `ch` and `%`.
 7. **Not done:** landing and pricing screens, widths under 600 px, motion, long real content. The taste profile in `direction.md` is empty.
-8. **Process.** `brief.md` and `ux.md` were written by the lead agent in a cut-down form and are not owner-approved. The round 2 contrast and layout checks are automated only.
+8. **Process.** `brief.md` and `ux.md` were written by the lead agent in a cut-down form and are not owner-approved.
