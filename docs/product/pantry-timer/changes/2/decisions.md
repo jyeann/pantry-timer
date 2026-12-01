@@ -27,6 +27,7 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 |---|---|---|
 | setup | lead (this session) | not reported by the harness |
 | discover+ux | general-purpose agent acting as product-scoper and ux-designer, opus [phase:discover][phase:ux][class:judgement] | 150.0k |
+| look | general-purpose agent acting as ux-designer, opus [phase:look][class:judgement] | 148.8k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
 | # | Question | Owner answer | Door |
@@ -56,3 +57,6 @@ Still open for later: attribution line wording (new on-screen string, owner appr
 
 ## Discover and ux (2026-12-01)
 brief.md and ux.md written by an agent (journeys J24-J38, checks AC-J24..AC-J38, 30 new strings). LEAD checked: the agent's correction of the spike fixture is right (8000000000003 fails the check digit; 8000000000002 passes), spike.md fixed. Defaults the agent chose without owner input (owner may change at the gate): stay on the scan page after an add; duplicates warn but never block; read-only member's lookup refused by the server (403); full Free list hides both scan sections; rate-limit numbers are proposals for the architect. Open questions are listed in ux.md.
+
+## Look (2026-12-01)
+Three layouts of /app/scan rendered (screens/, 12 screenshots, 375 and 1280, light and dark). Agent recommends C 'single sheet'; LEAD viewed C at 375 light and agrees it reads clearly. Agent-reported checks (not re-run by LEAD): no horizontal scroll at 320/375/1280, no external requests, controls >= 44 px, lowest contrast 11.91 (dark duplicate note) and 6.61 (privacy line, light). Owner page: design-approved-page.md. Gate: design-approved NOT set; waiting for the owner.
