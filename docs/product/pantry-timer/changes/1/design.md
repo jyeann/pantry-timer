@@ -152,6 +152,7 @@ memberLabel(u: { displayName: string; email: string } | null): string // display
 PLANS: { free: { members: 1, items: 30, reminders: false, customWindow: false },
          household: { members: 6, items: 1000, reminders: true, customWindow: true } }
 effectivePlan(sub: Subscription | null, nowIso: string): PlanId       // Rule 66
+limitSuffix(plan: PlanId, countAfterAdd: number): string        // Rules 70, 72; '' when no suffix applies (LEAD amendment: signature fixed)
 addCheck(p: { plan: PlanId; count: number; adding: number }): { ok: true } | { ok: false; code: 'limit_items' | 'limit_fair_use'; room: number }
 effectiveWindow(plan: PlanId, stored: number): number                 // free -> 3
 importPlan(p: { plan: PlanId; serverCount: number; localItems: Item[] }): { fit: number; items: Item[] }  // first `fit` by sortItems
@@ -631,6 +632,7 @@ Each rule is numbered and testable. Base Rules 1 to 30 are above or in the base 
       - `customer.subscription.updated`: set `cancel_at_period_end`.
       - `customer.subscription.deleted`: `status = 'ended'`, cancel invites (Rule 65).
     - Each effect bumps the version (Rule 43) and writes audit.
+    - (LEAD amendment) Event body, JSON: `{"id": "evt_...", "type": "<one of the four types>", "created": <unix seconds>, "data": {"householdId": <int>, "subscriptionId": "sub_..." (not for checkout.session.completed), "sessionId": "cs_test_..." (checkout.session.completed only), "cancelAtPeriodEnd": <bool> (customer.subscription.updated only)}}`. `id` is the event id used for the duplicate check. An unknown `type` is stored and ignored with 200. An event for an unknown household or subscription is stored and ignored with 200 and changes nothing.
 85. **Period end.**
     - `tick(now)`: for each active subscription with `current_period_end <= now`, the stub emits `customer.subscription.deleted` if `cancel_at_period_end`, else `invoice.paid`. Both go through Rule 84.
     - Downgrade deletes no items.
@@ -707,11 +709,12 @@ Each rule is numbered and testable. Base Rules 1 to 30 are above or in the base 
     - Requests are recorded, and `page.route('**')` aborts other origins (AC-J23).
 100. **Test server.**
     - `startServer({env:'test', port:0, dbPath, outboxPath, now, scheduler:false})` binds a free port and resolves `{url, origin, db, clock, close}`.
+    - (LEAD amendment) `startServer` also accepts `webhookSecret`; when it is absent the value of `PT_BILLING_WEBHOOK_SECRET` is used, and in test mode a random one if that is unset too. Tests pass it as an option.
     - Each test file uses a fresh `fs.mkdtempSync(os.tmpdir()+'/pt-')` directory for the database and outbox, and removes it in `after`.
     - The `scripts/serve.js` child process (env `PT_PORT=0`, which prints "Serving at http://127.0.0.1:<port>") is used for checks that need production mode.
 101. **Base modules frozen.** `src/dates.js`, `src/status.js`, `src/items.js` and `src/storage.js` stay byte-identical to tag `base-0.1.0`. A test compares their SHA-256 with the values recorded at that tag.
 
-102. **Absolute session cap (LEAD amendment, dark run).** A session never lives longer than 90 days from its creation, however often it is used (the 30-day sliding window of Rule 49 still applies inside that; see Rule 52). After 90 days the cookie is rejected like an expired one and the person signs in again. A session row stores `created_at`; the check uses the injected server clock.
+102. **Absolute session cap (LEAD amendment, dark run).** A session never lives longer than 90 days from its creation, however often it is used (the 30-day sliding window of Rule 52 still applies inside that). After 90 days the cookie is rejected like an expired one and the person signs in again. A session row stores `created_at`; the check uses the injected server clock.
 103. **Pending Undo survives closing the tab (LEAD amendment, dark run).** When an item removal is waiting out its 20-second Undo window (Rule 73) and the page is hidden or closed (`pagehide`), the client sends the pending DELETE with `fetch(..., {keepalive: true})` and the CSRF header. Undo is no longer offered after that. A reload then shows the item gone.
 
 ## Testability

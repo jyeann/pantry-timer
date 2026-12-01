@@ -27,6 +27,8 @@ export const TODAY = '2026-06-15';
 export const PASSWORD = 'password1';
 
 const SERVER_MAIN = new URL('../../server/main.js', import.meta.url);
+/** Test-only webhook secret (32+ chars, design.md Rules 83, 97, 100); not a real secret, used only when the caller gives none. */
+const TEST_WEBHOOK_SECRET = 'test-only-webhook-secret-0123456789abcdef';
 
 /** ux.md "+N": 2026-06-15 plus N calendar days as YYYY-MM-DD (negative N allowed). */
 export function plusDays(n) {
@@ -60,9 +62,11 @@ export async function startApp(options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-'));
   const dbPath = path.join(dir, 'pantry-timer.db');
   const outboxPath = path.join(dir, 'outbox.jsonl');
+  // Caller options (webhookSecret or any other startServer option, design.md Rule 100) override these defaults.
+  const serverOptions = { env: 'test', port: 0, dbPath, outboxPath, now: SERVER_NOW, scheduler: false, webhookSecret: TEST_WEBHOOK_SECRET, ...options };
   let server;
   try {
-    server = await startServer({ env: 'test', port: 0, dbPath, outboxPath, now: SERVER_NOW, scheduler: false, ...options });
+    server = await startServer(serverOptions);
   } catch (err) {
     fs.rmSync(dir, { recursive: true, force: true });
     throw err;
@@ -75,6 +79,8 @@ export async function startApp(options = {}) {
     origin,
     db: server.db,
     clock: server.clock,
+    /** Webhook secret the server was started with, for signing stub events (design.md Rule 83). */
+    webhookSecret: serverOptions.webhookSecret,
     dir,
     dbPath,
     outboxPath,

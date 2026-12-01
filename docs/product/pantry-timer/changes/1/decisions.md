@@ -27,6 +27,9 @@ login/accounts, payments, user data, secrets, deploy, spend, legal: all appear. 
 | design | architect | 185.1k |
 | plan | planner | 84.2k |
 | plan | test author H0 (helpers, archive) | 87.8k |
+| plan | hidden-test checker (change 1) | 224.9k |
+| plan | follow-up fixes: H0 +2.0k, HA +34.4k, HB +11.3k, HC +22.6k | 70k |
+| plan | HC typed webhook events follow-up | 7k |
 | plan | test authors A1 145.9k (+1.9k), A2 128.1k, A3 130.0k, HA 131.0k (+4.5k), HB 131.2k, HC 177.7k | 861k incl. follow-ups |
 | ux fix round | ux-designer (resumed) | not reported (hand-back lost in a container restart; file verified by grep) |
 
@@ -93,3 +96,11 @@ AMEND: acceptance/ac-j01..ac-j12 and acceptance/helpers.js moved UNCHANGED (git 
 AMEND: acceptance/base-0.1.0/helpers.js line 3 - import path '../scripts/serve.js' became '../../scripts/serve.js' (move only).
 AMEND: .holdout-hidden/browser.test.js line 8 - import path now '../acceptance/base-0.1.0/helpers.js' (move only; gitignored file).
 AMEND: changes/1/design.md - added Rules 102 (90-day absolute session cap) and 103 (pending Undo sent with keepalive on pagehide). Reason: LEAD triage decisions of the design phase that were not in the architect's text. Done by LEAD after the ledger was written; hidden and acceptance tests for both are requested from the test authors.
+AMEND: changes/1/design.md - Rule 100: startServer accepts a webhookSecret option (env var and random fallback unchanged); Interfaces: limitSuffix(plan, countAfterAdd) signature fixed. Reason: the independent hidden-test check found tests depending on call forms and an env var the design left open. By LEAD.
+- Independent hidden-test check (fresh tdd-guide, read-only, 225k tokens): 0 wrong expected values; 4 HIGH weaknesses (webhook secret passing, accepted-signature check too loose, dedupe check passes when nothing is stored, logging check only negative), 6 MEDIUM (deletion rate-limit disagreement between two files, invented signatures and field names, crypto monkeypatch, deletion event not in the design, timing-ratio flake), LOW (vacuous asserts, missing citations), and security gaps: billing owner-only and cross-household confirm, mass assignment, error leakage, /dev auth, more rate limits, static scans. All sent to the owning test authors.
+AMEND: changes/1/design.md - Rule 84: webhook event JSON shape fixed ({id,type,created,data:{householdId,subscriptionId?,sessionId?,cancelAtPeriodEnd?}}); unknown type or unknown household/subscription is stored and ignored with 200. Reason: requested by the HC test author; the design left it open.
+
+## Test phase summary (before build)
+- Acceptance (acceptance/change-1): 8+7+8 files, 67+ tests, all RED (startApp: server module not found), verified by LEAD. Hidden suites (.holdout-hidden/change-1): ha-* 140 tests, hb-* 44, hc-* 75 (all RED, none a test bug per authors and an independent checker). Base hidden and acceptance suites pass against tag base-0.1.0 only.
+- Token estimate at this point (harness-reported sums): about 1.75M of the 4M cap for this change run.
+Gate: builders see design.md, ux.md, tokens.md, acceptance/change-1/ and tests/ only. Hidden suites are run by LEAD, never by a builder (discipline, not enforcement).
