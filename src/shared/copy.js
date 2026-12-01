@@ -12,6 +12,9 @@ const OWNER_ONLY = 'Only the owner can change the plan.';
 const NO_PLAN_END = 'No plan end to advance to.';
 const SIGNIN_RATE_LIMITED = 'Too many sign-in attempts. Wait 1 minute and try again.';
 const RESET_LINK_INVALID = 'This reset link has already been used or has expired. Ask for a new one.';
+// Change 2 lookup texts (ux.md rows 23 and 24), shared by the API messages and SCAN.
+const LOOKUP_FAILED = (digits) => `Could not look up ${digits} just now. Type the name, then enter the expiry date.`;
+const LOOKUP_RATE_LIMITED = 'Too many lookups in a short time. Type the name, or try the lookup again in 1 minute.';
 const tooShort = (params) => `Password must be at least 8 characters. Yours has ${params && Number.isInteger(params.length) ? params.length : 0}.`;
 
 /** API error messages by code (design.md API). Generic HTTP errors show the generic server text (API "Generic errors"). */
@@ -63,6 +66,8 @@ const ERROR_MESSAGES = Object.freeze({
   wrong_password: 'Current password is not right.',
   // NEW copy (design.md API import errors have no text), needs a human.
   invalid_items: 'The list saved in this browser could not be read, so there is nothing to import.',
+  // Change 2 (design.md API POST /api/lookup; ux.md row 23): params.barcode = the digits the person sent.
+  lookup_failed: (params) => LOOKUP_FAILED(param(params, 'barcode')),
 });
 
 function param(params, key) {
@@ -81,6 +86,8 @@ const CONTEXT_MESSAGES = Object.freeze({
   unsubscribe: Object.freeze({ token_invalid: 'This link to turn off reminders is not valid. Turn reminders off in Settings instead.' }),
   // NEW copy (design.md Open question 10: 429 text outside sign-in), needs a human.
   delete: Object.freeze({ rate_limited: 'Too many attempts. Wait 10 minutes and try again.' }),
+  // Change 2 (design.md API POST /api/lookup; ux.md row 24).
+  lookup: Object.freeze({ rate_limited: LOOKUP_RATE_LIMITED }),
 });
 
 /**
@@ -105,6 +112,13 @@ const FIELD_MESSAGES = Object.freeze({
   confirm: Object.freeze({ password_mismatch: ERROR_MESSAGES.password_mismatch }),
   name: Object.freeze({ required: NAME_ERROR }),
   expiry: Object.freeze({ invalid: DATE_ERROR }),
+  // Change 2 (design.md Rule 104, API POST /api/lookup; ux.md row 18), N = digits after stripping.
+  barcode: Object.freeze({
+    required: 'Enter the barcode number.',
+    digits: 'Use digits 0 to 9 only.',
+    length: (params) => `A barcode number has 8, 12 or 13 digits. Yours has ${params && Number.isInteger(params.length) ? params.length : 0}.`,
+    check_digit: 'The last digit does not match the others. Check each digit and try again.',
+  }),
 });
 
 /**
@@ -487,7 +501,8 @@ export const REMINDER_MAIL = Object.freeze({
 
 /**
  * /app/scan (change 2 ux.md "New copy needing owner approval", rows 1 to 30, verbatim; design.md Rule 128).
- * Field errors (row 18) and the lookup error codes are added with the typed path (ticket T11).
+ * Field errors (row 18) are FIELD_MESSAGES.barcode; the lookup API texts (rows 23, 24) are ERROR_MESSAGES.lookup_failed
+ * and CONTEXT_MESSAGES.lookup.rate_limited (ticket T8), the same strings as lookupFailed and rateLimited here.
  */
 export const SCAN = Object.freeze({
   appLink: 'Scan a barcode', // row 1
@@ -520,8 +535,8 @@ export const SCAN = Object.freeze({
   foundVisible: (name) => `Found: ${name}. Check the name, then enter the expiry date.`, // row 21
   foundAnnounced: (name) => `Found ${name}. Check the name, then enter the expiry date.`, // row 21
   unknown: (digits) => `No product name found for ${digits}. Type the name, then enter the expiry date.`, // row 22
-  lookupFailed: (digits) => `Could not look up ${digits} just now. Type the name, then enter the expiry date.`, // row 23
-  rateLimited: 'Too many lookups in a short time. Type the name, or try the lookup again in 1 minute.', // row 24
+  lookupFailed: LOOKUP_FAILED, // row 23
+  rateLimited: LOOKUP_RATE_LIMITED, // row 24
   duplicateNote: (name, phrase) => `Already in your list: ${name}, ${phrase}. Adding it again makes a second entry.`, // row 25
   duplicateSuffix: ' It is already in your list.', // row 25
   addedToast: (name) => `Added ${name}.`, // row 26

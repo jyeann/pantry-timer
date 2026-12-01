@@ -38,6 +38,8 @@ import { createExportService } from './services/export.js';
 import { createUserRepo } from './repos/users.js';
 import { createProductNameRepo } from './repos/product-names.js';
 import { createOffClient } from './lookup/off-client.js';
+import { createLookupService } from './services/lookup.js';
+import { registerLookupRoutes } from './http/lookup-routes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAX_URL_LENGTH = 2048;
@@ -109,23 +111,28 @@ export async function startServer(options = {}) {
   const limiters = [...account.limiters, ...household.limiters, ...settings.limiters];
   const reminders = createReminderService({ db, clock, tokens, outbox, origin: () => ctx.origin });
   const exporter = createExportService({ items, users: createUserRepo(db), clock });
-  // Change 2: the shared name cache and the upstream client (Rules 107, 110, 115). Test mode without a base URL has no
-  // upstream at all (null). The lookup service and route that use them arrive with T8.
+  // Change 2: the shared name cache, the upstream client and the lookup service (Rules 105 to 116). Test mode without a
+  // base URL has no upstream at all (null). PT_LOOKUP=off is config.lookupEnabled false (Rule 114).
   const productNames = createProductNameRepo(db, { log });
   const upstream = config.lookupBaseUrl === null ? null : createOffClient({ baseUrl: config.lookupBaseUrl });
-  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of limiters) l.purge(); }, () => tokens.purgeDead(), () => sessions.purgeDead(), () => productNames.purge(clock.nowIso())], log });
+  const lookup = createLookupService({
+    db, clock, log, items, upstream, enabled: config.lookupEnabled, names: productNames, monotonicMs: clock.monotonicMs,
+  });
+  limiters.push(...lookup.limiters); // Rule 111: purged by the tick, counted by rateLimitKeyCount
+  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of limiters) l.purge(); }, () => tokens.purgeDead(), () => sessions.purgeDead(), () => lookup.purge()], log });
 
   const router = createRouter();
   registerAccountRoutes(router, { account, settings, production });
   registerItemRoutes(router, { items, exporter });
   registerBillingRoutes(router, { billing, events });
   registerHouseholdRoutes(router, { household });
+  registerLookupRoutes(router, { lookup });
   if (config.devRoutes) registerDevRoutes(router, { outbox, billing, sessions, reminders, production });
   if (config.testRoutes) registerTestRoutes(router, { clock, db });
 
   const ctx = {
     config, clock, db, log, router, statics, vendor, production, port: 0, origin: '', sessions, account, items, outbox,
-    productNames, upstream,
+    productNames, upstream, lookup,
     pageHooks: { beforePage: null },
   };
 
