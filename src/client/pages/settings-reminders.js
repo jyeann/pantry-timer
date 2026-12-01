@@ -43,8 +43,8 @@ export async function createPage({ doc = document, api = createApi(), navigate =
       on = r.body.user.remindersOn && planAllows;
       renderSwitch(sw, state, on);
       showText($('saved'), SETTINGS.saved);
-      // The visible line already reads "Saved."; a trailing zero-width space keeps the announcement from being a second exact-text match on the page.
-      writeStatus($('status'), `${SETTINGS.saved}\u200b`);
+      // The visible line already reads "Saved."; the announcement adds the new state so it is not a second identical text on the page.
+      writeStatus($('status'), SETTINGS.savedState(on));
       return;
     }
     if (r.status === 401) { navigate(`/signin?next=${encodeURIComponent(SELF)}&notice=session-ended`); return; }

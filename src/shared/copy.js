@@ -436,6 +436,7 @@ export const SYNC = Object.freeze({
 /** /settings/account, /settings/reminders, /reminders/off, dev reminder run (ux.md J16 to J20; design.md Rules 69, 89). */
 export const SETTINGS = Object.freeze({
   saved: 'Saved.',
+  savedState: (on) => (on ? 'Saved. Reminders are on.' : 'Saved. Reminders are off.'), // NEW copy, needs human approval (round 2 a11y MED)
   save: 'Save',
   displayName: 'Display name',
   windowLabel: "Mark items 'Eat first' when this many days are left or fewer",
