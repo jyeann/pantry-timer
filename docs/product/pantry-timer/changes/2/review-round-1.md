@@ -48,3 +48,11 @@ This file is BINDING for the test authors and the builder. Where it contradicts 
 ## How the fixes are made
 1. Test authors first (not the builder): A1 and A2 update the acceptance tests that contradict the amendments (with AMEND lines, citing this file) and add RED tests for F1 to F13; HE does the same in the hidden client tests; HD adds RED tests for S1 to S4 and F14 where observable. Every new expected value cites this file or ux.md.
 2. Then one builder run for all of it. Then LEAD re-runs everything and the review agents with open findings re-check (a11y for H1, H2, M1 to M5).
+
+## LEAD decisions added after the test authors' questions (2026-12-01)
+- F3 focus: when Undo is clicked with the mouse while a newer lookup is running or a newer Check and add is open, focus moves to "Expiry date" of the open Check and add, else to "Barcode number" (the clicked button disappears with the toast; focus never falls to body).
+- F9: the "Barcode: <digits>" line is hidden together with Name, Expiry date, Add item and Cancel.
+- F5: with only GET /api/me failing, the typed path shows the lookup-failed text and "Try the lookup again" at once; the offline banner appears when the poller fails too.
+- F13: after the native check times out the vendored decoder may take a fresh load window; Decoder failed or a working scan are both acceptable, a stuck "Getting the scanner ready..." is not.
+- F7: the aiming frame is the approved mock's `.aim` element, aria-hidden, with one animated line that has no animation under prefers-reduced-motion.
+- F6 and F1 as written.
