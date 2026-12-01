@@ -111,6 +111,21 @@ test('shared modules never read the clock (Module layout)', () => {
   for (const f of sharedFiles) assert.doesNotMatch(read(f), RAW_TIME, rel(f));
 });
 
+// ---------- change 2, Rule 107 / ADR-0010: one outbound HTTP module ----------
+
+test('server/lookup/off-client.js is the only server file that calls fetch( (ADR-0010)', () => {
+  const callers = serverFiles.filter((f) => /\bfetch\s*\(/.test(read(f))).map(rel);
+  assert.deepEqual(callers, ['server/lookup/off-client.js']);
+});
+
+test('no server file other than off-client.js imports node:http request helpers, node:https, node:net or node:tls for outbound use', () => {
+  for (const f of serverFiles) {
+    if (rel(f) === 'server/lookup/off-client.js') continue;
+    assert.doesNotMatch(read(f), /from 'node:(https|net|tls|dgram)'/, rel(f));
+    assert.doesNotMatch(read(f), /\bhttp\.(request|get)\s*\(/, rel(f));
+  }
+});
+
 // ---------- Rule 95: SQL only from constant strings ----------
 
 const SQL_TEMPLATE = /\b(?:prepare|exec)\s*\(\s*`[^`]*\$\{/;

@@ -36,6 +36,8 @@ import { createSettingsService } from './services/account-settings.js';
 import { createReminderService } from './services/reminders.js';
 import { createExportService } from './services/export.js';
 import { createUserRepo } from './repos/users.js';
+import { createProductNameRepo } from './repos/product-names.js';
+import { createOffClient } from './lookup/off-client.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAX_URL_LENGTH = 2048;
@@ -54,6 +56,7 @@ function envFromOptions(options) {
   set('PT_OUTBOX_PATH', options.outboxPath);
   set('PT_NOW', options.now);
   set('PT_BILLING_WEBHOOK_SECRET', options.webhookSecret);
+  set('PT_LOOKUP_BASE_URL', options.lookupBaseUrl); // Rule 115: honoured only in test mode (config.js)
   if (options.scheduler !== undefined) env.PT_SCHEDULER = options.scheduler ? 'on' : 'off';
   return env;
 }
@@ -74,7 +77,7 @@ function listen(server, port) {
 
 /**
  * @param {{env?: string, port?: number, dbPath?: string, outboxPath?: string, now?: string | Date, scheduler?: boolean,
- *   webhookSecret?: string, log?: (line: string) => void, timers?: {setInterval: Function, clearInterval: Function}}} [options]
+ *   webhookSecret?: string, lookupBaseUrl?: string, log?: (line: string) => void, timers?: {setInterval: Function, clearInterval: Function}}} [options]
  *   webhookSecret: defaults to PT_BILLING_WEBHOOK_SECRET, random in development and test when unset (Rule 100).
  * @returns {Promise<{server: http.Server, url: string, origin: string, db: import('node:sqlite').DatabaseSync,
  *   clock: ReturnType<typeof createClock>, config: object, router: ReturnType<typeof createRouter>, pageHooks: object, close: () => Promise<void>}>}
@@ -85,6 +88,7 @@ export async function startServer(options = {}) {
   const clock = createClock({ fixed: config.now, allowOffset: !production });
   const write = options.log ?? (config.mode === 'test' ? null : (line) => process.stdout.write(`${line}\n`));
   const log = createLogger({ write, production, clock });
+  if (config.lookupBaseUrlIgnored) log.warn('PT_LOOKUP_BASE_URL ignored outside test'); // Rule 115, once at start
   const statics = buildStaticTable(ROOT, { production });
   const vendor = loadVendorFiles(path.join(ROOT, 'vendor')); // Rule 117: read once; a missing file stops start-up
   const db = openDatabase(config.dbPath, { nowIso: clock.nowIso });
@@ -105,7 +109,11 @@ export async function startServer(options = {}) {
   const limiters = [...account.limiters, ...household.limiters, ...settings.limiters];
   const reminders = createReminderService({ db, clock, tokens, outbox, origin: () => ctx.origin });
   const exporter = createExportService({ items, users: createUserRepo(db), clock });
-  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of limiters) l.purge(); }, () => tokens.purgeDead(), () => sessions.purgeDead()], log });
+  // Change 2: the shared name cache and the upstream client (Rules 107, 110, 115). Test mode without a base URL has no
+  // upstream at all (null). The lookup service and route that use them arrive with T8.
+  const productNames = createProductNameRepo(db, { log });
+  const upstream = config.lookupBaseUrl === null ? null : createOffClient({ baseUrl: config.lookupBaseUrl });
+  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of limiters) l.purge(); }, () => tokens.purgeDead(), () => sessions.purgeDead(), () => productNames.purge(clock.nowIso())], log });
 
   const router = createRouter();
   registerAccountRoutes(router, { account, settings, production });
@@ -117,6 +125,7 @@ export async function startServer(options = {}) {
 
   const ctx = {
     config, clock, db, log, router, statics, vendor, production, port: 0, origin: '', sessions, account, items, outbox,
+    productNames, upstream,
     pageHooks: { beforePage: null },
   };
 

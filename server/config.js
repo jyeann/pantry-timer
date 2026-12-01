@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { parseInstant } from './clock.js';
+import { OFF_BASE_URL } from './services/lookup.js';
 
 export const MODES = Object.freeze(['development', 'test', 'production']);
 export const MIN_SECRET_LENGTH = 32;
@@ -29,6 +30,32 @@ function portOf(raw) {
   if (!present(raw)) return 0;
   if (!/^\d{1,5}$/.test(raw) || Number(raw) > 65535) throw new ConfigError('PT_PORT must be an integer from 0 to 65535');
   return Number(raw);
+}
+
+/** Rule 115: the only accepted test override for the lookup host. */
+const LOOKUP_TEST_BASE = /^http:\/\/127\.0\.0\.1:([0-9]{1,5})$/;
+
+/** Rule 114: PT_LOOKUP on (default) or off; anything else stops start-up. */
+function lookupEnabledOf(raw) {
+  if (!present(raw) || raw === 'on') return true;
+  if (raw === 'off') return false;
+  throw new ConfigError('PT_LOOKUP must be on or off');
+}
+
+/**
+ * Rule 115 (ADR-0013, Conflict C11). Test: the loopback fixture or no upstream at all (null); a malformed value stops
+ * start-up so a test can never fall through to the real host. Development and production: always the constant host;
+ * a set value is ignored and reported once by the caller.
+ * @returns {{lookupBaseUrl: string | null, lookupBaseUrlIgnored: boolean}}
+ */
+function lookupBaseOf(mode, raw) {
+  if (mode !== 'test') return { lookupBaseUrl: OFF_BASE_URL, lookupBaseUrlIgnored: present(raw) };
+  if (!present(raw)) return { lookupBaseUrl: null, lookupBaseUrlIgnored: false };
+  const m = LOOKUP_TEST_BASE.exec(raw);
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 65535) {
+    throw new ConfigError('PT_LOOKUP_BASE_URL must be http://127.0.0.1:<port> (test mode only)');
+  }
+  return { lookupBaseUrl: raw, lookupBaseUrlIgnored: false };
 }
 
 /**
@@ -76,5 +103,7 @@ export function loadConfig(env) {
     billingProvider: provider,
     devRoutes: mode !== 'production',
     testRoutes: mode === 'test',
+    lookupEnabled: lookupEnabledOf(env.PT_LOOKUP),
+    ...lookupBaseOf(mode, env.PT_LOOKUP_BASE_URL),
   };
 }

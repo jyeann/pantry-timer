@@ -1,4 +1,14 @@
 // Server clock (design.md Rules 34, 35, 36). The only server file allowed to read real time.
+import { performance } from 'node:perf_hooks';
+
+/**
+ * Real elapsed milliseconds from a monotonic source (design.md C12, Rule 112). Not pinned by PT_NOW and not moved by
+ * clock offsets (/__test/clock): the upstream budget and cool-downs follow real seconds.
+ * @returns {number}
+ */
+export function monotonicMs() {
+  return performance.now();
+}
 
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -23,11 +33,11 @@ export function toIso(instant) {
 }
 
 /**
- * @param {{fixed?: string | null, allowOffset?: boolean, source?: () => number}} [options]
+ * @param {{fixed?: string | null, allowOffset?: boolean, source?: () => number, monotonic?: () => number}} [options]
  *   fixed: pin the clock to this instant (PT_NOW, test only); allowOffset: development and test (Rule 35);
- *   source: real-time source, injectable for tests.
+ *   source: real-time source, injectable for tests; monotonic: elapsed-time source for monotonicMs (C12).
  */
-export function createClock({ fixed = null, allowOffset = false, source = () => Date.now() } = {}) {
+export function createClock({ fixed = null, allowOffset = false, source = () => Date.now(), monotonic = monotonicMs } = {}) {
   const pinned = fixed === null || fixed === undefined ? null : parseInstant(fixed);
   let offset = 0;
 
@@ -43,6 +53,8 @@ export function createClock({ fixed = null, allowOffset = false, source = () => 
     now: () => new Date(nowMs()),
     nowMs,
     nowIso: () => toIso(nowMs()),
+    /** Real elapsed time (C12): ignores `fixed` and every offset. */
+    monotonicMs: () => monotonic(),
     /** Move the clock to an instant (Rule 35). */
     advanceTo(iso) {
       requireOffset();
