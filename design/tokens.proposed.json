@@ -1,0 +1,49 @@
+{
+  "$description": "Round 2 proposals, measured from refs/lovable-home-1280.png (see refs/measurements.md). NOT approved: every entry here is status proposed and needs the design director. design/tokens.json itself is unchanged.",
+  "color": {
+    "text-muted": {
+      "$type": "color",
+      "$value": "#636363",
+      "$extensions": {
+        "status": "proposed-measured",
+        "role": "tagline, hints, meta text; 6.0 to 1 on white"
+      }
+    },
+    "hairline": {
+      "$type": "color",
+      "$value": "#C5C5C5",
+      "$extensions": {
+        "status": "proposed-measured",
+        "role": "edge of white pill buttons"
+      }
+    }
+  },
+  "radius": {
+    "card": {
+      "$type": "dimension",
+      "$value": "28px",
+      "$extensions": {
+        "status": "proposed-measured",
+        "role": "large cards and the form card; measured about 26 to 28 px"
+      }
+    },
+    "control": {
+      "$type": "dimension",
+      "$value": "16px",
+      "$extensions": {
+        "status": "proposed-estimate",
+        "role": "fields and list rows; NOT measured, a judgement"
+      }
+    }
+  },
+  "shadow": {
+    "float": {
+      "$type": "shadow",
+      "$value": "0 0 0 0.5px oklch(0 0 0 / 0.08), 0 24px 48px -12px oklch(0 0 0 / 0.30)",
+      "$extensions": {
+        "status": "proposed-measured",
+        "role": "the big form card; fitted to the measured profile"
+      }
+    }
+  }
+}
