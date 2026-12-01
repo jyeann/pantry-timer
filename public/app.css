@@ -94,3 +94,10 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 .mail a{min-height:44px;display:inline-flex;align-items:center}
 @media (min-width:600px){.plans{grid-template-columns:1fr 1fr}.row,.addrow{display:flex;gap:.75rem;align-items:flex-end}.row .field,.addrow .field{flex:1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.tape,.item:nth-child(even) .tape{transform:none}}
+.plan-current{font-size:20px;font-weight:700;margin:.5rem 0}
+.actions{flex-wrap:wrap}
+.testmode{font-weight:700}
+.testmode p{margin:0}
+.line-item{font-size:20px;font-weight:700}
+.dialog{position:fixed;left:1rem;right:1rem;top:15%;max-width:30rem;margin:0 auto;padding:1rem 1.25rem;background:var(--field);color:var(--marker);border:2px solid var(--marker);border-radius:8px;z-index:10;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
+.dialog h2{margin:0 0 .5rem}

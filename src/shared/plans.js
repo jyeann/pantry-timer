@@ -1,5 +1,5 @@
-// Plans as code constants (design.md Interfaces, Rules 66, 69, 70). Pure. Later tickets add addCheck and limitSuffix.
-import { plural } from './copy.js';
+// Plans as code constants (design.md Interfaces, Rules 66, 68, 69, 70). Pure.
+import { plural, LIMITS } from './copy.js';
 
 export const PLANS = Object.freeze({
   free: Object.freeze({ members: 1, items: 30, reminders: false, customWindow: false }),
@@ -47,4 +47,16 @@ export function limitSuffix(plan, countAfterAdd) {
 /** Rule 70 counter line. */
 export function counterText(plan, count) {
   return plan === 'household' ? `${plural(count, 'item')} (Household, up to 1,000)` : `${count} of 30 items (Free plan)`;
+}
+
+/** Rule 70: the visible list warning. Free: countdown from 25 to 30, the over-limit text above 30; otherwise ''. */
+export function limitWarning(plan, count) {
+  if (plan !== 'free' || count < 25) return '';
+  const limit = PLANS.free.items;
+  return count > limit ? LIMITS.over(count) : LIMITS.warning(limit - count);
+}
+
+/** ux.md J15.4: the owner's note while a Free household still has extra (read-only, Rule 68) members. */
+export function extraMembersNotice({ plan, role, memberCount }) {
+  return plan === 'free' && role === 'owner' && Number.isInteger(memberCount) && memberCount > PLANS.free.members ? LIMITS.extraMembers : '';
 }

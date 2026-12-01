@@ -8,7 +8,7 @@ import { createUndo, isTextField, isUndoKey } from '../undo.js';
 import { saveDrafts, takeDrafts, sessionEndedPath } from '../drafts.js';
 import { todayIso, resetDateFormatters } from '../../dates.js';
 import { validateInput, focusAfterRemove, NAME_ERROR, DATE_ERROR } from '../../items.js';
-import { counterText, limitSuffix } from '../../shared/plans.js';
+import { counterText, limitSuffix, limitWarning, extraMembersNotice } from '../../shared/plans.js';
 import { memberLabel } from '../../shared/people.js';
 import { ITEMS, errorMessage } from '../../shared/copy.js';
 
@@ -95,6 +95,9 @@ export async function createPage({
   function draw() {
     sortedIds = renderList(list, items, { today: today(), windowDays, readOnly, editing });
     $('counter').textContent = counterText(plan, items.length);
+    const warning = limitWarning(plan, items.length); // Rule 70
+    $('limit-warning').textContent = warning;
+    $('limit-warning').hidden = warning === '';
   }
   function focusTarget(target) {
     const b = target.kind === 'remove' ? findButton(list, 'remove', target.id) : null;
@@ -349,6 +352,16 @@ export async function createPage({
 
   draw();
   ready = true;
+
+  // ux.md J15.4: the owner of a Free household with extra members (count from GET /api/household; unknown = no note).
+  if (plan === 'free' && household.role === 'owner') {
+    api.request('GET', '/api/household').then((h) => {
+      if (h.status !== 200 || !h.body || !Array.isArray(h.body.members)) return;
+      const text = extraMembersNotice({ plan, role: household.role, memberCount: h.body.members.length });
+      $('extra-members').textContent = text;
+      $('extra-members').hidden = text === '';
+    }, () => {});
+  }
 
   const notice = readNotice(location.search, { household: household.name });
   if (notice) {

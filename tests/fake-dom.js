@@ -4,6 +4,7 @@ class FakeEvent {
   constructor(type, init = {}) {
     this.type = type;
     this.key = init.key;
+    this.shiftKey = Boolean(init.shiftKey);
     this.defaultPrevented = false;
   }
   preventDefault() { this.defaultPrevented = true; }
@@ -42,6 +43,11 @@ class FakeElement {
       n.parentNode = this;
       this.children.push(n);
     }
+  }
+  remove() {
+    if (!this.parentNode) return;
+    this.parentNode.children = this.parentNode.children.filter((c) => c !== this);
+    this.parentNode = null;
   }
   replaceChildren(...nodes) { this.children = []; this.text = ''; this.append(...nodes); }
   addEventListener(type, fn) {

@@ -17,11 +17,12 @@
 <main id="main" tabindex="-1">
 <p class="banner">Dev only. These emails were not sent. Passwords are never shown here.</p>
 <h1 tabindex="-1">Outbox</h1>
-<p><button id="clear" class="btn-quiet" type="button">Clear outbox</button></p>
+<p class="actions"><button id="clear" class="btn-quiet" type="button">Clear outbox</button><button id="advance" class="btn-quiet" type="button">Advance clock to plan end</button></p>
+<p id="dev-result" class="notice" hidden></p>
 <p id="empty" class="empty" hidden>No emails yet.</p>
 <ul id="messages" class="mails" hidden></ul>
 </main>
 <footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
-<div role="status" class="sr"></div>
+<div role="status" id="status" class="sr"></div>
 </body>
 </html>

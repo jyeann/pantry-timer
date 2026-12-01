@@ -5,6 +5,11 @@ import { NAME_ERROR, DATE_ERROR } from '../items.js';
 
 export const SERVER_ERROR = 'Something went wrong on the server. Nothing was changed. Try again.';
 
+const CHECKOUT_FAILED = 'Test checkout could not finish. Nothing was charged. Try again.';
+// NEW copy (design.md Open question 10), needs a human.
+const OWNER_ONLY = 'Only the owner can change the plan.';
+// NEW copy (design.md Open question 10, dev only), needs a human.
+const NO_PLAN_END = 'No plan end to advance to.';
 const SIGNIN_RATE_LIMITED = 'Too many sign-in attempts. Wait 1 minute and try again.';
 const RESET_LINK_INVALID = 'This reset link has already been used or has expired. Ask for a new one.';
 const tooShort = (params) => `Password must be at least 8 characters. Yours has ${params && Number.isInteger(params.length) ? params.length : 0}.`;
@@ -35,12 +40,15 @@ const ERROR_MESSAGES = Object.freeze({
   limit_items: 'Your Free plan holds 30 items. Remove one, or upgrade to Household for unlimited items.',
   limit_fair_use: 'Your household has reached 1,000 items, the fair-use limit. Remove some to add more.',
   read_only: 'You can view this list. Only the owner can add while the household is on Free.',
+  checkout_failed: CHECKOUT_FAILED,
+  owner_only: OWNER_ONLY,
   no_household: (params) => `You are no longer a member of ${params && typeof params.name === 'string' ? params.name : 'your household'}.`,
 });
 
 /** Context-specific messages for a shared code (design.md API: sign-in has its own 429 text). */
 const CONTEXT_MESSAGES = Object.freeze({
   signin: Object.freeze({ rate_limited: SIGNIN_RATE_LIMITED }),
+  dev: Object.freeze({ no_subscription: NO_PLAN_END }),
 });
 
 /**
@@ -232,4 +240,48 @@ export const ITEMS = Object.freeze({
   upgradeLink: 'Upgrade to Household',
   backToList: 'Back to your list',
   notFound: ERROR_MESSAGES.not_found,
+});
+
+/** Plan limit texts on the list (design.md Rule 70; ux.md J13.1, J15.3, J15.4). */
+export const LIMITS = Object.freeze({
+  warning: (left) => `${left} left on Free. Upgrade for unlimited items.`,
+  over: (n) => `You have ${n} items; Free holds 30. You can view, edit and remove items, but not add new ones until you are under 30.`,
+  extraMembers: 'Free allows 1 member. Other members can view but not change the list until you upgrade or remove them.',
+});
+
+/** /settings/plan (ux.md J14.1, J14.3, J15.1 to J15.3, Screens "/settings/plan"). */
+export const PLAN = Object.freeze({
+  // NEW copy (ux.md names the screen's regions but not its heading), needs a human.
+  h1: 'Plan and billing',
+  currentFree: 'Current plan: Free.',
+  currentHousehold: (date) => `Current plan: Household. Renews on ${date}.`,
+  cancelling: (date) => `Household until ${date}, then Free.`,
+  testMode: '(test mode)',
+  upgrade: 'Upgrade to Household, $3 a month',
+  cancel: 'Cancel Household plan',
+  resume: 'Resume Household',
+  dialogTitle: 'Cancel your Household plan?',
+  dialogText: (date) => `Your plan stays active until ${date}. After that you move to Free: 1 member, 30 items, no reminders. No items are deleted.`,
+  keep: 'Keep Household',
+  confirmCancel: 'Cancel plan',
+  ownerOnly: OWNER_ONLY,
+  upgraded: NOTICES.upgraded,
+});
+
+/** /checkout stub (ux.md J14.2, Screens "/checkout"). */
+export const CHECKOUT = Object.freeze({
+  banner: 'TEST MODE. No card is taken and nothing is charged.',
+  lineItem: 'Household plan, $3.00 / month (placeholder price)',
+  confirm: 'Confirm test upgrade',
+  confirming: 'Confirming...',
+  back: 'Back',
+  failed: CHECKOUT_FAILED,
+});
+
+/** /dev/outbox clock control (ux.md J15.3; design.md Rule 63). */
+export const DEV_CLOCK = Object.freeze({
+  advance: 'Advance clock to plan end',
+  noPlanEnd: NO_PLAN_END,
+  // NEW copy (ux.md gives no result line for the dev clock control), needs a human.
+  advanced: (iso) => `Clock moved to ${iso}.`,
 });

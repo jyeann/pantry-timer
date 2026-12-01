@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upgrade to Household · Pantry Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/src/client/pages/checkout.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+<!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
+<a class="word" href="/">Pantry Timer</a>
+</header>
+<main id="main" tabindex="-1">
+<section class="banner testmode" role="region" aria-label="Test mode"><p>TEST MODE. No card is taken and nothing is charged.</p></section>
+<h1 tabindex="-1">Upgrade to Household</h1>
+<p class="line-item">Household plan, $3.00 / month (placeholder price)</p>
+<p id="repeat">TEST MODE. No card is taken and nothing is charged.</p>
+<div class="actions"><button id="confirm" class="btn" type="button" aria-describedby="repeat">Confirm test upgrade</button><a class="btn-quiet" href="/settings/plan">Back</a></div>
+<div id="error" role="alert" class="alert"></div>
+</main>
+<footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" id="status" class="sr"></div>
+</body>
+</html>

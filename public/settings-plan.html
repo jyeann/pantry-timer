@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan and billing · Pantry Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/src/client/pages/settings-plan.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+<!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
+<a class="word" href="/">Pantry Timer</a>
+<nav aria-label="Main" id="account"></nav>
+</header>
+<main id="main" tabindex="-1">
+<div id="notice" class="banner closable" hidden><p id="notice-text"></p><button id="notice-close" class="btn-quiet" type="button">Close</button></div>
+<h1 id="title" tabindex="-1">Plan and billing</h1>
+<p id="current" class="plan-current"></p>
+<p id="extra" class="warn" hidden></p>
+<div id="actions" class="actions"></div>
+<p id="note" class="notice" hidden></p>
+<div id="error" role="alert" class="alert"></div>
+<h2 id="plans">Plans</h2>
+<div class="plans">
+<section class="plan" aria-labelledby="p-free">
+<h3 id="p-free">Free</h3>
+<p class="price">$0</p>
+<ul><li>1 member</li><li>Up to 30 items</li><li>No email reminders</li><li>Export any time</li></ul>
+</section>
+<section class="plan" aria-labelledby="p-household">
+<h3 id="p-household">Household</h3>
+<p class="price">$3 a month (placeholder price)</p>
+<ul><li>Up to 6 members</li><li>Unlimited items (fair use 1,000)</li><li>Daily email reminders</li><li>Choose your Eat first window</li></ul>
+</section>
+</div>
+</main>
+<footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" id="status" class="sr"></div>
+</body>
+</html>

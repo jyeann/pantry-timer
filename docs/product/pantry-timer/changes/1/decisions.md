@@ -124,3 +124,10 @@ Builder decisions kept: a soft-deleted item is 'not found' (404, same as unknown
 NEW copy needing a human: 'You are no longer a member of your household.' (fallback).
 Not done yet: poll, announcer, 'Updated...' line, offline banner (T22), Free-limit warnings (T14).
 Running token total: about 2.44M of the 4M cap.
+
+## Build run 4a (T14-T16 billing) - builder tdd-guide, 237.6k tokens
+LEAD verified: npm test 504/504; acceptance J1-J7, J12, J14, J15 pass, J13 passes steps 1-3 and fails at step 4 (needs the invite area, run 4b). Hidden billing/limits suites run by LEAD: 32/39 pass; the 7 failures need members, invites or the Eat-first window setting (run 4b, T17).
+Builder decisions kept: owner-only error is 403 owner_only; limit warning at 30 reads '0 left on Free. Upgrade for unlimited items.'; a repeated idempotency key returns the stored session even after upgrading, a new key gets 409; any member may use the dev clock control (Rule 63 'the caller's household'); a valid signature with bad JSON or without id/type gets 400 bad_json; cancel/resume state is not repeated in the status region (strict-mode clash; focus change already announces).
+Not done: owner deleted/orphaned subscription move (T12/T20).
+NEW copy needing a human: 'Plan and billing', 'Clock moved to <iso>.'
+Running token total: about 2.68M of the 4M cap. Remaining budget is tight: runs 4b, 5, 6 then review, QA, release, retro. If the cap bites, the later phases will be reported as not done.

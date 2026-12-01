@@ -14,6 +14,10 @@ export function createLogger({ write, production, clock }) {
       if (f.userId !== undefined) line.userId = f.userId;
       emit(line);
     },
+    /** A fixed warning text chosen by the caller, never a value (e.g. Rule 83 "bad signature"). */
+    warn(message) {
+      emit({ t: clock.nowIso(), warn: message });
+    },
     /** Errors log name, code and (outside production) the stack frames without the message line. */
     error(err, reqId) {
       const e = err instanceof Error ? err : new Error('non-error thrown');

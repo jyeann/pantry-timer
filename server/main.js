@@ -25,6 +25,11 @@ import { createOutbox } from './mail/outbox.js';
 import { createAccountService } from './services/account.js';
 import { createItemService } from './services/items.js';
 import { registerItemRoutes } from './http/item-routes.js';
+import { registerBillingRoutes } from './http/billing-routes.js';
+import { createBillingEvents } from './billing/events.js';
+import { createProvider } from './billing/provider.js';
+import { createBillingService } from './services/billing.js';
+import { createScheduler } from './jobs/scheduler.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAX_URL_LENGTH = 2048;
@@ -63,7 +68,8 @@ function listen(server, port) {
 
 /**
  * @param {{env?: string, port?: number, dbPath?: string, outboxPath?: string, now?: string | Date, scheduler?: boolean,
- *   webhookSecret?: string, log?: (line: string) => void}} [options]
+ *   webhookSecret?: string, log?: (line: string) => void, timers?: {setInterval: Function, clearInterval: Function}}} [options]
+ *   webhookSecret: defaults to PT_BILLING_WEBHOOK_SECRET, random in development and test when unset (Rule 100).
  * @returns {Promise<{server: http.Server, url: string, origin: string, db: import('node:sqlite').DatabaseSync,
  *   clock: ReturnType<typeof createClock>, config: object, router: ReturnType<typeof createRouter>, pageHooks: object, close: () => Promise<void>}>}
  */
@@ -81,11 +87,19 @@ export async function startServer(options = {}) {
   const outbox = createOutbox({ path: config.outboxPath, clock });
   const account = createAccountService({ db, clock, sessions, tokens, outbox, production, log });
   const items = createItemService({ db, clock });
+  // Rules 81 to 84: the stub delivers its signed events to the same handleBillingEvent as the webhook.
+  const events = createBillingEvents({ db, clock, secret: config.webhookSecret, log });
+  const provider = createProvider(config.billingProvider, {
+    db, clock, secret: config.webhookSecret, deliver: (raw, signature) => events.handleBillingEvent(raw, signature),
+  });
+  const billing = createBillingService({ db, clock, provider });
+  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick()], log });
 
   const router = createRouter();
   registerAccountRoutes(router, { account, production });
   registerItemRoutes(router, { items });
-  if (config.devRoutes) registerDevRoutes(router, { outbox });
+  registerBillingRoutes(router, { billing, events });
+  if (config.devRoutes) registerDevRoutes(router, { outbox, billing, sessions, production });
   if (config.testRoutes) registerTestRoutes(router, { clock, db });
 
   const ctx = {
@@ -101,6 +115,7 @@ export async function startServer(options = {}) {
   const closeDb = () => {
     if (dbClosed) return;
     dbClosed = true;
+    scheduler.stop();
     db.close();
   };
   server.on('close', closeDb);
@@ -112,6 +127,7 @@ export async function startServer(options = {}) {
     throw err;
   }
   ctx.port = server.address().port;
+  if (config.scheduler) scheduler.start();
   ctx.origin = `http://127.0.0.1:${ctx.port}`;
 
   const close = () => new Promise((resolve) => {
