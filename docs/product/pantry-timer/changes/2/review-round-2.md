@@ -29,3 +29,7 @@ Sources: independent QA walk as a first-time customer (agent that read no tests;
 
 ## How
 Test authors first (A1: G1, G2, G6, G7 where observable; A2: G3, G4, G5, G8; HE hidden: same edge cases), updating any existing assertion that contradicts G1/G2/G4 with an AMEND comment citing this file, then one builder run, then LEAD re-runs everything and the QA agent repeats its failing steps.
+
+## G9 (added after the QA retest, fix round 3 = the last allowed; LEAD, 2026-12-01)
+Source: QA NEW-1 (MEDIUM, slow server only): Undo is slow, the person is already typing the next barcode in the Barcode number field (focus moved there by G5), the DELETE answer then refills the old form and moves focus to Expiry date, so the remaining digits land in the date.
+Rule: when the DELETE answer arrives, (a) if the Barcode number field is no longer empty, or focus is on any editable field other than the one G5 moved it to, or a newer lookup/form exists, treat it as NEWER WORK: announce "Undone. <name> is not in your list.", update counter and list, but do NOT refill the form and do NOT move focus; (b) otherwise (field still empty, focus still on Barcode number or body) refill and move focus to Expiry date as Rule 125 says. Never move focus after an async answer onto a field the person has not chosen while they are typing elsewhere. No new strings (a visible "Undoing..." is deferred with QA #6).
