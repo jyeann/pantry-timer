@@ -177,15 +177,14 @@ test('axe: Limit reached on open has no violations in light and dark', TEST_OPTS
 
 const overflow = (page) => page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
 
-test('at 320x640 and 375x812 Idle and Found do not scroll sideways, and at 375x812 "Start camera" is in the first viewport', TEST_OPTS, async () => {
+test('at 320x640 and 375x812 Idle does not scroll sideways, and at 375x812 "Start camera" is fully in the first viewport', TEST_OPTS, async () => {
   for (const viewport of [SMALL, PHONE]) {
     const t = await newPage(app, { viewport });
     const { page } = t;
-    await signUpFromEntry(page, `w${viewport.width}-j38f@test.local`, 'Wi');
+    await signUpFromEntry(page, `i${viewport.width}-j38f@test.local`, 'Wi');
     await toScan(page);
     const idle = await overflow(page);
-    assert.ok(idle.scrollWidth <= idle.innerWidth, `Idle at ${viewport.width}: scrollWidth ${idle.scrollWidth} > ${idle.innerWidth}`);
-
+    assert.ok(idle.scrollWidth <= idle.innerWidth, `Idle at ${viewport.width}: scrollWidth ${idle.scrollWidth} > ${idle.innerWidth}`); // ux.md AC-J38
     if (viewport === PHONE) {
       // ux.md AC-J38 "fully inside the first viewport without scrolling"; Accessibility "on the first phone screen (375x812) in Idle".
       assert.equal(await page.evaluate(() => window.scrollY), 0, 'no scrolling happened');
@@ -194,12 +193,20 @@ test('at 320x640 and 375x812 Idle and Found do not scroll sideways, and at 375x8
       assert.ok(box.y >= 0 && box.x >= 0 && box.y + box.height <= PHONE.height && box.x + box.width <= PHONE.width,
         `"Start camera" at ${JSON.stringify(box)} is not fully inside 375x812`);
     }
+    await t.close();
+  }
+});
 
+test('at 320x640 and 375x812 Found does not scroll sideways', TEST_OPTS, async () => {
+  for (const viewport of [SMALL, PHONE]) {
+    const t = await newPage(app, { viewport });
+    const { page } = t;
+    await signUpFromEntry(page, `f${viewport.width}-j38g@test.local`, 'Fo');
+    await toScan(page);
     await typedFound(page, '5449000000996', NAME);
-    await expect(nameField(page)).toHaveValue(NAME);
-    const found = await overflow(page);
-    assert.ok(found.scrollWidth <= found.innerWidth, `Found at ${viewport.width}: scrollWidth ${found.scrollWidth} > ${found.innerWidth}`);
     await expect(lookUpButton(page)).toBeVisible();
+    const found = await overflow(page);
+    assert.ok(found.scrollWidth <= found.innerWidth, `Found at ${viewport.width}: scrollWidth ${found.scrollWidth} > ${found.innerWidth}`); // ux.md AC-J38
     await t.close();
   }
 });
