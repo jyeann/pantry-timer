@@ -46,6 +46,8 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | R8 build T15 | general-purpose agent as builder, opus [phase:build][class:coding] | 170.1k |
 | review: code / spec / security / a11y / performance | general-purpose agents as reviewers, opus [phase:review][class:judgement] | 162.0k / 223.9k / 187.6k / 212.5k / 195.8k |
 | R9 fix round 1 (builder) | general-purpose agent as builder, opus [phase:build][class:coding] | 277.7k |
+| a11y re-check | resumed a11y reviewer | 250.0k (cumulative) |
+| QA walk (first-time customer, read no tests) | general-purpose agent [phase:qa][class:judgement] | 183.5k |
 | ux amend for B | general-purpose agent acting as ux-designer, opus [phase:ux][class:judgement] | 150.4k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
@@ -212,3 +214,8 @@ LEAD re-ran (final): npm test 1073 tests, 1072 pass, 0 fail, 1 skipped; coverage
 Builder decisions accepted: F5 shows the announced Lookup failed text when only /api/me fails (no banner unless the poller fails); F1 a lookup with new digits updates the 'Barcode:' line at once and hides the old retry; Look up stays outline while the section is open; Add item has no description during a lookup (avoids a new string); F11 sets the counter to the cap instead of re-fetching; F3 'newer' is judged at press and at answer; Added still stops a running camera.
 Open owner items so far: ODbL cache legal question; cache-inference acceptance (security #9, now stated truthfully in README and design.md); vendor caching/compression at hosting time (perf #1); privacy.html draft does not mention camera/Open Food Facts/name cache (legal text is the owner's); intro wording vs layout B; PT_LOOKUP=off wording.
 Next: targeted a11y re-check of H1, H2, M1-M5; first-time-user QA walk (an agent that has not read the tests); release checks.
+
+## QA walk and a11y re-check (2026-12-01)
+a11y re-check at 36bfafe: H1, H2, M1-M5, L1, L4, L8 all FIXED, none regressed; 76 axe runs (38 states x light/dark) 0 violations; 0 CRITICAL / 0 HIGH open. New: N1 MEDIUM (keyboard Undo drops focus to body while the DELETE runs), N2-N5 LOW.
+QA walk (an agent that read no tests, clicked from the entry page, looked at every screenshot): verdict 'yes, with reservations': nobody gets stuck or loses data; 12 defects: #1 MEDIUM (after a mistyped number the previous product's Check and add stays and Add item adds the OLD product), #2 MEDIUM (a new number pressed while a lookup runs is silently ignored), #3 MEDIUM (plan-limit error stays after Undo frees a slot), #4 MEDIUM (announced 'Press Ctrl+Z' does nothing where focus lands), #5-#12 LOW/LOW-MEDIUM (see review-round-2.md). Not tested by QA: real webcams/phones/iOS Safari/Firefox, live Open Food Facts, PT_LOOKUP=off, rate limits, screen readers beyond live-region text.
+Triage and binding amendments G1-G8: review-round-2.md. Fix round 2 of at most 3. Deferred with reasons: QA #6, #8, #10, #11, #12, a11y N3.
