@@ -43,7 +43,7 @@ test('public/app-scan.html has the ux.md layout B order and the slice ids, with 
   assert.ok(html.includes('src="/src/client/pages/app-scan.js"'));
   const order = [
     `<h1 id="title" tabindex="-1">${SCAN.h1}</h1>`,
-    '<p class="back"><a href="/app">Back to the list</a></p>',
+    '<p class="back"><a id="back-link" href="/app">Back to the list</a></p>',
     `>${SCAN.intro}<`,
     `>${SCAN.typeHeading}<`,
     '<label for="barcode">Barcode number</label>',
@@ -104,6 +104,7 @@ function buildDoc() {
   el(doc, offline, 'p', { id: 'offline-text' });
   el(doc, offline, 'button', { id: 'retry', text: 'Try again' });
   el(doc, b, 'h1', { id: 'title', tabindex: '-1' });
+  el(doc, b, 'a', { id: 'back-link', href: '/app', text: 'Back to the list' });
   el(doc, b, 'p', { id: 'counter' });
   el(doc, b, 'p', { id: 'limit-warning', hidden: true });
   el(doc, b, 'p', { id: 'read-only', hidden: true });
@@ -117,6 +118,11 @@ function buildDoc() {
   el(doc, cam, 'button', { id: 'camera-button', class: 'btn-outline full', text: 'Start camera' });
   const video = el(doc, cam, 'video', { id: 'preview', hidden: true });
   video.readyState = 4;
+  // Rule S2: a phone viewport (innerHeight 812 in the harness) with the preview starting below it.
+  video.rect = { top: 900, bottom: 1140 };
+  video.getBoundingClientRect = () => video.rect;
+  video.scrolls = [];
+  video.scrollIntoView = (o) => { video.scrolls.push(o); };
   el(doc, cam, 'p', { id: 'camera-msg' });
   el(doc, b, 'p', { id: 'result' });
   const check = el(doc, b, 'section', { id: 'check', hidden: true });
@@ -132,6 +138,11 @@ function buildDoc() {
   el(doc, form, 'button', { id: 'cancel', text: 'Cancel' });
   el(doc, form, 'p', { id: 'add-paused', hidden: true });
   el(doc, form, 'div', { id: 'form-alert', role: 'alert' });
+  const toast = el(doc, b, 'div', { id: 'toast', hidden: true });
+  el(doc, toast, 'p', { id: 'toast-text' });
+  el(doc, toast, 'button', { id: 'undo', text: 'Undo' });
+  toast.contains = (n) => n === toast || toast.children.includes(n);
+  el(doc, b, 'p', { id: 'undo-alert', role: 'alert' });
   el(doc, b, 'div', { id: 'status' });
   return doc;
 }
@@ -141,7 +152,7 @@ function fakeStream() {
   return { tracks, getTracks: () => tracks };
 }
 
-function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200, respond, now, eatFirstDays } = {}) {
+function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200, respond, now, eatFirstDays, reduced = false, permission = 'granted' } = {}) {
   const doc = buildDoc();
   const timers = fakeTimers();
   const requests = [];
@@ -160,10 +171,15 @@ function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200, re
     mediaDevices: {
       getUserMedia: gum ?? (async (c) => { gumCalls += 1; const s = fakeStream(); streams.push(s); assert.equal(c.audio, false); return s; }),
     },
-    permissions: { query: async () => ({ state: 'granted' }) },
+    permissions: { query: async () => ({ state: permission }) },
   } : {};
   const winListeners = {};
-  const win = { BarcodeDetector, addEventListener(type, fn) { (winListeners[type] ??= []).push(fn); } };
+  const win = {
+    BarcodeDetector,
+    innerHeight: 812,
+    matchMedia: (q) => ({ matches: reduced && q === '(prefers-reduced-motion: reduce)' }),
+    addEventListener(type, fn) { (winListeners[type] ??= []).push(fn); },
+  };
   win.fire = (type, e = {}) => { for (const fn of winListeners[type] ?? []) fn(e); };
   const done = createPage({ doc, api, navigate: (p) => went.push(p), timers, win, nav, ...(now ? { now } : {}) });
   return { doc, win, timers, requests, went, streams, done, get gumCalls() { return gumCalls; }, $: (id) => doc.getElementById(id) };
@@ -619,7 +635,7 @@ function listBody({ items = [], plan = 'free', readOnly = false, itemCount = ite
  * A small server: GET /api/items answers from `list` (a function so a test can change it), POST /api/lookup from
  * `lookupAnswers` in order, POST /api/items from `adds` in order (a function per call, a value, or an Error to reject).
  */
-function server({ list = () => listBody(), lookupAnswers = [], adds = [] } = {}) {
+function server({ list = () => listBody(), lookupAnswers = [], adds = [], deletes = [] } = {}) {
   const take = (q, args) => {
     const a = q.shift();
     if (a instanceof Error) throw a;
@@ -629,6 +645,7 @@ function server({ list = () => listBody(), lookupAnswers = [], adds = [] } = {})
     if (method === 'GET' && p === '/api/items') return ok(list());
     if (p === '/api/lookup') return take(lookupAnswers, [body]);
     if (method === 'POST' && p === '/api/items') return take(adds, [body]);
+    if (method === 'DELETE' && p.startsWith('/api/items/')) return deletes.length ? take(deletes, [p]) : { status: 204, ok: true, body: null };
     return fail(404, 'not_found');
   };
 }
@@ -941,4 +958,332 @@ test('public/app-scan.html: #limit-reached after the read-only text and #dup-not
   assert.ok(html.indexOf('<p id="limit-reached"') < html.indexOf('<section id="typed"'));
   assert.ok(html.indexOf('<input id="name"') < html.indexOf('<p id="dup-note" class="hint" hidden></p>'));
   assert.ok(html.indexOf('<p id="dup-note"') < html.indexOf('<label for="date">'));
+});
+
+// ---------- ticket T13: camera states on the page (ux.md state table; design.md Rules 119 to 123, Rule S2) ----------
+
+const RETURN_LINE = 'The camera turned off when you left this page. Press Start camera to scan again.';
+
+async function startScanning(h) {
+  h.$('camera-button').focus();
+  h.$('camera-button').click();
+  await settle();
+  assert.equal(h.$('camera-button').textContent, 'Stop camera');
+}
+
+test('Permission asked: shown while the browser prompt is open (permissions.query "prompt"), then cleared; never when granted', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), permission: 'prompt', gum: () => d.promise });
+  await h.done;
+  h.$('camera-button').focus();
+  h.$('camera-button').click();
+  await settle();
+  assert.equal(h.$('camera-msg').textContent, 'Your browser is asking to use the camera. Choose Allow to scan.');
+  assert.equal(h.$('status').textContent, '', 'not announced');
+  assert.equal(h.doc.activeElement, h.$('camera-button'));
+  d.resolve(fakeStream());
+  await settle();
+  assert.equal(h.$('camera-msg').textContent, '', 'Scanning is announced only');
+  assert.equal(h.$('status').textContent, 'Camera on. Point it at a barcode.');
+  const g = harness({ BarcodeDetector: nativeDetector([]), gum: () => new Promise(() => {}) });
+  await g.done;
+  g.$('camera-button').click();
+  await settle();
+  assert.equal(g.$('camera-msg').textContent, '');
+});
+
+test('Nothing read in 30 s: row 11 shown and announced once, the camera stays on; "Stop camera" then gives "Camera off." and clears it', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]) });
+  await h.done;
+  await startScanning(h);
+  await h.timers.advance(30000);
+  await settle();
+  const HINT = 'No barcode found yet. Move closer, add light, or type the number above.';
+  assert.equal(h.$('camera-msg').textContent, HINT);
+  assert.equal(h.$('status').textContent, HINT);
+  assert.equal(h.streams[0].tracks[0].readyState, 'live');
+  assert.equal(h.$('camera-button').textContent, 'Stop camera');
+  h.$('status').textContent = '';
+  await h.timers.advance(30000);
+  assert.equal(h.$('status').textContent, '', 'once');
+  h.$('camera-button').click();
+  assert.equal(h.$('status').textContent, 'Camera off.');
+  assert.equal(h.$('camera-msg').textContent, '');
+  assert.equal(h.doc.activeElement, h.$('camera-button'), 'focus stays on the same button');
+});
+
+test('Rule S2: the preview below the viewport is scrolled into view once (block nearest, smooth), focus stays on "Stop camera"', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]) });
+  await h.done;
+  await startScanning(h);
+  assert.deepEqual(h.$('preview').scrolls, [{ block: 'nearest', behavior: 'smooth' }]);
+  assert.equal(h.doc.activeElement, h.$('camera-button'));
+  await h.timers.advance(30000); // the hint does not scroll again
+  assert.equal(h.$('preview').scrolls.length, 1, 'not repeated while scanning');
+});
+
+test('Rule S2: instant under prefers-reduced-motion; no scroll when the preview already fits', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), reduced: true });
+  await h.done;
+  await startScanning(h);
+  assert.deepEqual(h.$('preview').scrolls, [{ block: 'nearest', behavior: 'instant' }]);
+  const k = harness({ BarcodeDetector: nativeDetector([]) });
+  await k.done;
+  k.$('preview').rect = { top: 300, bottom: 540 };
+  await startScanning(k);
+  assert.deepEqual(k.$('preview').scrolls, []);
+});
+
+test('Camera stopped on leave: hidden ends the tracks; visible again shows row 29, not announced, and never restarts the camera', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]) });
+  await h.done;
+  await startScanning(h);
+  h.$('status').textContent = '';
+  h.doc.visibilityState = 'hidden';
+  h.doc.fire('visibilitychange');
+  assert.equal(h.streams[0].tracks[0].readyState, 'ended');
+  h.doc.visibilityState = 'visible';
+  h.doc.fire('visibilitychange');
+  await settle();
+  assert.equal(h.$('camera-msg').textContent, RETURN_LINE);
+  assert.equal(h.$('status').textContent, '');
+  assert.equal(h.$('camera-button').textContent, 'Start camera');
+  assert.equal(h.$('preview').hidden, true);
+  assert.equal(h.gumCalls, 1);
+  // pressing Start camera again works and clears the line
+  await startScanning(h);
+  assert.equal(h.gumCalls, 2);
+  assert.equal(h.$('camera-msg').textContent, '');
+});
+
+test('Camera stopped on leave: pagehide then a pageshow from the back/forward cache shows row 29 without restarting', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]) });
+  await h.done;
+  await startScanning(h);
+  h.win.fire('pagehide', { persisted: true });
+  assert.equal(h.streams[0].tracks[0].readyState, 'ended');
+  h.win.fire('pageshow', { persisted: true });
+  await settle();
+  assert.equal(h.$('camera-msg').textContent, RETURN_LINE);
+  assert.equal(h.gumCalls, 1);
+});
+
+test('Camera stopped on leave: no line when the camera was off when the person left', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]) });
+  await h.done;
+  h.doc.visibilityState = 'hidden';
+  h.doc.fire('visibilitychange');
+  h.doc.visibilityState = 'visible';
+  h.doc.fire('visibilitychange');
+  h.win.fire('pagehide', { persisted: true });
+  h.win.fire('pageshow', { persisted: true });
+  assert.equal(h.$('camera-msg').textContent, '');
+});
+
+test('a camera error after a leave-stop return replaces the line with the error text', async () => {
+  let calls = 0;
+  const h = harness({
+    BarcodeDetector: nativeDetector([]),
+    gum: async () => { calls += 1; if (calls > 1) throw Object.assign(new Error('x'), { name: 'NotReadableError' }); return fakeStream(); },
+  });
+  await h.done;
+  await startScanning(h);
+  h.doc.visibilityState = 'hidden';
+  h.doc.fire('visibilitychange');
+  h.doc.visibilityState = 'visible';
+  h.doc.fire('visibilitychange');
+  h.$('camera-button').click();
+  await settle();
+  assert.equal(h.$('camera-msg').textContent, SCAN.cameraError.busy);
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+});
+
+// ---------- ticket T14: Undo after a scanned add (ux.md J36, states Added, Undone, Undo failed; design.md Rule 125) ----------
+
+const deleteCalls = (h) => h.requests.filter((r) => r.method === 'DELETE');
+const ctrlZ = (h, extra = {}) => {
+  const e = { key: 'z', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...extra };
+  h.doc.fire('keydown', e);
+  return e;
+};
+
+async function addedCola(opts = {}) {
+  const h = harness({
+    BarcodeDetector: nativeDetector([]),
+    now: () => NOW,
+    respond: server({ lookupAnswers: [FOUND, FOUND], adds: [(b) => created(b, 1, 77), (b) => created(b, 2, 78)], ...opts }),
+  });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('name').value = 'Cola';
+  await submitAdd(h, plus(3));
+  return h;
+}
+
+test('Added: toast "Added <name>." with Undo, the announcement keeps " Press Ctrl+Z to undo.", nothing deleted', async () => {
+  const h = await addedCola();
+  assert.equal(h.$('toast').hidden, false);
+  assert.equal(h.$('toast-text').textContent, 'Added Cola.');
+  assert.equal(h.$('status').textContent, 'Added Cola, 3 days left. Press Ctrl+Z to undo.');
+  assert.equal(deleteCalls(h).length, 0);
+});
+
+test('Ctrl+Z outside a text field: one DELETE at once; Undone refills Name and date and the Barcode line, announces row 27, focus Expiry date (S1)', async () => {
+  const h = await addedCola();
+  h.$('lookup').focus();
+  const e = ctrlZ(h);
+  assert.equal(e.defaultPrevented, true);
+  assert.deepEqual(deleteCalls(h).map((r) => r.path), ['/api/items/77']);
+  await settle();
+  assert.equal(h.$('toast').hidden, true);
+  assert.equal(h.$('check').hidden, false);
+  assert.equal(h.$('name').value, 'Cola');
+  assert.equal(h.$('date').value, plus(3));
+  assert.equal(h.$('barcode-line').textContent, 'Barcode: 5449000000996');
+  assert.equal(h.$('status').textContent, 'Undone. Cola is not in your list.');
+  assert.equal(h.doc.activeElement, h.$('date'));
+  assert.equal(h.$('lookup').className, 'btn-outline full');
+  assert.equal(h.$('add-button').className, 'add');
+  assert.equal(h.$('counter').textContent, '0 of 30 items (Free plan)');
+  ctrlZ(h);
+  assert.equal(deleteCalls(h).length, 1, 'a second Ctrl+Z does nothing');
+  // Cancel after Undone returns focus where the code came from (typed)
+  h.$('cancel').click();
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+});
+
+test('Cmd+Z works the same; the Undo button works; Ctrl+Z while focus is in a text field does nothing', async () => {
+  const h = await addedCola();
+  h.$('barcode').focus();
+  const e = ctrlZ(h);
+  assert.equal(e.defaultPrevented, false);
+  assert.equal(deleteCalls(h).length, 0);
+  assert.equal(h.$('toast').hidden, false);
+  h.$('undo').focus();
+  ctrlZ(h, { ctrlKey: false, metaKey: true });
+  assert.equal(deleteCalls(h).length, 1);
+  const k = await addedCola();
+  k.$('undo').click();
+  await settle();
+  assert.deepEqual(deleteCalls(k).map((r) => r.path), ['/api/items/77']);
+  assert.equal(k.$('status').textContent, 'Undone. Cola is not in your list.');
+  // Ctrl+Shift+Z and Ctrl+Alt+Z are not Undo (isUndoKey)
+  const m = await addedCola();
+  m.$('lookup').focus();
+  ctrlZ(m, { shiftKey: true });
+  ctrlZ(m, { altKey: true });
+  assert.equal(deleteCalls(m).length, 0);
+});
+
+test('the 20 s window: timeout hides the toast and sends nothing; keydown and pointermove restart it', async () => {
+  const h = await addedCola();
+  h.doc.activeElement = null;
+  await h.timers.advance(15000);
+  h.doc.fire('pointermove', {});
+  await h.timers.advance(15000);
+  assert.equal(h.$('toast').hidden, false, 'restarted by pointermove');
+  h.doc.fire('keydown', { key: 'a', preventDefault() {} });
+  await h.timers.advance(19000);
+  assert.equal(h.$('toast').hidden, false, 'restarted by keydown');
+  await h.timers.advance(1000);
+  assert.equal(h.$('toast').hidden, true);
+  assert.equal(h.$('toast-text').textContent, '', 'no stale toast text left in the page');
+  assert.equal(deleteCalls(h).length, 0);
+  ctrlZ(h);
+  assert.equal(deleteCalls(h).length, 0, 'nothing to undo after the window');
+  assert.equal(h.$('status').textContent, 'Added Cola, 3 days left. Press Ctrl+Z to undo.');
+});
+
+test('the window pauses while the toast has focus or hover and restarts in full when both end', async () => {
+  const h = await addedCola();
+  h.$('toast').dispatch('focusin');
+  await h.timers.advance(30000);
+  assert.equal(h.$('toast').hidden, false);
+  h.$('toast').dispatch('pointerenter');
+  h.$('toast').listeners.get('focusout').forEach((fn) => fn({ relatedTarget: null }));
+  await h.timers.advance(30000);
+  assert.equal(h.$('toast').hidden, false, 'still hovered');
+  h.$('toast').dispatch('pointerleave');
+  await h.timers.advance(19999);
+  assert.equal(h.$('toast').hidden, false);
+  await h.timers.advance(1);
+  assert.equal(h.$('toast').hidden, true);
+  assert.equal(deleteCalls(h).length, 0);
+});
+
+test('a second add replaces the toast and sends nothing; Undo then deletes only the newest item', async () => {
+  const h = await addedCola();
+  await typeAndEnter(h, '5449000000996');
+  h.$('name').value = 'Cola 2';
+  await submitAdd(h, plus(4));
+  assert.equal(h.$('toast-text').textContent, 'Added Cola 2.');
+  assert.equal(deleteCalls(h).length, 0);
+  h.$('undo').click();
+  await settle();
+  assert.deepEqual(deleteCalls(h).map((r) => r.path), ['/api/items/78']);
+  assert.equal(h.$('name').value, 'Cola 2');
+  assert.equal(h.$('date').value, plus(4));
+});
+
+test('leaving the page (pagehide) hides the toast and sends nothing; Ctrl+Z afterwards does nothing', async () => {
+  const h = await addedCola();
+  h.win.fire('pagehide', { persisted: true });
+  assert.equal(h.$('toast').hidden, true);
+  assert.equal(deleteCalls(h).length, 0);
+  h.win.fire('pageshow', { persisted: true });
+  h.$('lookup').focus();
+  ctrlZ(h);
+  assert.equal(deleteCalls(h).length, 0);
+});
+
+test('Undo with a 404 answer is Undone too (already gone)', async () => {
+  const h = await addedCola({ deletes: [fail(404, 'not_found')] });
+  h.$('undo').click();
+  await settle();
+  assert.equal(h.$('status').textContent, 'Undone. Cola is not in your list.');
+  assert.equal(h.$('check').hidden, false);
+});
+
+for (const [label, answer] of [['a 500', fail(500, 'server_error')], ['a rejected request', new Error('offline')]]) {
+  test(`Undo failed on ${label}: row 28 in the role=alert area, focus "Back to the list", nothing announced, Check and add stays closed`, async () => {
+    const h = await addedCola({ deletes: [answer] });
+    h.$('undo').click();
+    await settle();
+    assert.equal(h.$('undo-alert').textContent, 'Could not undo. Cola is still in your list. Remove it from the list instead.');
+    assert.equal(h.doc.activeElement, h.$('back-link'));
+    assert.equal(h.$('status').textContent, 'Added Cola, 3 days left. Press Ctrl+Z to undo.');
+    assert.equal(h.$('toast').hidden, true);
+    assert.equal(h.$('check').hidden, true);
+    assert.equal(h.$('counter').textContent, '1 of 30 items (Free plan)');
+    // the next lookup clears the alert
+    await typeAndEnter(h, '5449000000996');
+    assert.equal(h.$('undo-alert').textContent, '');
+  });
+}
+
+test('Undo answered 401 goes to sign-in with the session-ended notice; 403 no_household to /no-household', async () => {
+  const h = await addedCola({ deletes: [fail(401, 'unauthenticated')] });
+  h.$('undo').click();
+  await settle();
+  assert.deepEqual(h.went, ['/signin?next=%2Fapp%2Fscan&notice=session-ended']);
+  const k = await addedCola({ deletes: [fail(403, 'no_household')] });
+  k.$('undo').click();
+  await settle();
+  assert.deepEqual(k.went, ['/no-household']);
+});
+
+test('public/app-scan.html: the Undo toast right after the Check and add section, then the undo alert, then the attribution', () => {
+  const html = page('app-scan');
+  const order = [
+    '</section>\n<div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn" type="button">Undo</button></div>',
+    '<p id="undo-alert" role="alert" class="alert"></p>',
+    `>${SCAN.attribution}<`,
+  ];
+  let at = html.indexOf('<section id="check"');
+  assert.ok(at > 0);
+  for (const s of order) {
+    const i = html.indexOf(s);
+    assert.ok(i > at, `${s} in order`);
+    at = i;
+  }
 });

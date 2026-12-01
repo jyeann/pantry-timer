@@ -186,6 +186,14 @@ export async function perUserLookupLimit() {
   return { limit: 20, windowMs: 60000, source: 'design.md ADR-0012 / Rule 111 (LOOKUP not exported yet)' };
 }
 
+/**
+ * readyState of the tracks handed out by the getUserMedia calls after the first `sinceCount` tracks
+ * (window.__tracks, helpers.js fakeCamera/recordCamera): i.e. the tracks of the newest camera start.
+ */
+export function tracksSince(page, sinceCount) {
+  return page.evaluate((n) => (window.__tracks ?? []).slice(n).map((t) => t.readyState), sinceCount);
+}
+
 /** Hide or show the page as the browser would (ux.md AC-J37b "dispatch visibilitychange with visibilityState hidden"). */
 export function setVisibility(page, state) {
   return page.evaluate((s) => {

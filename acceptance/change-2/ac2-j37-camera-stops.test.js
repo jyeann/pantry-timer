@@ -8,7 +8,7 @@ import {
   allStoppedAtLeave, cameraCalls, trackStates,
 } from './helpers.js';
 import {
-  startCameraButton, stopCameraButton, backToList, scanLink, shown, setVisibility, typedFound, addOnScan,
+  startCameraButton, stopCameraButton, backToList, scanLink, shown, setVisibility, typedFound, addOnScan, tracksSince,
 } from './a2-extra.js';
 
 // ux.md copy row 29 / state "Camera stopped on leave".
@@ -20,11 +20,19 @@ let app;
 before(async () => { app = await startApp(); });
 after(async () => { await app?.close(); });
 
+/**
+ * Press "Start camera" and wait for Scanning. Asserts exactly one new getUserMedia call and that every track of THAT
+ * call is live; earlier tracks (a camera already stopped on leave) are returned so callers can check they stay ended.
+ */
 async function startScanning(page) {
+  const callsBefore = await cameraCalls(page);
+  const tracksBefore = (await trackStates(page)).length;
   await startCameraButton(page).click();
   await expect(stopCameraButton(page)).toBeVisible({ timeout: START_TIMEOUT }); // ux.md state Scanning
-  const states = await trackStates(page);
-  assert.ok(states.length >= 1 && states.every((s) => s === 'live'), `camera on: tracks ${JSON.stringify(states)}`);
+  assert.equal(await cameraCalls(page), callsBefore + 1, 'one new getUserMedia call per "Start camera" press');
+  const fresh = await tracksSince(page, tracksBefore);
+  assert.ok(fresh.length >= 1 && fresh.every((s) => s === 'live'), `camera on: newest tracks ${JSON.stringify(fresh)}`);
+  return (await trackStates(page)).slice(0, tracksBefore);
 }
 
 test('(a) clicking "Back to the list" while scanning ends every track before the page is left', TEST_OPTS, async () => {
@@ -79,8 +87,9 @@ test('(c) pagehide ends every track, and a pageshow from the back/forward cache 
   assert.equal(await cameraCalls(page), 1, 'not restarted');
 
   // The person can start it again by pressing the button (ux.md copy row 29 "Press Start camera to scan again").
-  await startScanning(page);
+  const earlier = await startScanning(page);
   assert.equal(await cameraCalls(page), 2);
+  assert.ok(earlier.length >= 1 && earlier.every((s) => s === 'ended'), `the first camera's tracks stay ended: ${JSON.stringify(earlier)}`); // ux.md row 29
   await stopCameraButton(page).click();
   await expect.poll(() => allStopped(page)).toBe(true);
   await t.close();

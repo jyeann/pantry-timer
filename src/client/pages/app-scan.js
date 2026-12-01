@@ -1,7 +1,8 @@
 // /app/scan (change 2 ux.md Screen /app/scan, J24 to J32; design.md Rules 104, 106, 119 to 124, 127).
 // Typed path and camera path end in the same lookup flow (lookup-client.js); scan-view.js decides texts,
 // announcement, focus and Rule S1 looks; this module applies them. "Add item" (ticket T12) goes through the shared
-// submitItem (add-item.js, ADR-0016); Undo after add comes with T14. Text reaches the DOM through textContent only.
+// submitItem (add-item.js, ADR-0016); Undo after add (T14, Rule 125) reuses createUndo (undo.js) for the timing only.
+// Camera texts, announcements and focus come from cameraView (T13). Text reaches the DOM through textContent only.
 import { createApi } from '../api.js';
 import { mountAccountMenu, writeStatus } from '../frame.js';
 import { sessionEndedPath } from '../drafts.js';
@@ -19,7 +20,8 @@ import { pickDetector, loadVendored } from '../scan/detector.js';
 import { createScanLoop } from '../scan/scan-loop.js';
 import { checkTyped, problemMessage, showBarcodeError, clearBarcodeError } from '../scan/barcode-field.js';
 import { lookupBarcode } from '../scan/lookup-client.js';
-import { scanView, findDuplicate, openState } from '../scan/scan-view.js';
+import { scanView, cameraView, findDuplicate, openState } from '../scan/scan-view.js';
+import { createUndo, isTextField, isUndoKey } from '../undo.js';
 
 const SELF = '/app/scan';
 const ADD_FIELDS = ['name', 'date'];
@@ -29,7 +31,7 @@ export async function createPage({
   api = createApi(),
   navigate = (p) => doc.location.assign(p),
   timers = globalThis,
-  now = () => new Date(), // today for the day phrases (duplicate note, Added); T14 adds the Undo timer
+  now = () => new Date(), // today for the day phrases (duplicate note, Added)
   win = globalThis,
   nav = globalThis.navigator,
 } = {}) {
@@ -48,6 +50,8 @@ export async function createPage({
   const retryLookup = $('retry-lookup');
   const formAlert = $('form-alert');
   const dupNote = $('dup-note');
+  const toast = $('toast');
+  const undoAlert = $('undo-alert');
 
   const camera = createCamera({ nav, video });
   /** null | 'starting' | 'scanning' */
@@ -55,6 +59,8 @@ export async function createPage({
   let loop = null;
   /** Bumped by every stop so a start that is still waiting does nothing when it resumes. */
   let attempt = 0;
+  /** Rule 120: the camera was on (or starting) when the person left; the return shows row 29 once. */
+  let stoppedByLeave = false;
 
   // ---------- lookup state (Rule 124 and its AMEND) ----------
   /** Bumped by every new lookup, Cancel and leaving; an answer for an older value is ignored. */
@@ -94,6 +100,7 @@ export async function createPage({
     if (v.typedHidden) $('typed').hidden = true;
     if (v.cameraHidden) $('camera').hidden = true;
     if (v.alert !== null && formAlert) formAlert.textContent = v.alert;
+    if (v.undoAlert !== null && undoAlert) undoAlert.textContent = v.undoAlert;
     if (v.fieldError !== null) showBarcodeError(doc, v.fieldError);
     if (v.announce !== null) announce(v.announce);
     if (v.focus) $(v.focus)?.focus();
@@ -165,6 +172,7 @@ export async function createPage({
   async function runLookup(digits, source) {
     const mine = ++lookupSeq;
     running = digits;
+    if (undoAlert) undoAlert.textContent = '';
     if (current.digits !== digits) clearCheck();
     current = { digits, source };
     show({ phase: 'looking_up', digits });
@@ -273,6 +281,7 @@ export async function createPage({
     drawCounter();
     if (mode !== null) stopCamera(); // Rule 120: Added stops the camera
     const source = current.source;
+    const added = { digits: current.digits };
     dropLookup();
     clearCheck();
     $('barcode-line').textContent = '';
@@ -283,7 +292,71 @@ export async function createPage({
       clearBarcodeError(doc);
     }
     show(v);
-    // Ticket T14 seam: the Undo toast and its timer start here from `out.item` and `out.sent` (design.md Rule 125).
+    // Rule 125: the item is saved; Undo is offered for 20 s (a pending offer from an earlier add just ends).
+    if (undoAlert) undoAlert.textContent = '';
+    undo.start({ item, sent: out.sent, digits: added.digits, source });
+    showToast(item.name);
+  }
+
+  // ---------- Undo after add (design.md Rule 125, Conflict C6, ADR-0016; ux.md J36, states Undone, Undo failed) ----------
+  const showToast = (name) => {
+    $('toast-text').textContent = SCAN.addedToast(name);
+    toast.hidden = false;
+  };
+  // The text goes too, so no stale "Added <name>." stays in the page (hidden or not) once the offer has ended.
+  const hideToast = () => {
+    toast.hidden = true;
+    $('toast-text').textContent = '';
+  };
+  // NOTE onCommit here means "the window ended" (timeout, a second add, pagehide): hide the toast and send NOTHING.
+  // The item was saved by the POST; only pressing Undo sends the DELETE (unlike /app, where onCommit sends it).
+  const undo = createUndo({ timers, onCommit: () => hideToast() });
+
+  async function onUndo() {
+    const entry = undo.undo();
+    if (!entry) return;
+    hideToast();
+    const { item, sent } = entry;
+    let r;
+    try {
+      r = await api.request('DELETE', `/api/items/${item.id}`);
+    } catch {
+      r = { status: 0, body: null };
+    }
+    if (left) return;
+    if (r.status === 401) { navigate(sessionEndedPath(SELF)); return; } // Rule 124: 401 from any call
+    if (r.status === 403 && r.body?.error?.code === 'no_household') { navigate('/no-household'); return; }
+    if (r.status !== 204 && r.status !== 404) {
+      show({ phase: 'undo_failed', name: item.name, source: current.source });
+      return;
+    }
+    // Undone: the form comes back filled from what was sent, so a wrong date can be fixed (J36.3).
+    items = items.filter((i) => i.id !== item.id);
+    if (r.status === 204) itemCount = Math.max(0, itemCount - 1);
+    drawCounter();
+    dropLookup();
+    clearCheck();
+    current = { digits: entry.digits, source: entry.source };
+    nameInput.value = sent.name;
+    dateInput.value = sent.expiry;
+    updateDuplicate();
+    show({ phase: 'undone', digits: entry.digits ?? '', name: item.name, source: entry.source });
+  }
+
+  $('undo').addEventListener('click', () => { onUndo(); });
+  toast.addEventListener('focusin', () => undo.pause('focus'));
+  toast.addEventListener('focusout', (e) => { if (!toast.contains(e.relatedTarget)) undo.resume('focus'); });
+  toast.addEventListener('pointerenter', () => undo.pause('hover'));
+  toast.addEventListener('pointerleave', () => undo.resume('hover'));
+  if (typeof doc.addEventListener === 'function') {
+    doc.addEventListener('pointermove', () => undo.activity());
+    doc.addEventListener('keydown', (e) => {
+      undo.activity();
+      if (isUndoKey(e) && undo.pending && !isTextField(doc.activeElement)) {
+        e.preventDefault();
+        onUndo();
+      }
+    });
   }
 
   async function onAdd() {
@@ -343,7 +416,7 @@ export async function createPage({
 
   // ---------- camera (Rules 119 to 121) ----------
 
-  /** Rule 120: stop everything at once (read, Stop, error, leaving the page). */
+  /** Rule 120: stop everything at once (read, Stop, error, Added, leaving the page). */
   function stopCamera() {
     attempt += 1;
     if (loop) loop.stop();
@@ -353,17 +426,38 @@ export async function createPage({
     setButton(SCAN.startCamera);
   }
 
-  /** Rows 13 to 16: show, announce, stop, focus "Barcode number" (ux.md J28). */
-  function cameraProblem(text) {
+  /** Apply a cameraView row (ux.md camera states; Rules 119 to 123). */
+  function showCamera(phase) {
+    const v = cameraView({ phase });
+    cameraMsg.textContent = v.message;
+    setButton(v.buttonText);
+    if (v.buttonHidden) button.hidden = true;
+    if (v.announce !== null) announce(v.announce);
+    if (v.scrollPreview) previewIntoView();
+    if (v.focus) $(v.focus)?.focus();
+  }
+
+  /**
+   * Rule S2: when the preview first shows at a phone size, scroll the least amount that brings all of it into view;
+   * instant under prefers-reduced-motion. Focus is not touched (it stays on "Stop camera").
+   */
+  function previewIntoView() {
+    if (typeof video.getBoundingClientRect !== 'function' || typeof video.scrollIntoView !== 'function') return;
+    const height = Number(win.innerHeight) || 0;
+    if (!(height > 0) || video.getBoundingClientRect().bottom <= height) return;
+    const reduced = typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    video.scrollIntoView({ block: 'nearest', behavior: reduced ? 'instant' : 'smooth' });
+  }
+
+  /** Rows 13 to 16: stop, show, announce, focus "Barcode number" (ux.md J28). */
+  function cameraProblem(phase) {
     stopCamera();
-    cameraMsg.textContent = text;
-    announce(text);
-    barcode.focus();
+    showCamera(phase);
   }
 
   function onCode(digits) {
     stopCamera();
-    cameraMsg.textContent = '';
+    showCamera('read');
     if (running === digits) return; // the same code is already being looked up
     runLookup(digits, 'camera');
   }
@@ -371,7 +465,8 @@ export async function createPage({
   async function startCamera() {
     const mine = attempt;
     mode = 'starting';
-    cameraMsg.textContent = '';
+    stoppedByLeave = false;
+    showCamera('starting');
     // Rule 119: the decoder loads in parallel with the camera request, on this press only.
     let detectorDone = false;
     const detectorReady = pickDetector({ win, loadVendored: () => loadVendored({ doc, win, timers }) })
@@ -379,32 +474,30 @@ export async function createPage({
       .finally(() => { detectorDone = true; });
     let decided = false;
     camera.needsPrompt().then((ask) => {
-      if (ask && !decided && mine === attempt) cameraMsg.textContent = SCAN.permissionAsked;
+      if (ask && !decided && mine === attempt) showCamera('permission');
     });
     const started = await camera.start();
     decided = true;
     if (mine !== attempt) return;
     if (!started.ok) {
       if (started.state === 'stopped') return;
-      cameraProblem(SCAN.cameraError[started.state]);
+      cameraProblem(started.state);
       return;
     }
     // Rule 119: "Getting the scanner ready..." while the vendored load is still pending after the stream is ready.
-    cameraMsg.textContent = detectorDone ? '' : SCAN.decoderLoading;
+    showCamera(detectorDone ? 'starting' : 'loading');
     const picked = await detectorReady;
     if (mine !== attempt) return;
-    if (!picked) { cameraProblem(SCAN.decoderFailed); return; }
-    cameraMsg.textContent = '';
+    if (!picked) { cameraProblem('decoder_failed'); return; }
     mode = 'scanning';
-    setButton(SCAN.stopCamera);
-    announce(SCAN.scanning);
+    showCamera('scanning');
     loop = createScanLoop({
       detector: picked.detector,
       video,
       timers,
       onCode: (digits) => { onCode(digits); },
-      onHint: () => { cameraMsg.textContent = SCAN.nothingRead; announce(SCAN.nothingRead); },
-      onFail: () => cameraProblem(SCAN.decoderFailed),
+      onHint: () => { if (mode === 'scanning') showCamera('hint'); },
+      onFail: () => cameraProblem('decoder_failed'),
     });
     loop.start();
   }
@@ -412,29 +505,48 @@ export async function createPage({
   button.addEventListener('click', () => {
     if (mode === 'scanning') {
       stopCamera();
-      cameraMsg.textContent = '';
-      announce(SCAN.stopped);
+      showCamera('stopped');
       return;
     }
     if (mode === 'starting') return;
     startCamera();
   });
 
+  /** Rule 120: a stop caused by leaving; the return shows row 29 and never restarts the camera. */
+  function leaveStop() {
+    if (mode === null) return;
+    stopCamera();
+    stoppedByLeave = true;
+  }
+  function onReturn() {
+    if (!stoppedByLeave || mode !== null) return;
+    stoppedByLeave = false;
+    showCamera('returned');
+  }
+
   // Rule 120 (privacy): leaving the page ends every track before navigation starts.
   if (typeof doc.addEventListener === 'function') {
     doc.addEventListener('click', (e) => {
       const a = e.target && typeof e.target.closest === 'function' ? e.target.closest('a[href]') : null;
-      if (a && mode !== null) stopCamera();
+      if (a) leaveStop();
     }, true);
-    doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'hidden' && mode !== null) stopCamera(); });
+    doc.addEventListener('visibilitychange', () => {
+      if (doc.visibilityState === 'hidden') leaveStop();
+      else if (doc.visibilityState === 'visible') onReturn();
+    });
   }
   if (typeof win.addEventListener === 'function') {
     win.addEventListener('pagehide', () => {
-      if (mode !== null) stopCamera();
+      leaveStop();
+      undo.flush(); // Rule 125: leaving ends the Undo offer; the item stays and nothing is sent
       left = true; // Rule 124 AMEND: an answer arriving after leaving changes nothing
       dropLookup();
     });
-    win.addEventListener('pageshow', (e) => { if (e && e.persisted) left = false; });
+    win.addEventListener('pageshow', (e) => {
+      if (!e || !e.persisted) return;
+      left = false;
+      onReturn();
+    });
   }
 
   // ---------- offline banner and adding paused (change 1 Rules 76, 77; ux.md "Our server down") ----------
@@ -476,11 +588,8 @@ export async function createPage({
     poller.retryNow();
   });
 
-  if (!camera.supported) {
-    // ux.md No camera at page load: button hidden, text shown, not announced, focus stays on the h1.
-    button.hidden = true;
-    cameraMsg.textContent = SCAN.noCamera;
-  }
+  // ux.md No camera at page load: button hidden, text shown, not announced, focus stays on the h1.
+  if (!camera.supported) showCamera('unsupported');
   h1.focus();
 
   const meLoaded = api.loadMe();

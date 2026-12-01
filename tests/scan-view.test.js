@@ -226,3 +226,112 @@ test('Read-only on add: read-only text in the form message area, nothing announc
   assert.equal(v.result, null, 'the result line is left as it was');
   assert.equal(v.retryShown, false);
 });
+
+// ---------- ticket T13: camera states (ux.md state table rows Permission asked to Decoder failed, Camera stopped on
+// leave; copy rows 8 to 16 and 29; design.md Rules 119 to 123) ----------
+
+import { cameraView } from '../src/client/scan/scan-view.js';
+
+test('cameraView: Permission asked and Decoder loading show their text, announce nothing, focus stays', () => {
+  for (const [phase, text] of [
+    ['permission', 'Your browser is asking to use the camera. Choose Allow to scan.'],
+    ['loading', 'Getting the scanner ready...'],
+  ]) {
+    const v = cameraView({ phase });
+    assert.equal(v.message, text);
+    assert.equal(v.announce, null);
+    assert.equal(v.focus, null);
+    assert.equal(v.scrollPreview, false);
+  }
+});
+
+test('cameraView: Scanning is announced only (no visible text), button "Stop camera", preview scrolled into view (Rule S2)', () => {
+  const v = cameraView({ phase: 'scanning' });
+  assert.equal(v.message, '');
+  assert.equal(v.announce, 'Camera on. Point it at a barcode.');
+  assert.equal(v.buttonText, 'Stop camera');
+  assert.equal(v.focus, null);
+  assert.equal(v.scrollPreview, true);
+});
+
+test('cameraView: Nothing read in 30 s shows and announces row 11; the camera stays on', () => {
+  const v = cameraView({ phase: 'hint' });
+  assert.equal(v.message, 'No barcode found yet. Move closer, add light, or type the number above.');
+  assert.equal(v.announce, v.message);
+  assert.equal(v.buttonText, 'Stop camera');
+  assert.equal(v.focus, null);
+});
+
+test('cameraView: Camera stopped by person announces "Camera off." only, button "Start camera", focus stays', () => {
+  const v = cameraView({ phase: 'stopped' });
+  assert.equal(v.message, '');
+  assert.equal(v.announce, 'Camera off.');
+  assert.equal(v.buttonText, 'Start camera');
+  assert.equal(v.focus, null);
+});
+
+test('cameraView: Denied, No camera (on click), Busy, Decoder failed: text shown and announced, focus Barcode number', () => {
+  for (const [phase, text] of [
+    ['denied', 'Camera access is blocked. Type the barcode number above, or allow the camera in your browser settings and press Start camera again.'],
+    ['no_camera', 'No camera found. Type the barcode number above.'],
+    ['busy', 'The camera could not start. It may be in use by another app. Close it and press Start camera, or type the barcode number above.'],
+    ['decoder_failed', 'The scanner could not load. Type the barcode number above.'],
+  ]) {
+    const v = cameraView({ phase });
+    assert.equal(v.message, text, phase);
+    assert.equal(v.announce, text, phase);
+    assert.equal(v.focus, 'barcode', phase);
+    assert.equal(v.buttonText, 'Start camera');
+    assert.equal(v.buttonHidden, false);
+  }
+});
+
+test('cameraView: No camera at page load: text shown, not announced, button hidden, focus unchanged (stays on the h1)', () => {
+  const v = cameraView({ phase: 'unsupported' });
+  assert.equal(v.message, 'No camera found. Type the barcode number above.');
+  assert.equal(v.announce, null);
+  assert.equal(v.focus, null);
+  assert.equal(v.buttonHidden, true);
+});
+
+test('cameraView: Camera stopped on leave: row 29 on return, not announced, focus unchanged, button "Start camera"', () => {
+  const v = cameraView({ phase: 'returned' });
+  assert.equal(v.message, 'The camera turned off when you left this page. Press Start camera to scan again.');
+  assert.equal(v.announce, null);
+  assert.equal(v.focus, null);
+  assert.equal(v.buttonText, 'Start camera');
+});
+
+test('cameraView: a code read and the start of a press clear the message and announce nothing', () => {
+  for (const phase of ['read', 'starting']) {
+    const v = cameraView({ phase });
+    assert.equal(v.message, '');
+    assert.equal(v.announce, null);
+    assert.equal(v.focus, null);
+  }
+  assert.throws(() => cameraView({ phase: 'nope' }), /unknown camera phase/);
+});
+
+// ---------- ticket T14: Undone and Undo failed (ux.md rows 27, 28; design.md Rule 125) ----------
+
+test('Undone: Check and add open again with the Barcode line, announcement row 27, focus Expiry date, Add item the only filled (S1)', () => {
+  const v = scanView({ phase: 'undone', digits: D, name: 'Coca-Cola Original' });
+  assert.equal(v.checkOpen, true);
+  assert.equal(v.barcodeLine, `Barcode: ${D}`);
+  assert.equal(v.announce, 'Undone. Coca-Cola Original is not in your list.');
+  assert.equal(v.focus, 'date');
+  assert.equal(v.lookUpClass, OUTLINE);
+  assert.equal(v.alert, null);
+  assert.equal(v.undoAlert, null);
+  assert.equal(v.result, '');
+});
+
+test('Undo failed: row 28 for the role=alert area, nothing announced, focus "Back to the list", Check and add stays closed', () => {
+  const v = scanView({ phase: 'undo_failed', name: 'Coca-Cola Original' });
+  assert.equal(v.undoAlert, 'Could not undo. Coca-Cola Original is still in your list. Remove it from the list instead.');
+  assert.equal(v.announce, null);
+  assert.equal(v.focus, 'back-link');
+  assert.equal(v.checkOpen, false);
+  assert.equal(v.lookUpClass, FILLED);
+  assert.equal(v.result, null, 'the result line is left as it is');
+});

@@ -18,7 +18,7 @@
 <main id="main" tabindex="-1">
 <div id="offline" class="banner" role="alert" hidden><p id="offline-text"></p><button id="retry" class="btn-quiet" type="button">Try again</button></div>
 <h1 id="title" tabindex="-1">Scan a barcode</h1>
-<p class="back"><a href="/app">Back to the list</a></p>
+<p class="back"><a id="back-link" href="/app">Back to the list</a></p>
 <p id="intro">Scan a product's barcode or type its number. We fill in the name; you add the expiry date.</p>
 <p id="counter" class="counter"></p>
 <p id="limit-warning" class="warn" hidden></p>
@@ -50,6 +50,8 @@
 <div id="form-alert" role="alert" class="alert"></div>
 </form>
 </section>
+<div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn" type="button">Undo</button></div>
+<p id="undo-alert" role="alert" class="alert"></p>
 <p id="attribution" class="note">Product data from Open Food Facts</p>
 </main>
 <footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>

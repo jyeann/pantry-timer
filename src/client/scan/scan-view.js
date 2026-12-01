@@ -1,8 +1,8 @@
 // Pure view of the scan page's lookup states (design.md Interfaces scanView, Rules 122, 123; ux.md Screen /app/scan
 // state table, Rule S1). No DOM: the page applies the result with textContent, classes, hidden and focus().
-// Camera texts (rows 8 to 16, 29) stay in the page entry for now (ticket T13).
 // Ticket T12 adds the Check and add helpers: findDuplicate (J33), openState (Limit / Read-only on open) and the
-// Added and Read-only on add phases.
+// Added and Read-only on add phases. Ticket T13 adds cameraView (camera rows 8 to 16 and 29); ticket T14 the Undone
+// and Undo failed phases (rows 27, 28; design.md Rule 125).
 import { SCAN, ITEMS } from '../../shared/copy.js';
 import { normaliseName } from '../../items.js';
 import { PLANS } from '../../shared/plans.js';
@@ -14,14 +14,14 @@ export const OUTLINE = 'btn-outline full';
 /**
  * @typedef {{
  *   phase: 'idle'|'field_error'|'looking_up'|'found'|'unknown'|'failed'|'offline'|'rate_limited'|'cancelled'|'read_only'
- *     |'added'|'read_only_add',
+ *     |'added'|'read_only_add'|'undone'|'undo_failed',
  *   digits?: string, name?: string, fieldError?: string, duplicate?: boolean, source?: 'typed'|'camera',
  *   phrase?: string, suffix?: string,
  *   cameraOn?: boolean, cameraSupported?: boolean
  * }} ScanState
  */
 
-const OPEN = new Set(['found', 'unknown', 'failed', 'offline', 'rate_limited', 'read_only_add']);
+const OPEN = new Set(['found', 'unknown', 'failed', 'offline', 'rate_limited', 'read_only_add', 'undone']);
 
 const key = (name) => normaliseName(name).toLowerCase();
 
@@ -53,7 +53,9 @@ export function openState({ plan, itemCount, readOnly }) {
 /**
  * @param {ScanState} s
  * `result` null means "leave the result line as it is".
- * @returns {{ result: string | null, busy: boolean, announce: string | null, alert: string | null, focus: string | null,
+ * `undoAlert` is the Undo failed text for the role=alert line after the toast (null: leave it as it is).
+ * @returns {{ result: string | null, busy: boolean, announce: string | null, alert: string | null,
+ *   undoAlert: string | null, focus: string | null,
  *   checkOpen: boolean, barcodeLine: string, retryShown: boolean, fieldError: string | null, lookUpClass: string,
  *   lookUpFilled: boolean, cameraClass: string, buttonText: string, startHidden: boolean, typedHidden: boolean,
  *   cameraHidden: boolean, readOnlyShown: boolean }}
@@ -68,6 +70,7 @@ export function scanView(s) {
   let busy = false;
   let readOnlyShown = false;
   let alert = null;
+  let undoAlert = null;
   let scanHidden = false;
   switch (s.phase) {
     case 'idle':
@@ -128,6 +131,17 @@ export function scanView(s) {
       scanHidden = true;
       focus = 'title';
       break;
+    case 'undone':
+      // ux.md state Undone: toast gone, "Check and add" shown again with the same Name and date (the page refills them).
+      announce = SCAN.undone(s.name ?? '');
+      focus = 'date';
+      break;
+    case 'undo_failed':
+      // ux.md state Undo failed: role=alert (Rule 122: no #status write), focus "Back to the list".
+      result = null;
+      undoAlert = SCAN.undoFailed(s.name ?? '');
+      focus = 'back-link';
+      break;
     default:
       throw new Error(`unknown scan phase: ${s.phase}`);
   }
@@ -137,6 +151,7 @@ export function scanView(s) {
     busy,
     announce,
     alert,
+    undoAlert,
     focus,
     checkOpen,
     barcodeLine: checkOpen ? SCAN.barcodeLine(digits) : '',
@@ -151,4 +166,75 @@ export function scanView(s) {
     cameraHidden: scanHidden,
     readOnlyShown,
   };
+}
+
+/**
+ * @typedef {'starting'|'permission'|'loading'|'scanning'|'hint'|'stopped'|'read'|'denied'|'no_camera'|'busy'
+ *   |'decoder_failed'|'unsupported'|'returned'} CameraPhase
+ */
+
+const CAMERA_PROBLEM = Object.freeze({
+  denied: SCAN.denied,
+  no_camera: SCAN.noCamera,
+  busy: SCAN.busy,
+  decoder_failed: SCAN.decoderFailed,
+});
+
+/**
+ * ux.md state table, camera rows (Permission asked to Decoder failed, Camera stopped on leave); design.md Rules 119 to
+ * 123. Pure: the page writes `message` to #camera-msg, `announce` to #status, `buttonText` to the camera button,
+ * hides the button on `buttonHidden`, focuses `focus` (an id) and scrolls the preview on `scrollPreview` (Rule S2).
+ * @param {{phase: CameraPhase}} s
+ * @returns {{message: string, announce: string | null, focus: string | null, buttonText: string,
+ *   buttonHidden: boolean, scrollPreview: boolean}}
+ */
+export function cameraView({ phase }) {
+  let message = '';
+  let announce = null;
+  let focus = null;
+  let on = false;
+  let buttonHidden = false;
+  let scrollPreview = false;
+  switch (phase) {
+    case 'starting': // a press: the old message goes; the browser may not ask at all (granted)
+    case 'read': // Code read: the camera stops; the result line takes over
+      break;
+    case 'permission':
+      message = SCAN.permissionAsked; // row 8, not announced
+      break;
+    case 'loading':
+      message = SCAN.decoderLoading; // row 9, not announced
+      break;
+    case 'scanning':
+      announce = SCAN.scanning; // row 10: announced only (Owner answer 1, ux.md open question 11)
+      on = true;
+      scrollPreview = true; // Rule S2
+      break;
+    case 'hint':
+      message = SCAN.nothingRead; // row 11: shown and announced once; the camera keeps running
+      announce = message;
+      on = true;
+      break;
+    case 'stopped':
+      announce = SCAN.stopped; // row 12
+      break;
+    case 'denied':
+    case 'no_camera':
+    case 'busy':
+    case 'decoder_failed':
+      message = CAMERA_PROBLEM[phase]; // rows 13 to 16 (ux.md J28)
+      announce = message;
+      focus = 'barcode';
+      break;
+    case 'unsupported':
+      message = SCAN.noCamera; // No camera at page load: not announced, focus stays on the h1
+      buttonHidden = true;
+      break;
+    case 'returned':
+      message = SCAN.cameraOffOnReturn; // row 29 (Rule 120): not announced, never restarts the camera
+      break;
+    default:
+      throw new Error(`unknown camera phase: ${phase}`);
+  }
+  return { message, announce, focus, buttonText: on ? SCAN.stopCamera : SCAN.startCamera, buttonHidden, scrollPreview };
 }
