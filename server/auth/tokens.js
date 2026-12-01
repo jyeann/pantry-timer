@@ -12,6 +12,7 @@ const INSERT_UNSUB = "INSERT INTO tokens (token_hash, purpose, user_id, created_
 const FIND_UNSUB = "SELECT user_id FROM tokens WHERE token_hash = ? AND purpose = 'unsubscribe' AND expires_at > ?";
 const DELETE_FOR_USER = 'DELETE FROM tokens WHERE user_id = ?';
 export const UNSUBSCRIBE_TTL_MS = 60 * 24 * 60 * 60 * 1000;
+const PURGE_DEAD = "DELETE FROM tokens WHERE purpose = 'unsubscribe' AND (expires_at <= ? OR used_at IS NOT NULL)";
 const MARK_USED = 'UPDATE tokens SET used_at = ? WHERE token_hash = ?';
 
 /**
@@ -25,6 +26,7 @@ export function createTokenStore({ db, clock }) {
   const insertUnsub = db.prepare(INSERT_UNSUB);
   const findUnsub = db.prepare(FIND_UNSUB);
   const deleteForUser = db.prepare(DELETE_FOR_USER);
+  const purgeDead = db.prepare(PURGE_DEAD);
 
   return {
     /** New reset token; older unused ones of the user are voided (Rule 58). Caller wraps in a transaction. */
@@ -55,6 +57,8 @@ export function createTokenStore({ db, clock }) {
       const row = findUnsub.get(hashToken(token), toIso(clock.nowMs()));
       return row ? row.user_id : null;
     },
+    /** Scheduler tick (design.md 103a (c)): expired or used unsubscribe tokens go; valid ones and reset tokens stay. */
+    purgeDead() { purgeDead.run(toIso(clock.nowMs())); },
     /** Rule 46 step 4. */
     removeAllForUser(userId) { deleteForUser.run(userId); },
     markUsed(tokenHash) {

@@ -479,4 +479,6 @@ export const REMINDER_MAIL = Object.freeze({
   // NEW copy (ux.md J16 gives only the item lines), needs a human.
   intro: 'These items are within your Eat first window today:',
   link: 'Turn off these reminders',
+  // NEW copy, needs a human: lead-in of the absolute app link in the body.
+  open: 'Open Pantry Timer',
 });

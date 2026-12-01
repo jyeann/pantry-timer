@@ -58,6 +58,8 @@ export function createAccountService({ db, clock, sessions, tokens, outbox, prod
     resetIp: createWindowLimiter({ clock, limit: 50, windowMs: 10 * MINUTE }),
   };
 
+  const limiters = Object.values(limits);
+
   function hitOrThrow(limiter, key, context) {
     const r = limiter.hit(key);
     if (!r.ok) throw rateLimited(r.retryAfterSeconds, context);
@@ -78,6 +80,7 @@ export function createAccountService({ db, clock, sessions, tokens, outbox, prod
   }
 
   return {
+    limiters,
     /**
      * POST /api/users. Creates the user, a household named after them and the owner membership in one transaction.
      * With a valid `invite` the user joins that household as member instead; with an invalid one they get their own

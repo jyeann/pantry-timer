@@ -10,7 +10,7 @@ import { createClock } from './clock.js';
 import { openDatabase } from './db.js';
 import { createLogger } from './log.js';
 import { createRouter } from './http/router.js';
-import { applySecurityHeaders, isAllowedHost, isSameOrigin } from './http/security.js';
+import { applySecurityHeaders, isAllowedHost, isSameOrigin, allowedOrigins } from './http/security.js';
 import { BODY_LIMITS, readBody, parseJsonObject } from './http/body.js';
 import { HttpError, sendJson, sendError, sendBuffer, sendRedirect, errorBody } from './http/respond.js';
 import { resolvePage, NOT_FOUND } from './http/pages.js';
@@ -101,9 +101,10 @@ export async function startServer(options = {}) {
   const account = createAccountService({ db, clock, sessions, tokens, outbox, production, log, invites: household });
   const billing = createBillingService({ db, clock, provider });
   const settings = createSettingsService({ db, clock, sessions, tokens, provider, production });
-  const reminders = createReminderService({ db, clock, tokens, outbox });
+  const limiters = [...account.limiters, ...household.limiters, ...settings.limiters];
+  const reminders = createReminderService({ db, clock, tokens, outbox, origin: () => ctx.origin });
   const exporter = createExportService({ items, users: createUserRepo(db), clock });
-  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true })], log });
+  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of limiters) l.purge(); tokens.purgeDead(); }], log });
 
   const router = createRouter();
   registerAccountRoutes(router, { account, settings, production });
@@ -147,7 +148,9 @@ export async function startServer(options = {}) {
     server.closeAllConnections();
   });
 
-  return { server, url: ctx.origin, origin: ctx.origin, db, clock, config, router, pageHooks: ctx.pageHooks, outbox, close };
+  return { server, url: ctx.origin, origin: ctx.origin, db, clock, config, router, pageHooks: ctx.pageHooks, outbox, close,
+    /** Total keys held by every in-memory limiter (test seam for the tick purge, design.md 103a (c)). */
+    rateLimitKeyCount: () => limiters.reduce((n, l) => n + l.size(), 0) };
 }
 
 function sendPage(ctx, res, name, status) {
@@ -175,7 +178,7 @@ async function handleApi(ctx, req, res, url, state) {
   state.route = m.pattern;
   let body = {};
   if (WRITE_METHODS.has(req.method)) {
-    if (!m.options.skipOrigin && !isSameOrigin(req.headers, ctx.origin)) throw new HttpError(403, 'csrf_failed');
+    if (!m.options.skipOrigin && !isSameOrigin(req.headers, ctx.origin, allowedOrigins(ctx.port))) throw new HttpError(403, 'csrf_failed');
     const buf = await readBody(req, BODY_LIMITS[m.options.bodyLimit ?? 'default']);
     body = m.options.rawBody ? buf : parseJsonObject(buf, req.headers['content-type']);
   }

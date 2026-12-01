@@ -31,19 +31,25 @@ export function localHour(now, timeZone) {
  * @param {number} windowDays
  */
 export function dueLines(items, today, windowDays) {
+  return dueItems(items, today, windowDays).map((i) => i.line);
+}
+
+/** Like dueLines but each entry also carries the item's expiry date (listed on the line after the item line). */
+export function dueItems(items, today, windowDays) {
   const out = [];
   for (const i of items) {
     const s = statusForWindow(daysBetween(today, i.expiry), windowDays);
-    if (s.eatFirst) out.push(`${i.name}, ${s.phrase}`);
+    if (s.eatFirst) out.push({ line: `${i.name}, ${s.phrase}`, expiry: i.expiry });
   }
   return out;
 }
 
 /**
  * @param {{db: import('node:sqlite').DatabaseSync, clock: {now: () => Date, nowIso: () => string},
- *   tokens: {issueUnsubscribe: (userId: number) => string}, outbox: {write: (msg: object) => unknown}}} deps
+ *   tokens: {issueUnsubscribe: (userId: number) => string}, outbox: {write: (msg: object) => unknown},
+ *   origin?: string | (() => string)}} deps origin: absolute origin of the app for the link in the email body
  */
-export function createReminderService({ db, clock, tokens, outbox }) {
+export function createReminderService({ db, clock, tokens, outbox, origin = '' }) {
   const items = createItemRepo(db);
   const candidates = db.prepare(CANDIDATES);
   const sent = db.prepare(SENT);
@@ -65,12 +71,16 @@ export function createReminderService({ db, clock, tokens, outbox }) {
       if (effectivePlan(sub, nowIso) !== 'household') continue;
       const today = todayInZone(now, u.time_zone);
       if (scheduled && (localHour(now, u.time_zone) < 8 || sent.get(u.id, today))) continue;
-      const lines = dueLines(items.list(u.household_id), today, u.eat_first_days);
-      if (!lines.length) continue;
+      const due = dueItems(items.list(u.household_id), today, u.eat_first_days);
+      if (!due.length) continue;
+      const lines = due.map((d) => d.line);
       if (scheduled) insertSent.run(u.id, today, nowIso, lines.length);
       else upsertSent.run(u.id, today, nowIso, lines.length);
       try {
-        outbox.write(reminderMessage({ to: u.email, lines, token: tokens.issueUnsubscribe(u.id) }));
+        outbox.write(reminderMessage({
+          to: u.email, lines, expiries: due.map((d) => d.expiry), token: tokens.issueUnsubscribe(u.id),
+          origin: typeof origin === 'function' ? origin() : origin,
+        }));
       } catch (err) {
         if (scheduled) deleteSent.run(u.id, today);
         throw err;

@@ -38,6 +38,8 @@ export function createSettingsService({ db, clock, sessions, tokens, provider = 
   // Rule 57: account deletion, 5 failures per user per 10 minutes. Reminders off: 60 per IP per minute.
   const deleteFailures = createWindowLimiter({ clock, limit: 5, windowMs: 10 * MINUTE });
   const unsubscribeIp = createWindowLimiter({ clock, limit: 60, windowMs: MINUTE });
+  // Rule 57 (103a (a)): wrong current password on POST /api/me/password, 5 per user per 10 minutes, separate from deletion.
+  const passwordFailures = createWindowLimiter({ clock, limit: 5, windowMs: 10 * MINUTE });
 
   const planOf = (userId) => {
     const m = households.membershipOf(userId);
@@ -45,6 +47,7 @@ export function createSettingsService({ db, clock, sessions, tokens, provider = 
   };
 
   return {
+    limiters: [deleteFailures, unsubscribeIp, passwordFailures],
     /**
      * PATCH /api/me (Rule 69): every field is checked before anything is stored.
      * @param {number} userId
@@ -80,9 +83,16 @@ export function createSettingsService({ db, clock, sessions, tokens, provider = 
      * @returns {Promise<{token: string, csrfToken: string}>}
      */
     async changePassword(userId, body, oldToken) {
+      const key = String(userId);
+      const blocked = passwordFailures.blockedFor(key);
+      if (blocked) throw rateLimited(blocked, 'password');
       const user = users.byId(userId);
       const current = typeof body.currentPassword === 'string' ? body.currentPassword : '';
-      if (!(await verifyPassword(current, user.password_hash, { production }))) throw new HttpError(400, 'wrong_password');
+      if (!(await verifyPassword(current, user.password_hash, { production }))) {
+        passwordFailures.hit(key);
+        throw new HttpError(400, 'wrong_password');
+      }
+      passwordFailures.clear(key);
       const problem = passwordProblem(typeof body.newPassword === 'string' ? body.newPassword : '');
       if (problem) {
         const p = { field: 'password', code: problem.code };

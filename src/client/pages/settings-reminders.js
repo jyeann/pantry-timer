@@ -16,10 +16,12 @@ export async function createPage({ doc = document, api = createApi(), navigate =
   const { user, household } = me.body;
   const sw = $('switch');
   const state = $('switch-state');
-  let on = user.remindersOn;
+  // The stored flag defaults to on, but the switch must not claim On when the plan does not send reminders (reviews.md row 11).
+  const planAllows = Boolean(household && household.plan === 'household');
+  let on = user.remindersOn && planAllows;
   renderSwitch(sw, state, on);
   $('sent-at').textContent = SETTINGS.sentAt(user.timeZone);
-  if (!household || household.plan !== 'household') $('locked').hidden = false;
+  if (!planAllows) $('locked').hidden = false;
 
   mountAccountMenu({
     doc,
@@ -37,7 +39,7 @@ export async function createPage({ doc = document, api = createApi(), navigate =
     let r;
     try { r = await api.request('PATCH', '/api/me', { remindersOn: !on }); } catch { r = { status: 0, body: null }; }
     if (r.status === 200) {
-      on = r.body.user.remindersOn;
+      on = r.body.user.remindersOn && planAllows;
       renderSwitch(sw, state, on);
       showText($('saved'), SETTINGS.saved);
       return;

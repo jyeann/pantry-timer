@@ -24,13 +24,16 @@ export function inviteMessage({ to, token, ownerLabel, householdName }) {
 }
 
 /** Daily reminder (Rules 88, 90): one line per due item, ending with the unsubscribe link. */
-export function reminderMessage({ to, lines, token }) {
+export function reminderMessage({ to, lines, token, expiries = [], origin = '' }) {
   const href = `/reminders/off?token=${token}`;
+  // Each item line is followed by its expiry date (YYYY-MM-DD); the item line itself stays exactly "<name>, <phrase>".
+  const body = lines.flatMap((line, i) => (expiries[i] ? [line, `Expires ${expiries[i]}`] : [line]));
+  const open = origin ? `\n${REMINDER_MAIL.open}: ${origin}/app\n` : '';
   return {
     kind: 'reminder',
     to,
     subject: REMINDER_MAIL.subject(lines.length),
-    text: `${REMINDER_MAIL.intro}\n\n${lines.join('\n')}\n`,
+    text: `${REMINDER_MAIL.intro}\n\n${body.join('\n')}\n${open}`,
     links: [{ text: REMINDER_MAIL.link, href }],
     headers: { 'List-Unsubscribe': `<${href}>` },
   };

@@ -15,12 +15,12 @@ export function readNotice(search, params) {
 }
 
 /**
- * Whether a notice is also written to the status region. ux.md J10.4 asks only for the visible banner after
- * joining, so that sentence is not repeated in the status region; J2.3 and J14.3 ask for both.
+ * Whether a notice is also written to the status region. Every notice is: the visible banner alone is not
+ * announced to screen readers (reviews.md row 5, which restores the "You joined ..." announcement).
  * @param {string} key
  */
 export function announcesNotice(key) {
-  return key !== 'joined';
+  return typeof key === 'string' && key !== '';
 }
 
 /** Remove `notice` from the address bar after showing it (Rule 62). */

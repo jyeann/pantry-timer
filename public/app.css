@@ -38,7 +38,7 @@ button{font:inherit}
 .wide,.add{width:100%}
 ul.list,#list{list-style:none;margin:0;padding:0}
 .item,#list li{padding:1rem 0;border-bottom:1px solid var(--line)}
-.tape{display:inline-block;background:var(--tape);color:var(--tape-ink);font:700 20px/1.2 ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;padding:.3rem 1rem .35rem;transform:rotate(-1.2deg);clip-path:polygon(2% 0,98% 4%,100% 50%,97% 100%,1% 96%,0 45%);margin:0 0 .4rem}
+.tape{display:block;width:fit-content;max-width:100%;background:var(--tape);color:var(--tape-ink);font:700 20px/1.2 ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;padding:.3rem 1rem .35rem;transform:rotate(-1.2deg);clip-path:polygon(2% 0,98% 4%,100% 50%,97% 100%,1% 96%,0 45%);margin:0 0 .4rem}
 .item:nth-child(even) .tape{transform:rotate(.8deg)}
 .name{font-size:20px;font-weight:700;overflow-wrap:anywhere;margin-right:.35rem}
 .badge{display:inline-block;font-size:14px;font-weight:700;padding:0 .5rem;border-radius:4px;margin-right:.25rem;border:2px solid var(--marker);vertical-align:.15em}
@@ -107,7 +107,7 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 .dialog{position:fixed;left:1rem;right:1rem;top:15%;max-width:30rem;margin:0 auto;padding:1rem 1.25rem;background:var(--field);color:var(--marker);border:2px solid var(--marker);border-radius:8px;z-index:10;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
 .dialog h2{margin:0 0 .5rem}
 .members-table{display:none;width:100%;border-collapse:collapse;margin:0 0 1rem}
-.members-table th,.members-table td{text-align:left;vertical-align:top;padding:.5rem .5rem .5rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.members-table th,.members-table td{text-align:left;vertical-align:top;padding:.5rem .5rem .5rem 0;border-bottom:1px solid var(--line);overflow-wrap:break-word;word-break:normal}
 .members-table thead th{font-size:14px;color:var(--pencil)}
 .cards{list-style:none;margin:0 0 1rem;padding:0}
 .card{padding:.75rem 0;border-bottom:1px solid var(--line)}

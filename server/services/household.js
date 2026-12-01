@@ -51,6 +51,7 @@ export function createHouseholdService({ db, clock, outbox, provider, log }) {
     join: createWindowLimiter({ clock, limit: 60, windowMs: MINUTE }),
     emailed: createWindowLimiter({ clock, limit: 20, windowMs: DAY }),
   };
+  const limiters = Object.values(limits);
   const hitOrThrow = (limiter, key) => {
     const r = limiter.hit(key);
     if (!r.ok) throw rateLimited(r.retryAfterSeconds);
@@ -147,6 +148,7 @@ export function createHouseholdService({ db, clock, outbox, provider, log }) {
   }
 
   return {
+    limiters,
     resolve,
     admit,
 

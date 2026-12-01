@@ -31,6 +31,15 @@ export function createWindowLimiter({ clock, limit, windowMs }) {
       hits.set(key, list);
       return { ok: true, retryAfterSeconds: 0 };
     },
+    /** Forget a key (a success clears its failures). */
+    clear(key) { hits.delete(key); },
+    /** Number of keys held. */
+    size() { return hits.size; },
+    /** Drop keys whose hits are all outside the window (design.md 103a (c)). */
+    purge() {
+      const now = clock.nowMs();
+      for (const key of [...hits.keys()]) recent(key, now);
+    },
   };
 }
 
@@ -73,6 +82,18 @@ export function createSignInLimiter({ clock }) {
     succeed(email) {
       failures.delete(email);
       lockedUntil.delete(email);
+    },
+    /** Number of keys held (failure lists and live locks). */
+    size() { return failures.size + lockedUntil.size; },
+    /** Drop failure lists with no recent failure and locks that have ended. */
+    purge() {
+      const now = clock.nowMs();
+      for (const [email, list] of [...failures]) {
+        if (!list.some((t) => now - t < SIGNIN_WINDOW_MS)) failures.delete(email);
+      }
+      for (const [email, until] of [...lockedUntil]) {
+        if (until <= now) lockedUntil.delete(email);
+      }
     },
   };
 }

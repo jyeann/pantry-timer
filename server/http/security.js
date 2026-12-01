@@ -19,6 +19,11 @@ export function applySecurityHeaders(res) {
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
 }
 
+/** Both origins Rule 32 allows for `port`: 127.0.0.1 first. */
+export function allowedOrigins(port) {
+  return [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
+}
+
 /**
  * DNS-rebinding guard (Rule 32): only 127.0.0.1:<port> or localhost:<port>.
  * @param {string | undefined} host
@@ -32,9 +37,10 @@ export function isAllowedHost(host, port) {
  * Rule 55 step 1: Origin equals the server origin; with no Origin, Sec-Fetch-Site must be same-origin.
  * @param {Record<string, string | string[] | undefined>} headers lower-case request headers
  * @param {string} origin e.g. http://127.0.0.1:4000
+ * @param {string[]} [alsoAllowed] other accepted origins (the localhost twin, Rule 55 as amended in 103a (b))
  */
-export function isSameOrigin(headers, origin) {
+export function isSameOrigin(headers, origin, alsoAllowed = []) {
   const o = headers.origin;
-  if (o !== undefined) return o === origin;
+  if (o !== undefined) return o === origin || alsoAllowed.includes(o);
   return headers['sec-fetch-site'] === 'same-origin';
 }

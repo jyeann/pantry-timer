@@ -20,7 +20,7 @@ export function runReminders({ env = process.env, scheduled = false } = {}) {
   try {
     const outbox = createOutbox({ path: config.outboxPath, clock });
     const tokens = createTokenStore({ db, clock });
-    return createReminderService({ db, clock, tokens, outbox }).run({ scheduled });
+    return createReminderService({ db, clock, tokens, outbox, origin: `http://127.0.0.1:${config.port || 4000}` }).run({ scheduled });
   } finally {
     db.close();
   }
