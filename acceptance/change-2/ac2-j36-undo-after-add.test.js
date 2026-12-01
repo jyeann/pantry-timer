@@ -406,3 +406,32 @@ test('G5: keyboard Undo (Enter, Space) with a newer Check and add open moves foc
   }
   await t.close();
 });
+
+// ---------- G9 (docs/product/pantry-timer/changes/2/review-round-2.md, section "G9") ----------
+
+test('G9: typing the next number while a keyboard Undo is still running: Undone is announced but the form is not refilled and focus stays in Barcode number', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'g9-j36@test.local', 'Gu');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  const id = (await (await addOnScan(page, 3)).json()).item.id;
+
+  const hold = await keyboardUndoHeld(page, id, 'Enter');
+  await expect(barcodeField(page)).toBeFocused(); // review-round-2.md G5 "else to Barcode number"
+  await page.keyboard.type('4006381333931'); // the next barcode, typed while the DELETE is still running
+  await hold.release();
+
+  await expect(statusRegion(page)).toHaveText(UNDONE); // review-round-2.md G9 (a) "announce Undone. <name> is not in your list."
+  await expect.poll(() => deletesOf(t, id).length).toBe(1);
+  await expect(barcodeField(page)).toHaveValue('4006381333931'); // G9: no digit lands anywhere else
+  await expect(barcodeField(page)).toBeFocused(); // G9 (a) "do NOT move focus"
+  // G9 (a) "do NOT refill the form": Check and add stays closed; if it is shown, its Expiry date is not the undone +3.
+  if (await checkHeading(page).isVisible()) {
+    await expect(dateField(page)).not.toHaveValue(plusDays(3));
+    await expect(nameField(page)).not.toHaveValue(NAME);
+  } else {
+    await expect(dateField(page)).toBeHidden();
+  }
+  await t.close();
+});
