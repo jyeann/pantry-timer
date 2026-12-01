@@ -11,8 +11,9 @@ import {
 } from './helpers.js';
 import {
   typedFound, addOnScan, shown, barcodeField, lookUpButton, startCameraButton, stopCameraButton, undoButton,
-  attribution, foundVisible, LIMIT_MSG, OFFLINE_BANNER, ADDING_PAUSED, checkHeading,
+  attribution, foundVisible, LIMIT_MSG, OFFLINE_BANNER, ADDING_PAUSED, checkHeading, holdRequests,
 } from './a2-extra.js';
+import { LOOKUP_PATH } from './helpers.js';
 import { dateField, addButton, plusDays, requestsMatching } from './helpers.js';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag22aa']; // ux.md AC-J38
@@ -250,5 +251,32 @@ test('axe: Offline with Check and add open has no violations in light and dark',
   const t = await newPage(app);
   await offlineWithCheckOpen(t, 'of-j38i@test.local');
   await expectNoAxeViolations(t.page, 'Offline with Check and add open'); // review round 1 new state; ux.md AC-J38 tags
+  await t.close();
+});
+
+// ---------- review round 2 (docs/product/pantry-timer/changes/2/review-round-2.md), new checks ----------
+
+test('G8: while a lookup runs, the aria-disabled "Add item" is described by the "Looking up ..." result line', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'g8-j38@test.local', 'Ga');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME); // Check and add open (review-round-1.md F1: it stays open during a new lookup)
+  const hold = await holdRequests(page, 'POST', LOOKUP_PATH);
+  await barcodeField(page).fill('96385074');
+  await lookUpButton(page).click();
+  await hold.held;
+  await expect(shown(page, 'Looking up 96385074...')).toBeVisible(); // ux.md copy row 19
+  await expect(addButton(page)).toHaveAttribute('aria-disabled', 'true'); // review-round-1.md F1
+  // review-round-2.md G8 "the disabled Add item points aria-describedby at #result (no new string)".
+  const describedByLookingUp = await addButton(page).evaluate((b) => (b.getAttribute('aria-describedby') || '')
+    .split(/\s+/).filter(Boolean).some((id) => {
+      const el = document.getElementById(id);
+      return el !== null && el.textContent.trim() === 'Looking up 96385074...';
+    }));
+  assert.equal(describedByLookingUp, true, 'G8: aria-describedby of "Add item" names the element whose text is "Looking up 96385074..."');
+  await expect(addButton(page)).toHaveAccessibleDescription(/Looking up 96385074\.\.\./);
+  await hold.release();
+  await expect(shown(page, foundVisible('Mints'))).toBeVisible();
   await t.close();
 });

@@ -312,3 +312,44 @@ export function aimingFrames(page) {
     return { video: true, heading: true, frames };
   });
 }
+
+// ---------- review round 2 (docs/product/pantry-timer/changes/2/review-round-2.md G7) ----------
+
+/**
+ * Shadows on the aiming frame (review-round-2.md G7 "thin dark outline (text-shadow or drop-shadow ring)"): for every
+ * frame found by the same rule as aimingFrames(), the text-shadow, box-shadow and drop-shadow filters of the frame,
+ * its descendants and their ::before/::after, with whether each names a dark colour (relative luminance < 0.5).
+ */
+export function aimingFrameShadows(page) {
+  return page.evaluate(() => {
+    const video = document.querySelector('video[aria-label="Camera preview"]');
+    const heading = [...document.querySelectorAll('h2')].find((h) => h.textContent.trim() === 'Or use the camera');
+    if (!video || !heading) return [];
+    const v = video.getBoundingClientRect();
+    const overlaps = (r) => r.width > 0 && r.height > 0 && r.left < v.right && r.right > v.left && r.top < v.bottom && r.bottom > v.top;
+    const frames = [...document.querySelectorAll('main [aria-hidden="true"]')]
+      .filter((el) => el !== video && !el.contains(video))
+      .filter((el) => heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .filter((el) => overlaps(el.getBoundingClientRect()));
+    const dark = (s) => {
+      const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(s);
+      if (!m) return /black/.test(s);
+      const lin = (c) => { const x = c / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * lin(+m[1]) + 0.7152 * lin(+m[2]) + 0.0722 * lin(+m[3]) < 0.5;
+    };
+    const out = [];
+    for (const f of frames) {
+      for (const n of [f, ...f.querySelectorAll('*')]) {
+        for (const pseudo of [null, '::before', '::after']) {
+          const cs = getComputedStyle(n, pseudo);
+          for (const [prop, val] of [['text-shadow', cs.textShadow], ['box-shadow', cs.boxShadow], ['filter', cs.filter]]) {
+            if (!val || val === 'none') continue;
+            if (prop === 'filter' && !/drop-shadow/.test(val)) continue;
+            out.push({ prop, val, dark: dark(val) });
+          }
+        }
+      }
+    }
+    return out;
+  });
+}

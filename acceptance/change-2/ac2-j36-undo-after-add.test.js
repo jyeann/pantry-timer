@@ -77,11 +77,15 @@ test('after a scanned add the toast offers Undo next after "Check and add"; Ctrl
   await addButton(page).click();
   assert.equal((await second).status(), 201);
   await expect(shown(page, addedToast(NAME))).toBeVisible();
+  // AMEND review-round-2.md G4: Ctrl+Z in the EMPTY Barcode number field now undoes; in a NON-empty field it stays a
+  // text edit, so the "nothing happens" check types digits first.
   await barcodeField(page).focus();
+  await page.keyboard.type('5449');
   await page.keyboard.press('Control+z');
-  await expect(undoButton(page)).toBeVisible(); // change-1 Rule 73: Ctrl+Z ignored in a text field
+  await expect(undoButton(page)).toBeVisible(); // review-round-2.md G4 "In a non-empty Barcode number field ... it stays a text edit"
   await expect(statusRegion(page)).toHaveText(addedAnnounced(NAME, '3 days left'));
-  assert.equal(allDeletes(t).length, 1, 'no DELETE from Ctrl+Z in the field');
+  assert.equal(allDeletes(t).length, 1, 'no DELETE from Ctrl+Z in a non-empty field');
+  await barcodeField(page).fill('');
 
   // "runFor(20000) with focus on body: toast gone, no DELETE, the item is on /app."
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -315,5 +319,90 @@ test('F3 (LEAD decision): clicking Undo while a newer lookup is running moves fo
   await hold.release();
   await expect(shown(page, foundVisible('Mints'))).toBeVisible();
   await expect(nameField(page)).toHaveValue('Mints');
+  await t.close();
+});
+
+// ---------- review round 2 (docs/product/pantry-timer/changes/2/review-round-2.md), new checks ----------
+
+test('G4: after Added, Ctrl+Z and Meta+Z in the empty Barcode number field undo the last add; with digits typed, or in Name, they do not', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'g4-j36@test.local', 'Ga');
+  await toScan(page);
+
+  for (const key of ['Control+z', 'Meta+z']) {
+    await typedFound(page, '5449000000996', NAME);
+    const id = (await (await addOnScan(page, 3)).json()).item.id;
+    await expect(barcodeField(page)).toBeFocused(); // ux.md state Added: focus "Barcode number" (cleared)
+    await expect(barcodeField(page)).toHaveValue('');
+    await page.keyboard.press(key);
+    // review-round-2.md G4 "Ctrl+Z / Cmd+Z undoes the last add when focus is in the Barcode number field AND that field is EMPTY".
+    await expect(statusRegion(page)).toHaveText(UNDONE, { message: `G4 with ${key}` });
+    await expect.poll(() => deletesOf(t, id).length, { message: `G4: exactly one DELETE with ${key}` }).toBe(1);
+    await expect(undoButton(page)).toHaveCount(0);
+    await cancelButton(page).click(); // Undone refilled the form (Rule 125); close it for the next round
+  }
+
+  // review-round-2.md G4 "In a non-empty Barcode number field, in Name or in Expiry date it stays a text edit".
+  await typedFound(page, '5449000000996', NAME);
+  assert.equal((await addOnScan(page, 3)).status(), 201);
+  const before = allDeletes(t).length;
+  await barcodeField(page).focus();
+  await page.keyboard.type('96385');
+  await page.keyboard.press('Control+z');
+  await expect(undoButton(page)).toBeVisible();
+  assert.equal(allDeletes(t).length, before, 'G4: no DELETE from Ctrl+Z in a non-empty Barcode number field');
+  await t.close();
+});
+
+/** Hold the DELETE of `id`, press `key` on the focused Undo button, and return the hold (review-round-2.md G5). */
+async function keyboardUndoHeld(page, id, key) {
+  const hold = await holdRequests(page, 'DELETE', `/api/items/${id}`);
+  await undoButton(page).focus();
+  await page.keyboard.press(key);
+  await hold.held;
+  return hold;
+}
+
+const activeIsBody = (page) => page.evaluate(() => document.activeElement === document.body || document.activeElement === null);
+
+test('G5: keyboard Undo (Enter, Space) with no newer form moves focus to Barcode number while the DELETE runs, then Undone focuses Expiry date', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'g5a-j36@test.local', 'Ge');
+  await toScan(page);
+  for (const key of ['Enter', 'Space']) {
+    await typedFound(page, '5449000000996', NAME);
+    const id = (await (await addOnScan(page, 3)).json()).item.id;
+    const hold = await keyboardUndoHeld(page, id, key);
+    assert.equal(await activeIsBody(page), false, `G5 (${key}): focus is never on body while the DELETE runs`);
+    await expect(barcodeField(page)).toBeFocused(); // review-round-2.md G5 "else to Barcode number"
+    await hold.release();
+    await expect(statusRegion(page)).toHaveText(UNDONE);
+    await expect(dateField(page)).toBeFocused(); // review-round-2.md G5 "The Undone-refill behaviour of Rule 125 (focus to Expiry date) is unchanged"
+    await expect(nameField(page)).toHaveValue(NAME);
+    await cancelButton(page).click();
+  }
+  await t.close();
+});
+
+test('G5: keyboard Undo (Enter, Space) with a newer Check and add open moves focus to its Expiry date while the DELETE runs and keeps the form', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'g5b-j36@test.local', 'Gi');
+  await toScan(page);
+  for (const key of ['Enter', 'Space']) {
+    await typedFound(page, '5449000000996', NAME);
+    const id = (await (await addOnScan(page, 3)).json()).item.id;
+    await typedFound(page, '96385074', 'Mints'); // a newer Check and add
+    const hold = await keyboardUndoHeld(page, id, key);
+    assert.equal(await activeIsBody(page), false, `G5 (${key}): focus is never on body while the DELETE runs`);
+    await expect(dateField(page)).toBeFocused(); // review-round-2.md G5 "to Expiry date if a newer Check and add is open"
+    await hold.release();
+    await expect(statusRegion(page)).toHaveText(UNDONE);
+    await expect(dateField(page)).toBeFocused();
+    await expect(nameField(page)).toHaveValue('Mints'); // review-round-1.md F3: not refilled
+    await cancelButton(page).click();
+  }
   await t.close();
 });

@@ -3,12 +3,13 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startApp, expect, TEST_OPTS, nameField, dateField, addButton, statusRegion, requestsMatching, plusDays,
-  fakeCamera, nativeDetector, LOOKUP_PATH,
+  fakeCamera, nativeDetector, LOOKUP_PATH, lookupRequests,
 } from './helpers.js';
 import {
   openScan, barcodeField, lookUpButton, startCameraButton, cancelButton, backLink, checkHeading, shownText, listRow,
   typeNumber, fillDate, filledButtonsInMain, expectFilled, expectOutline, holdRoute, resultLine,
 } from './a1-extra.js';
+
 
 const CODE = '5449000000996'; // ux.md AC-J29
 const COLA = 'Coca-Cola Original'; // ux.md:238
@@ -151,15 +152,95 @@ test('F1: a new lookup with different digits while "Check and add" is open keeps
   await t.close();
 });
 
-test('F1: a field error while "Check and add" is open does not hide the section', TEST_OPTS, async () => {
+// AMEND review-round-2.md G1 (narrows review-round-1.md F1 "field error keeps the section"; old ux.md:56): this test
+// used '1234567' (DIFFERENT digits), which G1 now makes close the section; that case moved to the G1 tests below.
+// G1's kept case is "same digits (only spaces or hyphens differ)"; such input always passes validation (the open
+// barcode is valid), so the reachable same-digits case is a Look up with spaced same digits: no field error, section kept.
+test('G1 (was F1): the same digits with spaces while "Check and add" is open keep the section', TEST_OPTS, async () => {
   const t = await openScan(app, 'ana-j29-f1-err');
   const { page } = t;
   await typedFound(page);
-  await typeNumber(page, '1234567'); // ux.md AC-J25.2
-  await expect(shownText(page, 'A barcode number has 8, 12 or 13 digits. Yours has 7.')).toBeVisible(); // ux.md:109
-  await expect(barcodeField(page)).toBeFocused(); // ux.md:111
-  await expect(checkHeading(page)).toBeVisible(); // review-round-1.md F1 "NOT hidden by ... field error"
+  await typeNumber(page, '5 449000-000996'); // review-round-2.md G1 "only spaces or hyphens differ"
+  await expect(shownText(page, FOUND_SHOWN)).toBeVisible(); // ux.md:79
+  await expect(barcodeField(page)).not.toHaveAttribute('aria-invalid', 'true'); // no field error (ux.md:106 strips spaces and hyphens)
+  await expect(checkHeading(page)).toBeVisible(); // review-round-2.md G1 "keeps the section"
+  await expect(shownText(page, `Barcode: ${CODE}`)).toBeVisible();
   await expect(nameField(page)).toBeVisible();
   await expect(addButton(page)).toBeVisible();
+  await t.close();
+});
+
+// ---------- review round 2 (docs/product/pantry-timer/changes/2/review-round-2.md G1, G2) ----------
+
+const MILK_CODE = '4006381333931'; // valid GTIN (design.md Rule 104); answered as "Milk" by a fixture override below
+const milkAnswer = { status: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: MILK_CODE, status: 1, product: { product_name: 'Milk' } }) };
+
+test('G1: a wrong check digit for DIFFERENT digits closes and clears the open "Check and add": field error shown, nothing can add Milk', TEST_OPTS, async () => {
+  app.fixture.answer(MILK_CODE, milkAnswer);
+  const t = await openScan(app, 'ana-j29-g1-diff');
+  const { page } = t;
+  await typeNumber(page, MILK_CODE);
+  await expect(shownText(page, 'Found: Milk. Check the name, then enter the expiry date.')).toBeVisible(); // ux.md:79
+  await expect(nameField(page)).toHaveValue('Milk');
+
+  await typeNumber(page, '5449000000990'); // wrong check digit (design.md Rule 104; 5449000000996 is the valid one)
+  await expect(shownText(page, 'The last digit does not match the others. Check each digit and try again.')).toBeVisible(); // ux.md:110
+  await expect(barcodeField(page)).toBeFocused(); // review-round-2.md G1 "Focus stays on the field error as today"
+  await expect(checkHeading(page)).toHaveCount(0); // review-round-2.md G1 "closes ... that section"
+  await expect(shownText(page, `Barcode: ${MILK_CODE}`)).toHaveCount(0); // G1 clears the Barcode line
+  await expect(nameField(page)).toHaveCount(0); // closed: Name not shown
+  // G1 "Add item can never add a product the person has moved away from": a date + Enter, wherever it can go, adds nothing.
+  if (await dateField(page).isVisible()) {
+    await fillDate(page, 3);
+    await page.keyboard.press('Enter');
+  }
+  await barcodeField(page).focus();
+  await page.keyboard.press('Enter'); // Enter in the (invalid) field: another field error, never an add
+  await expect(shownText(page, 'The last digit does not match the others. Check each digit and try again.')).toBeVisible();
+  assert.equal(requestsMatching(t, 'POST', /^\/api\/items$/).length, 0, 'review-round-2.md G1: Milk is never added');
+
+  // G1 "clears that section (Name, Expiry date, ...)": the next lookup starts from an empty form.
+  await typeNumber(page, '8000000000002'); // ux.md:241 Unknown
+  await expect(nameField(page)).toHaveValue('');
+  await expect(dateField(page)).toHaveValue('');
+  await t.close();
+});
+
+test('G2: Look up with DIFFERENT digits while a lookup runs replaces it; the old answer released later changes nothing; the SAME digits while running send nothing', TEST_OPTS, async () => {
+  const t = await openScan(app, 'ana-j29-g2');
+  const { page } = t;
+  let first = null;
+  const holdFirst = (route) => { if (!first) { first = route; return undefined; } return route.continue(); };
+  await page.route(`**${LOOKUP_PATH}`, holdFirst);
+
+  await typeNumber(page, '8000000000002'); // ux.md:241 Unknown, held at the route
+  await expect.poll(() => first !== null, { message: 'the first lookup was sent' }).toBe(true);
+  await typeNumber(page, CODE); // review-round-2.md G2 "DIFFERENT digits ... REPLACES it ... the new lookup starts"
+  await expect.poll(() => lookupRequests(t).length, { message: 'G2: the new lookup is sent' }).toBe(2);
+  assert.deepEqual(JSON.parse(lookupRequests(t)[1].body), { barcode: CODE });
+  await expect(shownText(page, FOUND_SHOWN)).toBeVisible(); // ux.md:79
+  await expect(nameField(page)).toHaveValue(COLA);
+
+  const oldAnswer = page.waitForResponse((r) => r.request() === first.request());
+  await first.continue(); // G2 "the old answer is ignored"
+  await (await oldAnswer).finished();
+  // Sync point: one more same-origin round trip from the page, so the late answer's body and handler have run.
+  await page.evaluate(() => fetch('/api/me').then((r) => r.text()));
+  await expect(shownText(page, FOUND_SHOWN)).toBeVisible();
+  await expect(shownText(page, 'No product name found for 8000000000002. Type the name, then enter the expiry date.')).toHaveCount(0); // ux.md:80
+  await expect(nameField(page)).toHaveValue(COLA);
+  await expect(shownText(page, `Barcode: ${CODE}`)).toBeVisible();
+  await page.unroute(`**${LOOKUP_PATH}`, holdFirst);
+
+  // G2 "With the SAME digits the press is ignored" (while running): hold one lookup and press again.
+  const lookup = await holdRoute(page, `**${LOOKUP_PATH}`);
+  await typeNumber(page, '96385074'); // ux.md:239 Mints
+  await expect.poll(() => lookup.held.length).toBe(1);
+  const sent = lookupRequests(t).length;
+  await typeNumber(page, '9638 5074'); // same digits (spaces differ)
+  await lookUpButton(page).click();
+  await lookup.release();
+  await expect(nameField(page)).toHaveValue('Mints');
+  assert.equal(lookupRequests(t).length, sent, 'review-round-2.md G2: same digits while running send nothing');
   await t.close();
 });

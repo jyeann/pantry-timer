@@ -8,7 +8,7 @@ import {
 } from './helpers.js';
 import {
   openScan, barcodeField, startCameraButton, stopCameraButton, cameraPreview, shownText, statusLog, typeNumber,
-  fullyInViewport, isBefore, aimingFrames,
+  fullyInViewport, isBefore, aimingFrames, aimingFrameShadows,
 } from './a1-extra.js';
 
 // ux.md copy rows 13-15 (ux.md:197-199), CHANGED for B ("above").
@@ -154,5 +154,19 @@ test('F7: an aria-hidden aiming frame lies over the preview in the camera sectio
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(async () => (await aimingFrames(page)).frames.every((f) => f.animations.every((a) => a === 'none')),
     { message: 'review-round-1.md F7 / ux.md:38: "moving line off under prefers-reduced-motion"' }).toBe(true);
+  await t.close();
+});
+
+// ---------- review round 2 (docs/product/pantry-timer/changes/2/review-round-2.md G7) ----------
+
+test('G7: the aiming frame (still aria-hidden) carries a dark outline: a dark text-shadow, box-shadow or drop-shadow', TEST_OPTS, async () => {
+  const t = await openScan(app, 'ana-j28-g7', { setup: async (page) => { await nativeDetector(page, null); await fakeCamera(page, null); } });
+  const { page } = t;
+  await startCameraButton(page).click();
+  await expect(stopCameraButton(page)).toBeVisible();
+  await expect(cameraPreview(page)).toBeVisible();
+  assert.ok((await aimingFrames(page)).frames.length >= 1, 'review-round-2.md G7 "aria-hidden stays": the frame is found as an aria-hidden element over the preview');
+  const shadows = await aimingFrameShadows(page);
+  assert.ok(shadows.some((s) => s.dark), `review-round-2.md G7 "thin dark outline (text-shadow or drop-shadow ring)"; found ${JSON.stringify(shadows)}`);
   await t.close();
 });

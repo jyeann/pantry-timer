@@ -105,6 +105,30 @@ test('a member already on the scan page when the household drops to Free gets Re
 
 // ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md), new checks ----------
 
+/** Sam on the scan page with a Found result; the household then drops to Free (API setup, see the session note above). */
+async function samReadOnlyWithResult(t, prefix) {
+  const app = await startApp();
+  t.after(() => app.close());
+  // Setup through the API (this check is about the page after the refusal, not the downgrade UI); same session note as above.
+  const ana = await apiSignup(app, { email: `ana-${prefix}@test.local`, displayName: 'Ana' });
+  await upgrade(ana);
+  assert.equal((await ana.post('/api/household/invites', { email: `sam-${prefix}@test.local` })).status, 201);
+  const href = await outboxLink(app, null, undefined, { kind: 'invite', to: `sam-${prefix}@test.local` });
+  const code = decodeURIComponent(new URL(href, app.origin).pathname.split('/').pop());
+  await setClock(app, { advanceMs: DAY_MS });
+  await apiSignup(app, { email: `sam-${prefix}@test.local`, displayName: 'Sam', invite: code });
+
+  const S = await newPage(app);
+  const sam = S.page;
+  await signInFromEntry(sam, `sam-${prefix}@test.local`);
+  await toScan(sam);
+  await typedFound(sam, '5449000000996', NAME);
+  assert.equal((await ana.post('/api/billing/cancel')).status, 200);
+  assert.equal((await ana.post('/dev/api/clock/advance-to-plan-end')).status, 200);
+
+  return { app, S, sam };
+}
+
 test('F9: Read-only on add hides Name, Expiry date, Add item and Cancel, keeps only the alert, focuses the h1, and has no axe violations', TEST_OPTS, async (t) => {
   const app = await startApp();
   t.after(() => app.close());
@@ -136,5 +160,17 @@ test('F9: Read-only on add hides Name, Expiry date, Add item and Cancel, keeps o
   await expect(cancelButton(sam)).toBeHidden();
   await expect(shown(sam, 'Barcode: 5449000000996')).toBeHidden(); // LEAD decision 2026-12-01 (review-round-1.md F9): the Barcode line hides with the form
   await expectNoAxeViolations(sam, 'Read-only on add'); // review round 1: axe on the new state (ux.md AC-J38 tags)
+  await S.close();
+});
+
+// ---------- review round 2 (docs/product/pantry-timer/changes/2/review-round-2.md), new checks ----------
+
+test('G8: in Read-only on add the result line is cleared and the "Check and add" heading is hidden', TEST_OPTS, async (t) => {
+  const { S, sam } = await samReadOnlyWithResult(t, 'g8');
+  await expect(shown(sam, 'Found: Coca-Cola Original. Check the name, then enter the expiry date.')).toBeVisible();
+  assert.equal((await addOnScan(sam, 3)).status(), 403);
+  await expect(alertWith(sam, READ_ONLY_MSG)).toBeVisible();
+  await expect(sam.locator('#result')).toHaveText(''); // review-round-2.md G8 "#result is cleared" (design.md Testability id)
+  await expect(checkHeading(sam)).toBeHidden(); // review-round-2.md G8 "the Check and add heading is hidden with the form"
   await S.close();
 });

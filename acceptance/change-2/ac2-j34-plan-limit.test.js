@@ -9,7 +9,7 @@ import {
 } from './helpers.js';
 import {
   typedFound, addOnScan, shown, alertWith, backToList, scanLink, listItems, barcodeField, startCameraButton,
-  addedAnnounced, LIMIT_MSG, FAIR_USE_MSG, signInFromEntry, attribution, scanH1,
+  addedAnnounced, LIMIT_MSG, FAIR_USE_MSG, signInFromEntry, attribution, scanH1, undoButton, typedLookup, foundVisible,
 } from './a2-extra.js';
 
 const NAME = 'Coca-Cola Original'; // ux.md setup table 5449000000996
@@ -144,5 +144,39 @@ test('F11: a 403 limit_fair_use refusal refreshes the counter to 1,000', TEST_OP
   await expect(alertWith(page, FAIR_USE_MSG)).toBeVisible();
   // review-round-1.md F11 "(30 of 30 / 1,000)"; change-1 ux.md "N items (Household, up to 1,000)" (N's digit grouping is not fixed there).
   await expect(page.getByRole('main').getByText(/^1,?000 items \(Household, up to 1,000\)$/)).toBeVisible();
+  await T.close();
+});
+
+// ---------- review round 2 (docs/product/pantry-timer/changes/2/review-round-2.md), new checks ----------
+
+test('G3: after a limit refusal at 30 of 30, a successful Undo clears the form alert and the counter reads 29 of 30; a new lookup also clears it', TEST_OPTS, async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const T = await newPage(app);
+  const { page } = T;
+  await signUpFromEntry(page, 'g3-j34@test.local', 'Ga');
+  await seedItems(app, 'g3-j34@test.local', 29);
+  await toScan(page);
+
+  await typedFound(page, '5449000000996', NAME);
+  assert.equal((await addOnScan(page, 3)).status(), 201); // 30 of 30, Undo toast for this item
+  await typedFound(page, '5449000000996', NAME);
+  assert.equal((await addOnScan(page, 4)).status(), 403); // refused at the limit (change-1 Rule 68)
+  await expect(alertWith(page, LIMIT_MSG)).toBeVisible();
+
+  await undoButton(page).click(); // the 30th item is removed (review-round-1.md F3: newer form open, not refilled)
+  await expect(statusRegion(page)).toHaveText(`Undone. ${NAME} is not in your list.`); // ux.md copy row 27
+  await expect(shown(page, '29 of 30 items (Free plan)')).toBeVisible(); // review-round-2.md G3 "never contradicts the counter"
+  await expect(alertWith(page, LIMIT_MSG)).toHaveCount(0); // review-round-2.md G3 "cleared ... when Undo succeeds"
+
+  // review-round-2.md G3 "... and when a new lookup starts".
+  assert.equal((await addOnScan(page, 4)).status(), 201); // 30 again
+  await typedFound(page, '5449000000996', NAME);
+  assert.equal((await addOnScan(page, 5)).status(), 403);
+  await expect(alertWith(page, LIMIT_MSG)).toBeVisible();
+  const res = await typedLookup(page, '96385074');
+  assert.equal(res.status(), 200);
+  await expect(shown(page, foundVisible('Mints'))).toBeVisible();
+  await expect(alertWith(page, LIMIT_MSG)).toHaveCount(0);
   await T.close();
 });

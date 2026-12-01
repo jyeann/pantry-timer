@@ -5,11 +5,11 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startApp, expect, TEST_OPTS, nameField, dateField, addButton, statusRegion, requestsMatching, plusDays,
-  newPage, signUpFromEntry, toScan, LOOKUP_PATH,
+  newPage, signUpFromEntry, toScan, LOOKUP_PATH, denyCamera,
 } from './helpers.js';
 import {
   openScan, retryLookupButton, checkHeading, shownText, typeNumber, fillDate, filledButtonsInMain, holdRoute,
-  resultLine, recordStatus,
+  resultLine, recordStatus, barcodeField, fullyInViewport, startCameraButton,
 } from './a1-extra.js';
 
 /** ux.md:81, row 23. */
@@ -190,5 +190,81 @@ test('F5: when GET /api/me fails, a typed Look up is not stuck on "Looking up": 
   await retryLookupButton(page).click();
   await expect(shownText(page, foundShown('Coca-Cola Original'))).toBeVisible(); // ux.md:79; ux.md:238 fixture
   await expect(nameField(page)).toHaveValue('Coca-Cola Original');
+  await t.close();
+});
+
+// ---------- review round 2 (docs/product/pantry-timer/changes/2/review-round-2.md G6, G7) ----------
+
+const PHONE = { width: 375, height: 812 }; // review-round-2.md G6 "visible at 375x812"
+const lookingUp = (digits) => `Looking up ${digits}...`; // ux.md:77-78, row 19
+
+test('G6: at 375x812 a typed Look up scrolls #result "Looking up ..." into view while the answer is held; focus stays on the field', TEST_OPTS, async () => {
+  app = await startApp();
+  const t = await openScan(app, 'ana-j31-g6-typed', { viewport: PHONE });
+  const { page } = t;
+  const lookup = await holdRoute(page, `**${LOOKUP_PATH}`);
+  await typeNumber(page, '5449000000996');
+  await expect.poll(() => lookup.held.length).toBe(1);
+  await expect(resultLine(page)).toHaveText(lookingUp('5449000000996')); // ux.md row 19
+  await expect.poll(() => fullyInViewport(page, resultLine(page)), { message: 'review-round-2.md G6: #result inside the 375x812 viewport' }).toBe(true);
+  await expect(barcodeField(page)).toBeFocused(); // G6 "WITHOUT moving focus"
+  await lookup.release();
+  await expect(shownText(page, foundShown('Coca-Cola Original'))).toBeVisible();
+  await t.close();
+});
+
+test('G6: at 375x812 "Try the lookup again" scrolls #result "Looking up ..." into view while the answer is held; focus stays on the retry button', TEST_OPTS, async () => {
+  app = await startApp();
+  const code = '2000000000046'; // a valid GTIN (design.md Rule 104) not in the fixture table
+  app.fixture.answer(code, json500);
+  const t = await openScan(app, 'ana-j31-g6-retry', { viewport: PHONE });
+  const { page } = t;
+  await typeNumber(page, code);
+  await expect(shownText(page, failedText(code))).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0)); // start from the top, as after reading the page
+  const lookup = await holdRoute(page, `**${LOOKUP_PATH}`);
+  await retryLookupButton(page).focus();
+  await page.keyboard.press('Enter'); // keyboard press: no pointer scroll by the test
+  await expect.poll(() => lookup.held.length).toBe(1);
+  await expect(resultLine(page)).toHaveText(lookingUp(code));
+  await expect.poll(() => fullyInViewport(page, resultLine(page)), { message: 'review-round-2.md G6: #result inside the viewport after "Try the lookup again"' }).toBe(true);
+  await expect(retryLookupButton(page)).toBeFocused(); // G6 "WITHOUT moving focus"; review-round-1.md F1
+  await lookup.release();
+  await t.close();
+});
+
+test('G6: at 375x812 after a camera refusal (taller camera section), a typed Look up still brings #result into view, and the failed text after it; focus stays on the field', TEST_OPTS, async () => {
+  app = await startApp();
+  const t = await openScan(app, 'ana-j31-g6-denied', { viewport: PHONE, setup: (page) => denyCamera(page) });
+  const { page } = t;
+  await startCameraButton(page).click();
+  await expect(shownText(page, 'Camera access is blocked. Type the barcode number above, or allow the camera in your browser settings and press Start camera again.')).toBeVisible(); // ux.md:73
+  await expect(barcodeField(page)).toBeFocused(); // ux.md:73
+  const lookup = await holdRoute(page, `**${LOOKUP_PATH}`);
+  await typeNumber(page, '5000000000012'); // ux.md:243 fixture 500
+  await expect.poll(() => lookup.held.length).toBe(1);
+  await expect(resultLine(page)).toHaveText(lookingUp('5000000000012'));
+  await expect.poll(() => fullyInViewport(page, resultLine(page)), { message: 'review-round-2.md G6: "Looking up..." visible at 375x812' }).toBe(true);
+  await expect(barcodeField(page)).toBeFocused(); // G6 "WITHOUT moving focus"
+  await lookup.release();
+  await expect(shownText(page, failedText('5000000000012'))).toBeVisible();
+  await expect.poll(() => fullyInViewport(page, resultLine(page)), { message: 'review-round-2.md G6: "the failed text" visible at 375x812' }).toBe(true);
+  await t.close();
+});
+
+test('G7: visible space of at least 8 px between "Try the lookup again" and the Name label', TEST_OPTS, async () => {
+  app = await startApp();
+  const code = '2000000000053'; // a valid GTIN not in the fixture table
+  app.fixture.answer(code, json500);
+  const t = await openScan(app, 'ana-j31-g7');
+  const { page } = t;
+  await typeNumber(page, code);
+  await expect(retryLookupButton(page)).toBeVisible();
+  const label = page.locator('label').filter({ hasText: /^\s*Name\s*$/ }); // ux.md:43 field "Name"
+  await expect(label).toHaveCount(1);
+  const b = await retryLookupButton(page).boundingBox();
+  const l = await label.boundingBox();
+  const gap = l.y - (b.y + b.height);
+  assert.ok(gap >= 8, `review-round-2.md G7 "visible space under it before the Name label": gap ${gap} px (threshold 8 px from the round-2 brief)`);
   await t.close();
 });
