@@ -202,3 +202,45 @@ export function setVisibility(page, state) {
     document.dispatchEvent(new Event('visibilitychange'));
   }, state);
 }
+
+// ---------- review round 1 helpers (docs/product/pantry-timer/changes/2/review-round-1.md) ----------
+
+/** ux.md AC-J38 axe tags (as change-1 AC-J21). */
+export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag22aa'];
+
+/** ux.md AC-J38: axe with AXE_TAGS in light and dark; zero violations. */
+export async function expectNoAxeViolations(page, label) {
+  const { AxeBuilder } = await import('@axe-core/playwright');
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    const result = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    const summary = result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target}`);
+    assert.deepEqual(summary, [], `axe violations on /app/scan, ${label}, ${colorScheme}`);
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+}
+
+/**
+ * Hold every request of `method` to the exact `pathname` (page.route) until release() is called.
+ * Returns {release(), held: Promise resolving when the first matching request is held}.
+ * Used to order a late Add answer and a lookup (review-round-1.md F3, F4).
+ */
+export async function holdRequests(page, method, pathname) {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let heldResolve;
+  const held = new Promise((r) => { heldResolve = r; });
+  const matcher = (url) => new URL(url).pathname === pathname;
+  await page.route(matcher, async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    heldResolve();
+    await gate;
+    return route.continue();
+  });
+  return { held, release: async () => { release(); await page.unroute(matcher); } };
+}
+
+/** change-1 ux.md Shared states "Server down / offline" banner text (reused unchanged, ux.md state "Our server down"). */
+export const OFFLINE_BANNER = "Can't reach the Pantry Timer server. Your last changes may not be saved. We'll keep trying.";
+/** change-1 ux.md Shared states / ux.md state "Our server down". */
+export const ADDING_PAUSED = 'Adding is paused until the server is back.';

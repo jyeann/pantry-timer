@@ -9,8 +9,10 @@ import {
 } from './helpers.js';
 import {
   typedFound, addOnScan, shown, alertWith, backToList, listRow, undoButton, cancelButton, startCameraButton,
-  barcodeField, lookUpButton, filledButtons, follows, addedToast, addedAnnounced, checkHeading,
+  barcodeField, lookUpButton, filledButtons, follows, addedToast, addedAnnounced, checkHeading, typedLookup,
+  holdRequests, foundVisible, retryLookupButton,
 } from './a2-extra.js';
+import { LOOKUP_PATH } from './helpers.js';
 
 const NAME = 'Coca-Cola Original'; // ux.md setup table 5449000000996
 const UNDONE = `Undone. ${NAME} is not in your list.`; // ux.md copy row 27
@@ -40,7 +42,8 @@ test('after a scanned add the toast offers Undo next after "Check and add"; Ctrl
   await expect(barcodeField(page)).toBeFocused(); // ux.md state Added focus "Barcode number" (cleared)
   await expect(barcodeField(page)).toHaveValue('');
   await expect(checkHeading(page)).toHaveCount(0); // ux.md state Added "Check and add hidden"
-  assert.deepEqual(await filledButtons(page).then((b) => b.filter((n) => n !== 'Undo')), ['Look up'], 'ux.md Rule S1: "Look up" filled again after Added');
+  // AMEND review-round-1.md F3: "Undo" is an outline button, so it is no longer filtered out of the filled-button count.
+  assert.deepEqual(await filledButtons(page), ['Look up'], 'ux.md Rule S1 + review-round-1.md F3: "Look up" filled again after Added; Undo is outline');
 
   // ux.md AC-J36 "Undo next after the Check and add section in DOM order" (Screen item 8): among the page's controls in
   // DOM order, the one after "Cancel" (the last control of Check and add) is "Undo"; and by keyboard, Tab from
@@ -141,5 +144,130 @@ test('when the DELETE fails, "Could not undo..." shows in an alert, focus goes t
   await page.unroute('**/api/items/*');
   await backToList(page).click();
   await expect(listRow(page, NAME)).toHaveCount(1); // ux.md copy row 28 "still in your list"
+  await t.close();
+});
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md), new checks ----------
+
+test('F3: while the Undo toast is visible, "Add item" is the only filled button in Found, Unknown and Lookup failed', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'f3a-j36@test.local', 'Fe');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  assert.equal((await addOnScan(page, 3)).status(), 201);
+  await expect(undoButton(page)).toBeVisible();
+
+  // review-round-1.md F3 "Add item is the only filled button even while a toast is visible".
+  await typedFound(page, '5449000000996', NAME); // Found (ux.md setup table)
+  await expect(undoButton(page)).toBeVisible(); // the 20 s window is still open (page clock does not move)
+  await expect.poll(() => filledButtons(page), { message: 'F3 Found + toast' }).toEqual(['Add item']);
+
+  assert.equal((await typedLookup(page, '8000000000002')).status(), 200); // Unknown (ux.md setup table)
+  await expect(shown(page, 'No product name found for 8000000000002. Type the name, then enter the expiry date.')).toBeVisible(); // ux.md copy row 22
+  await expect(undoButton(page)).toBeVisible();
+  await expect.poll(() => filledButtons(page), { message: 'F3 Unknown + toast' }).toEqual(['Add item']);
+
+  await typedLookup(page, '5000000000012'); // Lookup failed (ux.md setup table)
+  await expect(shown(page, 'Could not look up 5000000000012 just now. Type the name, then enter the expiry date.')).toBeVisible(); // ux.md copy row 23
+  await expect(retryLookupButton(page)).toBeVisible();
+  await expect(undoButton(page)).toBeVisible();
+  await expect.poll(() => filledButtons(page), { message: 'F3 Lookup failed + toast' }).toEqual(['Add item']);
+  await t.close();
+});
+
+test('F3: Undo while a newer result is open sends the DELETE and announces Undone, but keeps the new form and focus', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'f3b-j36@test.local', 'Fi');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  const added = await addOnScan(page, 3);
+  const id = (await added.json()).item.id;
+
+  await typedFound(page, '96385074', 'Mints'); // a newer lookup, Check and add open again
+  await dateField(page).fill(plusDays(5));
+  await lookUpButton(page).focus(); // a button, so Ctrl+Z counts (change-1 Rule 73)
+  await page.keyboard.press('Control+z');
+
+  await expect(statusRegion(page)).toHaveText(UNDONE); // review-round-1.md F3 "Undone. <name> is not in your list. is announced"
+  await expect.poll(() => deletesOf(t, id).length, { message: 'F3: the DELETE is still sent' }).toBe(1);
+  await expect(nameField(page)).toHaveValue('Mints'); // F3 "the form is NOT refilled"
+  await expect(dateField(page)).toHaveValue(plusDays(5));
+  await expect(shown(page, 'Barcode: 96385074')).toBeVisible(); // ux.md copy row 20, the newer result stays
+  await expect(lookUpButton(page)).toBeFocused(); // F3 "focus does not move"
+  await expect(undoButton(page)).toHaveCount(0);
+
+  await backToList(page).click();
+  await expect(listRow(page, NAME)).toHaveCount(0);
+  await t.close();
+});
+
+test('F3: Undo while a newer lookup is still running sends the DELETE but does not drop that lookup or refill the form', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'f3c-j36@test.local', 'Fo');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  const added = await addOnScan(page, 3);
+  const id = (await added.json()).item.id;
+
+  const hold = await holdRequests(page, 'POST', LOOKUP_PATH);
+  await barcodeField(page).fill('96385074');
+  await lookUpButton(page).click();
+  await hold.held;
+  await expect(shown(page, 'Looking up 96385074...')).toBeVisible(); // ux.md copy row 19
+  await lookUpButton(page).focus();
+  await page.keyboard.press('Control+z');
+  await expect(statusRegion(page)).toHaveText(UNDONE); // review-round-1.md F3
+  await expect.poll(() => deletesOf(t, id).length).toBe(1);
+  await expect(shown(page, 'Looking up 96385074...')).toBeVisible(); // F3 "the running lookup is NOT dropped"
+  await expect(nameField(page)).not.toHaveValue(NAME); // F3 "the form is NOT refilled"
+
+  await hold.release();
+  await expect(shown(page, foundVisible('Mints'))).toBeVisible(); // the lookup is answered (ux.md copy row 21)
+  await expect(nameField(page)).toHaveValue('Mints');
+  await t.close();
+});
+
+test('F4: a late Add answer announces Added and shows the toast but never drops a lookup typed after Add nor clears its number', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'f4-j36@test.local', 'Fu');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  await dateField(page).fill(plusDays(3));
+
+  const addHold = await holdRequests(page, 'POST', '/api/items');
+  await addButton(page).click();
+  await addHold.held;
+  const lookupHold = await holdRequests(page, 'POST', LOOKUP_PATH);
+  await barcodeField(page).fill('96385074');
+  await lookUpButton(page).click();
+  await lookupHold.held;
+
+  await addHold.release();
+  await expect(statusRegion(page)).toHaveText(addedAnnounced(NAME, '3 days left')); // review-round-1.md F4 "announces Added"
+  await expect(shown(page, addedToast(NAME))).toBeVisible(); // F4 "shows the toast"
+  await expect(barcodeField(page)).toHaveValue('96385074'); // F4 "never clears the Barcode number field they typed then"
+  await expect(shown(page, 'Looking up 96385074...')).toBeVisible(); // F4 "leaves the new lookup alone" (ux.md copy row 19)
+
+  await lookupHold.release();
+  await expect(shown(page, foundVisible('Mints'))).toBeVisible(); // the new lookup is answered
+  await expect(nameField(page)).toHaveValue('Mints');
+  await backToList(page).click();
+  await expect(listRow(page, NAME)).toHaveCount(1);
+  await t.close();
+});
+
+test('F11: the Undo button is described by the toast text', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'f11-j36@test.local', 'Fy');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  assert.equal((await addOnScan(page, 3)).status(), 201);
+  await expect(undoButton(page)).toHaveAttribute('aria-describedby', 'toast-text'); // review-round-1.md F11
+  await expect(undoButton(page)).toHaveAccessibleDescription(addedToast(NAME)); // ux.md copy row 26 toast text
   await t.close();
 });

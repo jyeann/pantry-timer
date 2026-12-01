@@ -105,3 +105,44 @@ test('the 1,000 fair-use cap: Limit hit on add shows the change-1 fair-use text,
   await expectScanSectionsHidden(page);
   await T.close();
 });
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md), new checks ----------
+
+test('F11: a 403 limit_items refusal refreshes the counter to 30 of 30', TEST_OPTS, async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const T = await newPage(app);
+  const { page } = T;
+  await signUpFromEntry(page, 'f11-j34@test.local', 'Fe');
+  await seedItems(app, 'f11-j34@test.local', 29);
+  await toScan(page);
+  await expect(shown(page, '29 of 30 items (Free plan)')).toBeVisible();
+  await typedFound(page, '5449000000996', NAME);
+  const other = await apiSignin(app, 'f11-j34@test.local');
+  assert.equal((await other.post('/api/items', { name: 'Other', expiry: plusDays(5) })).status, 201);
+  const res = await addOnScan(page, 3);
+  assert.equal(res.status(), 403);
+  await expect(alertWith(page, LIMIT_MSG)).toBeVisible();
+  await expect(shown(page, '30 of 30 items (Free plan)')).toBeVisible(); // review-round-1.md F11 "refreshes the counter (30 of 30 ...)"
+  await expect(shown(page, '29 of 30 items (Free plan)')).toHaveCount(0);
+  await T.close();
+});
+
+test('F11: a 403 limit_fair_use refusal refreshes the counter to 1,000', TEST_OPTS, async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const owner = await apiSignup(app, { email: 'f11b-j34@test.local', displayName: 'Fi' });
+  await upgrade(owner);
+  await seedItems(app, 'f11b-j34@test.local', 999);
+  const T = await newPage(app);
+  const { page } = T;
+  await signInFromEntry(page, 'f11b-j34@test.local');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  assert.equal((await owner.post('/api/items', { name: 'Other', expiry: plusDays(5) })).status, 201);
+  assert.equal((await addOnScan(page, 3)).status(), 403);
+  await expect(alertWith(page, FAIR_USE_MSG)).toBeVisible();
+  // review-round-1.md F11 "(30 of 30 / 1,000)"; change-1 ux.md "N items (Household, up to 1,000)" (N's digit grouping is not fixed there).
+  await expect(page.getByRole('main').getByText(/^1,?000 items \(Household, up to 1,000\)$/)).toBeVisible();
+  await T.close();
+});
