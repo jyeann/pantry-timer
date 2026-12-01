@@ -163,30 +163,33 @@ p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 .track::after{content:"";position:absolute;top:0;left:0;width:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));height:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));margin:var(--space-2xs);border-radius:var(--radius-full);background:var(--color-text)}
 .switch[aria-checked=true] .track{background:var(--color-text)}
 .switch[aria-checked=true] .track::after{left:var(--space-md);background:var(--color-card)}
+.mem{container-type:inline-size}
 .tblwrap{overflow-x:auto;display:none}
 .tbl{width:100%;border-collapse:collapse}
 .tbl caption{text-align:left;font-weight:var(--weight-heading);padding-bottom:var(--space-sm)}
 .tbl th,.tbl td{text-align:left;padding:var(--space-sm);border-bottom:thin solid var(--color-text-muted)}
-@media (min-width:600px){.tblwrap{display:block}.cards{display:none}}
+@container (min-width:34em){.tblwrap{display:block}.cards{display:none}}
 .dialog{padding:var(--space-md);display:grid;gap:var(--space-sm)}
 .actions{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.btn[aria-busy=true]:disabled{opacity:1}
 .danger{border:thick solid var(--color-text)}
 .item-long{overflow-wrap:anywhere}
 </style>
 </head>
-<body data-states="Loading|Server down|Save failed|Retry exhausted|Session expired|Server error|Long content|Focus">
+<body data-states="Account menu|Loading|Server down|Save failed|Retry exhausted|Session expired|Server error|Long content|Focus">
 <a class="skip" href="#main">Skip to main content</a>
 <div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
-<header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#app">Household list</a><a class="btn" href="#settings">Settings</a><a class="btn" href="#account">Account: Maya</a></nav></header>
-<main id="main">
+<header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#app">Household list</a><a class="btn" href="#settings">Settings</a><button type="button" class="btn" aria-haspopup="true" aria-expanded="false">Account: Maya</button></nav></header>
+<main id="main" tabindex="-1">
 <div class="stack-lg"><div class="hero"><h1>Not found</h1><p class="lede">This item does not exist or is not in your household.</p></div><p style="text-align:center"><a class="btn primary" href="#app">Back to your list</a></p></div>
 <p role="status" class="sr-only"></p>
 <div class="states"><h2>All states</h2>
-<section class="frame" aria-label="State: Loading"><h3 class="tag">State: Loading</h3><div class="card pad stack" aria-busy="true"><p role="status">Loading your list...</p></div></section>
+<section class="frame" aria-label="State: Account menu"><h3 class="tag">State: Account menu</h3><div class="card big pad stack"><button type="button" class="btn is-focus" aria-haspopup="true" aria-expanded="true" aria-controls="sharedstates0-am">Account: Maya</button><ul id="sharedstates0-am" class="items"><li><a class="btn" href="#settings">Settings</a></li><li><button type="button" class="btn">Sign out</button></li></ul></div></section>
+<section class="frame" aria-label="State: Loading"><h3 class="tag">State: Loading</h3><div class="card pad stack"><p>Loading your list...</p></div></section>
 <section class="frame" aria-label="State: Server down"><h3 class="tag">State: Server down</h3><div class="card banner" role="alert"><span><strong>Can't reach the Pantry Timer server.</strong> Your last changes may not be saved. We'll keep trying.</span><button type="button" class="btn" >Try again</button></div></section>
 <section class="frame" aria-label="State: Save failed"><h3 class="tag">State: Save failed</h3><p class="err" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span>Spinach was not saved. Check your connection and press Try again.</span></p><button type="button" class="btn" >Try again</button></section>
 <section class="frame" aria-label="State: Retry exhausted"><h3 class="tag">State: Retry exhausted</h3><div class="card banner" role="alert"><span>Still can't reach the server. Press Try again.</span><button type="button" class="btn" >Try again</button></div></section>
-<section class="frame" aria-label="State: Session expired"><h3 class="tag">State: Session expired</h3><p class="card notice" role="status">Your session ended. Sign in again to continue.</p></section>
+<section class="frame" aria-label="State: Session expired"><h3 class="tag">State: Session expired</h3><p class="card notice">Your session ended. Sign in again to continue.</p></section>
 <section class="frame" aria-label="State: Server error"><h3 class="tag">State: Server error</h3><p class="err" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span>Something went wrong on the server. Nothing was changed. Try again.</span></p></section>
 <section class="frame" aria-label="State: Long content"><h3 class="tag">State: Long content</h3><ul class="items"><li class="card row"><div><p class="name item-long">&lt;script&gt;alert(1)&lt;/script&gt; Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</p><p class="meta">2 days left, 3 Dec 2026. Added by a former member</p></div><div class="right"><span class="badge eat">Eat first</span><button type="button" class="btn" aria-label="Remove long item">Remove</button></div></li></ul></section>
 <section class="frame" aria-label="State: Focus"><h3 class="tag">State: Focus</h3><p style="text-align:center"><a class="btn primary is-focus" href="#app">Back to your list</a></p></section>

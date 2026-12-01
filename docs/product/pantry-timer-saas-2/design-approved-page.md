@@ -60,9 +60,15 @@ Automated, all pass on the final files: 305 checks (`screens/all-pages/checks/re
 
 Independent accessibility review of all 16 pages (`a11y-architect` role, run as a general-purpose agent because that type is not registered here): [a11y-review.md](screens/all-pages/checks/a11y-review.md). 48 renders viewed, axe 0 violations in 64 runs, no High findings, verdict pass with changes. I fixed after it: the "Make owner" button name (2.5.3), the invite-code reading, dialog description and modal, reasons linked to disabled buttons, standalone link size, the Try again control, the dev-bar landmark, the landing title, and the Leave household, Edit, add-form and too-short-password states that `ux.md` asks for.
 
-Still open: several status regions per page in the state galleries and a status inside a busy region (AP-06), the members table is still shown at 600 px when text is large (AP-10), busy-button words at 3.9 to 1 which is exempt (AP-11), heading levels in the galleries (R2-06). The static files cannot test dialog focus, Esc, live announcements, timers or typed confirmation; those need the built product. No real screen reader, other browsers, forced colours or Camera Plain metrics.
+After the review I fixed the open items and re-checked (305 checks pass; axe including best-practice rules: 0 violations in all 16 files):
+- One live status region per page; the state galleries no longer repeat status, test-mode or section landmarks, and no status sits inside a busy region (AP-06, AP-09, R2-04).
+- The members table switches to the card list by the width of its box measured in text units, so large text gets the cards and not a sideways scroll; the extra tab stop is gone (AP-10).
+- Busy buttons keep full-strength text (AP-11); `main` can take focus from the skip link (AP-15); outbox headings are in order.
+- Added what `ux.md` asked for and the first review found missing: an account menu button and its open state, "Back to the list" on settings pages, the exact free-limit message, and the Make-owner dialog (its wording is mine).
 
-Deviations from `ux.md` still in the pages: no account menu (a plain "Account: Maya" button stands in), no "Back to the list" link on settings pages, the free-limit and offline messages are shortened, the landing lacks the "Choose your Eat first window" line, the invite link is a path and not a full address, and the Make-owner dialog is not drawn.
+Still open, and cannot be closed in static files: dialog focus, Esc, live announcements, timers and typed-confirmation behaviour need the built product. Not checked: a real screen reader, other browsers, forced colours, touch devices, Camera Plain metrics.
+
+Deviations from `ux.md` still in the pages: the landing lacks the "Choose your Eat first window" line, the invite link is a path and not a full address, and the offline message is shortened (the source text is cut off in `ux.md`).
 
 ## Needs director decision
 

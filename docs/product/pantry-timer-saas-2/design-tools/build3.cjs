@@ -139,7 +139,7 @@ function addForm(px, o = {}) {
 <div><label for="${px}-name">Name</label><input type="text" id="${px}-name" autocomplete="off" maxlength="100"${o.error ? ` aria-invalid="true" aria-describedby="${px}-ne"` : ''}${o.focus ? ' class="is-focus"' : ''}${o.fill ? ' value="Spinach"' : ''}${o.disabled ? ' value="Frozen peas"' : ''}>${nameErr}</div>
 <div><label for="${px}-date">Expiry date</label><input type="date" id="${px}-date"${o.error ? ` aria-invalid="true" aria-describedby="${px}-de"` : ''}${o.disabled ? ' value="2027-02-01"' : ''}>${dateErr}</div>
 <button type="submit" class="btn primary${o.focus ? ' is-focus' : ''}"${o.disabled ? ` aria-disabled="true" aria-describedby="${px}-lim"` : ''}>Add item</button>
-</form>${o.disabled ? `<p class="err" id="${px}-lim">${ICON}<span>Free plan holds 30 items. <a href="#upgrade">Upgrade to Household</a> to add more.</span></p>` : ''}`;
+</form>${o.disabled ? `<p class="err" id="${px}-lim">${ICON}<span>Your Free plan holds 30 items. Remove one, or upgrade to Household for unlimited items. <a href="#upgrade">Upgrade to Household</a></span></p>` : ''}`;
 }
 
 function listFrame(px, state, heading) {
@@ -199,13 +199,15 @@ p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 .track::after{content:"";position:absolute;top:0;left:0;width:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));height:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));margin:var(--space-2xs);border-radius:var(--radius-full);background:var(--color-text)}
 .switch[aria-checked=true] .track{background:var(--color-text)}
 .switch[aria-checked=true] .track::after{left:var(--space-md);background:var(--color-card)}
+.mem{container-type:inline-size}
 .tblwrap{overflow-x:auto;display:none}
 .tbl{width:100%;border-collapse:collapse}
 .tbl caption{text-align:left;font-weight:var(--weight-heading);padding-bottom:var(--space-sm)}
 .tbl th,.tbl td{text-align:left;padding:var(--space-sm);border-bottom:thin solid var(--color-text-muted)}
-@media (min-width:${bp.sm}){.tblwrap{display:block}.cards{display:none}}
+@container (min-width:34em){.tblwrap{display:block}.cards{display:none}}
 .dialog{padding:var(--space-md);display:grid;gap:var(--space-sm)}
 .actions{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.btn[aria-busy=true]:disabled{opacity:1}
 .danger{border:thick solid var(--color-text)}
 .item-long{overflow-wrap:anywhere}
 `;
@@ -213,7 +215,7 @@ p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 const btn = (t, o = {}) => {
   const cls = ['btn']; if (o.primary) cls.push('primary'); if (o.wide) cls.push('wide'); if (o.focus) cls.push('is-focus');
   if (o.href) return `<a class="${cls.join(' ')}" href="${o.href}">${t}</a>`;
-  const at = []; if (o.disabled) at.push('disabled'); if (o.aria) at.push(o.aria); if (o.label) at.push(`aria-label="${o.label}"`); if (o.desc) at.push(`aria-describedby="${o.desc}"`);
+  const at = []; if (o.disabled) at.push('disabled'); if (o.spin) at.push('aria-busy="true"'); if (o.aria) at.push(o.aria); if (o.label) at.push(`aria-label="${o.label}"`); if (o.desc) at.push(`aria-describedby="${o.desc}"`);
   return `<button type="${o.type || 'button'}" class="${cls.join(' ')}" ${at.join(' ')}>${o.spin ? '<span class="spinner" aria-hidden="true"></span>' : ''}${t}</button>`;
 };
 const field = (p, name, label, o = {}) => {
@@ -229,8 +231,8 @@ const card = (inner, big) => `<div class="card${big ? ' big' : ''} pad stack">${
 const note = (t, strong, role) => `<p class="card notice${strong ? ' strong' : ''}"${role ? ` role="${role}"` : ''}>${t}</p>`;
 const hero = (h1, lede) => `<div class="hero"><h1>${h1}</h1>${lede ? `<p class="lede">${lede}</p>` : ''}</div>`;
 const sw = (p, on, label, o = {}) => `<button type="button" role="switch" class="switch${o.focus ? ' is-focus' : ''}" aria-checked="${on}" aria-labelledby="${p}-sl"${o.disabled ? ` aria-disabled="true" aria-describedby="${p}-hint"` : ''}><span class="track" aria-hidden="true"></span><span id="${p}-sl">${label} <strong>${on ? 'On' : 'Off'}</strong></span></button>`;
-const SUB = (cur) => `<nav aria-label="Settings"><ul class="subnav">${[['Household', 'household'], ['Plan', 'plan'], ['Reminders', 'reminders'], ['Account', 'account']].map(([t, k]) => `<li><a href="#${k}"${k === cur ? ' aria-current="page"' : ''}>${t}</a></li>`).join('')}</ul></nav>`;
-const skel = (p) => `<div class="card pad stack" aria-busy="true"><p role="status">Loading your list...</p></div>`;
+const SUB = (cur) => `<p style="text-align:center"><a href="#app">Back to the list</a></p><nav aria-label="Settings"><ul class="subnav">${[['Household', 'household'], ['Plan', 'plan'], ['Reminders', 'reminders'], ['Account', 'account']].map(([t, k]) => `<li><a href="#${k}"${k === cur ? ' aria-current="page"' : ''}>${t}</a></li>`).join('')}</ul></nav>`;
+const skel = (p) => `<div class="card pad stack" aria-busy="true"><p>Loading your list...</p></div>`;
 
 // ---- pages ----
 const PAGES = [];
@@ -274,13 +276,13 @@ add({ file: 'household-list-more', title: 'Your household list, more states', na
 const members = (p, o = {}) => {
   const M = [['Maya', 'maya@example.com', 'Owner', '1 Dec 2026'], ['Jun', 'jun@example.com', 'Member', '2 Dec 2026'], ['Sam', 'sam@example.com', 'Member', '3 Dec 2026']].slice(0, o.n || 3);
   const act = (m) => m[2] === 'Owner' ? '' : `${btn('Remove', { label: `Remove ${m[0]}` })} ${btn('Make owner', { label: `Make owner, ${m[0]}` })}`;
-  return `<section aria-labelledby="${p}-mh"><h2 id="${p}-mh">Members (${M.length} of ${o.cap || 6})</h2><div class="tblwrap" role="region" aria-label="Members table" tabindex="0"><table class="tbl"><caption class="sr-only">Members (${M.length} of ${o.cap || 6})</caption><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Joined</th><th scope="col">Actions</th></tr></thead><tbody>${M.map((m) => `<tr><th scope="row">${m[0]}</th><td>${m[1]}</td><td>${m[2]}</td><td>${m[3]}</td><td>${act(m)}</td></tr>`).join('')}</tbody></table></div><ul class="items cards">${M.map((m) => `<li class="card pad stack"><p class="name"><strong>${m[0]}</strong>, ${m[2]}</p><p class="meta">${m[1]}. Joined ${m[3]}</p><div class="actions">${act(m)}</div></li>`).join('')}</ul></section>`;
+  return `<section class="mem" aria-labelledby="${p}-mh"><h2 id="${p}-mh">Members (${M.length} of ${o.cap || 6})</h2><div class="tblwrap"><table class="tbl"><caption class="sr-only">Members (${M.length} of ${o.cap || 6})</caption><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Joined</th><th scope="col">Actions</th></tr></thead><tbody>${M.map((m) => `<tr><th scope="row">${m[0]}</th><td>${m[1]}</td><td>${m[2]}</td><td>${m[3]}</td><td>${act(m)}</td></tr>`).join('')}</tbody></table></div><ul class="items cards">${M.map((m) => `<li class="card pad stack"><p class="name"><strong>${m[0]}</strong>, ${m[2]}</p><p class="meta">${m[1]}. Joined ${m[3]}</p><div class="actions">${act(m)}</div></li>`).join('')}</ul></section>`;
 };
 const invite = (p, o = {}) => o.free ? card('<h2>Invite someone</h2><p>Inviting members needs the Household plan.</p>' + btn('See Household plan', { href: '#plan' }), true)
   : `<section class="card big pad stack" aria-labelledby="${p}-ih"><h2 id="${p}-ih">Invite someone</h2><form class="addform" novalidate onsubmit="return false">${field(p, 'e', 'Email', { type: 'email', value: o.v ?? '', error: o.error, disabled: o.full, focus: o.focus })}${btn('Send invite', { primary: true, type: 'submit', aria: o.full ? 'aria-disabled="true" aria-describedby="' + p + '-full"' : '' })}</form>${o.full ? `<p class="err" id="${p}-full" role="status">${ICON}<span>Household is full.</span></p>` : ''}<h3>Share a link</h3><div class="withbtn"><div style="flex:1 1 12em"><label for="${p}-l">Invite link</label><input type="text" id="${p}-l" readonly value="/join/k3f9-ab27"></div></div><div class="actions">${btn('Copy link')}${btn('Make a new link')}</div><p>Invite code: <span class="sr-only">A B C D - 1 2 3 4</span><span aria-hidden="true">ABCD-1234</span></p><h3>Pending invites</h3><ul class="items"><li class="card pad"><p>lee@example.com ${btn('Cancel', { label: 'Cancel invite for lee@example.com' })}</p></li></ul></section>`;
-add({ file: 'settings-household', title: 'Household settings', nav: 'in', states: ['Free', 'Disabled', 'Only member', 'Leave', 'Dialog', 'Loading', 'Error', 'Focus'],
+add({ file: 'settings-household', title: 'Household settings', nav: 'in', states: ['Free', 'Disabled', 'Only member', 'Leave', 'Dialog', 'Make owner dialog', 'Loading', 'Error', 'Focus'],
   main: (p) => `${hero('Household settings', '')}${SUB('household')}${members(p)}${invite(p)}<p class="note">Make another member owner before leaving.</p>`,
-  frame: (p, st) => ({ Free: members(p, { n: 1, cap: 1 }) + invite(p, { free: true }), Disabled: members(p, { cap: 6 }) + invite(p, { full: true, v: 'new@example.com' }), 'Only member': members(p, { n: 1 }) + `<p class="card notice">Delete account to remove this household.</p>`, Leave: form(`<h3>Leave household</h3>${field(p, 'lv', 'Type the household name to leave', { value: '', hint: "Type exactly Maya's household to continue." })}${btn('Leave', { primary: true, type: 'submit', aria: 'aria-disabled="true"', desc: `${p}-lv-h` })}`), Dialog: `<div class="card big dialog" role="dialog" aria-modal="true" aria-labelledby="${p}-dt" aria-describedby="${p}-dd"><h3 id="${p}-dt">Remove Sam from Maya's household?</h3><p id="${p}-dd">They lose access straight away. Items they added stay in the list.</p><div class="actions">${btn('Keep', { primary: true, focus: true })}${btn('Remove Sam')}</div></div>`, Loading: `<div class="card pad" aria-busy="true"><p role="status">Loading members...</p></div>`, Error: invite(p, { v: 'maya@example', error: 'Enter an email address like name@example.com.' }), Focus: members(p, { n: 2 }).replace('<button type="button" class="btn"', '<button type="button" class="btn is-focus"') })[st] });
+  frame: (p, st) => ({ Free: members(p, { n: 1, cap: 1 }) + invite(p, { free: true }), Disabled: members(p, { cap: 6 }) + invite(p, { full: true, v: 'new@example.com' }), 'Only member': members(p, { n: 1 }) + `<p class="card notice">Delete account to remove this household.</p>`, Leave: form(`<h3>Leave household</h3>${field(p, 'lv', 'Type the household name to leave', { value: '', hint: "Type exactly Maya's household to continue." })}${btn('Leave', { primary: true, type: 'submit', aria: 'aria-disabled="true"', desc: `${p}-lv-h` })}`), 'Make owner dialog': `<div class="card big dialog" role="dialog" aria-modal="true" aria-labelledby="${p}-dt" aria-describedby="${p}-dd"><h3 id="${p}-dt">Make Sam owner of Maya's household?</h3><p id="${p}-dd">Sam can manage members and the plan. You become a member.</p><div class="actions">${btn('Keep', { primary: true, focus: true })}${btn('Make Sam owner')}</div></div>`, Dialog: `<div class="card big dialog" role="dialog" aria-modal="true" aria-labelledby="${p}-dt" aria-describedby="${p}-dd"><h3 id="${p}-dt">Remove Sam from Maya's household?</h3><p id="${p}-dd">They lose access straight away. Items they added stay in the list.</p><div class="actions">${btn('Keep', { primary: true, focus: true })}${btn('Remove Sam')}</div></div>`, Loading: `<div class="card pad" aria-busy="true"><p role="status">Loading members...</p></div>`, Error: invite(p, { v: 'maya@example', error: 'Enter an email address like name@example.com.' }), Focus: members(p, { n: 2 }).replace('<button type="button" class="btn"', '<button type="button" class="btn is-focus"') })[st] });
 
 const joinCard = (p, h, body, acts) => card(`<h2>${h}</h2><p>${body}</p>${acts || ''}`, true);
 add({ file: 'join', title: 'Join a household', nav: 'out', states: ['Error', 'Disabled', 'Other household', 'Loading', 'Focus'],
@@ -315,7 +317,7 @@ add({ file: 'settings-account', title: 'Account settings', nav: 'in', states: ['
   main: (p) => `${hero('Account settings', '')}${SUB('account')}${account(p)}`,
   frame: (p, st) => ({ Error: account(p, { badwin: true, badpw: true }), Saved: account(p, { saved: true }), Free: account(p, { free: true }), Mismatch: account(p, { mis: true }), Loading: `<div class="card pad" aria-busy="true"><p role="status">Loading your settings...</p></div>`, Focus: account(p, { focus: true }) })[st] });
 
-const mail = (to, subj, time, body, link) => `<li class="card pad stack"><p><strong>To:</strong> ${to}</p><h3>${subj}</h3><p class="meta" style="color:var(--color-text-muted)">${time}</p><p>${body}</p>${link ? `<p><a href="#x">${link}</a></p>` : ''}</li>`;
+const mail = (to, subj, time, body, link) => `<li class="card pad stack"><p><strong>To:</strong> ${to}</p><h2>${subj}</h2><p class="meta" style="color:var(--color-text-muted)">${time}</p><p>${body}</p>${link ? `<p><a href="#x">${link}</a></p>` : ''}</li>`;
 add({ file: 'dev-outbox', title: 'Outbox (dev only)', nav: 'in', states: ['Empty', 'Job ran', 'Focus'],
   main: (p) => `${hero('Outbox', '')}${note('Dev only. These emails were not sent. Passwords are never shown here.', true)}<div class="actions">${btn('Run reminder job now', { primary: true })}${btn('Advance clock to plan end')}${btn('Clear outbox')}</div><ul class="items">${mail('maya@example.com', 'Eat first today: 2 items', '1 Dec 2026, 08:00', 'Spinach, expires today<br>Greek yoghurt, 2 days left', 'Turn off these reminders')}${mail('maya@example.com', 'Reset your Pantry Timer password', '1 Dec 2026, 07:40', 'Use the link below within 60 minutes.', 'Set a new password')}</ul>`,
   frame: (p, st) => ({ Empty: card('<p>No emails yet.</p>', true), 'Job ran': note('Reminder job ran: 0 emails written.', false, 'status'), Focus: `<div class="actions">${btn('Run reminder job now', { primary: true, focus: true })}${btn('Advance clock to plan end')}${btn('Clear outbox')}</div>` })[st] });
@@ -328,14 +330,15 @@ add({ file: 'privacy', title: 'Privacy (draft)', nav: 'out', states: ['Focus'],
   main: (p) => legal('Privacy (draft)', [['What we keep', 'Your email, your display name, your sign-in and the items on your household list.'], ['Who can see it', 'Only members of your household can see your list.'], ['Emails', 'We send reminders you turn on and password reset links. In this test build they go to the Outbox.'], ['Deleting your data', 'Deleting your account removes your rows from the database.']]),
   frame: (p) => `<p>Footer and in-page links show the same focus ring:</p><p><a class="is-focus" href="#terms">Terms (draft)</a></p>` });
 
-add({ file: 'shared-states', title: 'Not found', nav: 'in', states: ['Loading', 'Server down', 'Save failed', 'Retry exhausted', 'Session expired', 'Server error', 'Long content', 'Focus'],
+add({ file: 'shared-states', title: 'Not found', nav: 'in', states: ['Account menu', 'Loading', 'Server down', 'Save failed', 'Retry exhausted', 'Session expired', 'Server error', 'Long content', 'Focus'],
   main: (p) => `${hero('Not found', 'This item does not exist or is not in your household.')}<p style="text-align:center">${btn('Back to your list', { primary: true, href: '#app' })}</p>`,
-  frame: (p, st) => ({ Loading: skel(p), 'Server down': `<div class="card banner" role="alert"><span><strong>Can't reach the Pantry Timer server.</strong> Your last changes may not be saved. We'll keep trying.</span>${btn('Try again')}</div>`, 'Save failed': `<p class="err" role="alert">${ICON}<span>Spinach was not saved. Check your connection and press Try again.</span></p>${btn('Try again')}`, 'Retry exhausted': `<div class="card banner" role="alert"><span>Still can't reach the server. Press Try again.</span>${btn('Try again')}</div>`, 'Session expired': note('Your session ended. Sign in again to continue.', false, 'status'), 'Server error': `<p class="err" role="alert">${ICON}<span>Something went wrong on the server. Nothing was changed. Try again.</span></p>`, 'Long content': `<ul class="items"><li class="card row"><div><p class="name item-long">&lt;script&gt;alert(1)&lt;/script&gt; Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</p><p class="meta">2 days left, 3 Dec 2026. Added by a former member</p></div><div class="right">${badge('Eat first')}${btn('Remove', { label: 'Remove long item' })}</div></li></ul>`, Focus: `<p style="text-align:center">${btn('Back to your list', { primary: true, href: '#app', focus: true })}</p>` })[st] });
+  frame: (p, st) => ({ 'Account menu': `<div class="card big pad stack"><button type="button" class="btn is-focus" aria-haspopup="true" aria-expanded="true" aria-controls="${p}-am">Account: Maya</button><ul id="${p}-am" class="items"><li><a class="btn" href="#settings">Settings</a></li><li><button type="button" class="btn">Sign out</button></li></ul></div>`, Loading: skel(p), 'Server down': `<div class="card banner" role="alert"><span><strong>Can't reach the Pantry Timer server.</strong> Your last changes may not be saved. We'll keep trying.</span>${btn('Try again')}</div>`, 'Save failed': `<p class="err" role="alert">${ICON}<span>Spinach was not saved. Check your connection and press Try again.</span></p>${btn('Try again')}`, 'Retry exhausted': `<div class="card banner" role="alert"><span>Still can't reach the server. Press Try again.</span>${btn('Try again')}</div>`, 'Session expired': note('Your session ended. Sign in again to continue.', false, 'status'), 'Server error': `<p class="err" role="alert">${ICON}<span>Something went wrong on the server. Nothing was changed. Try again.</span></p>`, 'Long content': `<ul class="items"><li class="card row"><div><p class="name item-long">&lt;script&gt;alert(1)&lt;/script&gt; Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</p><p class="meta">2 days left, 3 Dec 2026. Added by a former member</p></div><div class="right">${badge('Eat first')}${btn('Remove', { label: 'Remove long item' })}</div></li></ul>`, Focus: `<p style="text-align:center">${btn('Back to your list', { primary: true, href: '#app', focus: true })}</p>` })[st] });
 
 function shell(pg) {
   const p = pg.file.replace(/[^a-z]/g, '');
-  const nav = pg.nav === 'in' ? `<a class="btn" href="#app">Household list</a><a class="btn" href="#settings">Settings</a><a class="btn" href="#account">Account: Maya</a>` : `<a class="btn" href="#signin">Sign in</a><a class="btn primary" href="#signup">Sign up</a>`;
-  const frames = pg.states.map((st, i) => `<section class="frame" aria-label="State: ${st}"><h3 class="tag">State: ${st}</h3>${pg.frame(`${p}${i}`, st)}</section>`).join('\n');
+  const nav = pg.nav === 'in' ? `<a class="btn" href="#app">Household list</a><a class="btn" href="#settings">Settings</a><button type="button" class="btn" aria-haspopup="true" aria-expanded="false">Account: Maya</button>` : `<a class="btn" href="#signin">Sign in</a><a class="btn primary" href="#signup">Sign up</a>`;
+  const strip = (h) => h.replace(/<section class="([^"]*)" aria-labelledby="[^"]*"/g, '<section class="$1"').replace(/ role="region" aria-label="Test mode"/g, '').replace(/ role="status"/g, '').replace(/ aria-busy="true"(?=[^>]*>\s*<p>Loading)/g, '');
+  const frames = pg.states.map((st, i) => `<section class="frame" aria-label="State: ${st}"><h3 class="tag">State: ${st}</h3>${strip(pg.frame(`${p}${i}`, st))}</section>`).join('\n');
   return `<!doctype html>
 <html lang="en" data-look="a">
 <head>
@@ -349,9 +352,9 @@ ${css('a')}${EXTRA}</style>
 <a class="skip" href="#main">Skip to main content</a>
 <div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
 <header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions">${nav}</nav></header>
-<main id="main">
+<main id="main" tabindex="-1">
 <div class="stack-lg">${pg.main(p + 'm')}</div>
-<p role="status" class="sr-only"></p>
+${(/role="status"/.test(pg.main(p + 'm'))) ? '' : '<p role="status" class="sr-only"></p>'}
 <div class="states"><h2>All states</h2>
 ${frames}
 </div>

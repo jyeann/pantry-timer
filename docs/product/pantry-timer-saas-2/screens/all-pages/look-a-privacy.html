@@ -163,13 +163,15 @@ p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 .track::after{content:"";position:absolute;top:0;left:0;width:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));height:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));margin:var(--space-2xs);border-radius:var(--radius-full);background:var(--color-text)}
 .switch[aria-checked=true] .track{background:var(--color-text)}
 .switch[aria-checked=true] .track::after{left:var(--space-md);background:var(--color-card)}
+.mem{container-type:inline-size}
 .tblwrap{overflow-x:auto;display:none}
 .tbl{width:100%;border-collapse:collapse}
 .tbl caption{text-align:left;font-weight:var(--weight-heading);padding-bottom:var(--space-sm)}
 .tbl th,.tbl td{text-align:left;padding:var(--space-sm);border-bottom:thin solid var(--color-text-muted)}
-@media (min-width:600px){.tblwrap{display:block}.cards{display:none}}
+@container (min-width:34em){.tblwrap{display:block}.cards{display:none}}
 .dialog{padding:var(--space-md);display:grid;gap:var(--space-sm)}
 .actions{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.btn[aria-busy=true]:disabled{opacity:1}
 .danger{border:thick solid var(--color-text)}
 .item-long{overflow-wrap:anywhere}
 </style>
@@ -178,7 +180,7 @@ p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 <a class="skip" href="#main">Skip to main content</a>
 <div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
 <header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#signin">Sign in</a><a class="btn primary" href="#signup">Sign up</a></nav></header>
-<main id="main">
+<main id="main" tabindex="-1">
 <div class="stack-lg"><div class="hero"><h1>Privacy (draft)</h1></div><p class="card notice strong">Draft, not approved. This text is a placeholder and is not a legal agreement.</p><section class="card pad stack"><h2>What we keep</h2><p>Your email, your display name, your sign-in and the items on your household list.</p></section><section class="card pad stack"><h2>Who can see it</h2><p>Only members of your household can see your list.</p></section><section class="card pad stack"><h2>Emails</h2><p>We send reminders you turn on and password reset links. In this test build they go to the Outbox.</p></section><section class="card pad stack"><h2>Deleting your data</h2><p>Deleting your account removes your rows from the database.</p></section></div>
 <p role="status" class="sr-only"></p>
 <div class="states"><h2>All states</h2>

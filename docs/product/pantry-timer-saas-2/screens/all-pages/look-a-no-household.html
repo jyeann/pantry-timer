@@ -163,13 +163,15 @@ p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 .track::after{content:"";position:absolute;top:0;left:0;width:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));height:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));margin:var(--space-2xs);border-radius:var(--radius-full);background:var(--color-text)}
 .switch[aria-checked=true] .track{background:var(--color-text)}
 .switch[aria-checked=true] .track::after{left:var(--space-md);background:var(--color-card)}
+.mem{container-type:inline-size}
 .tblwrap{overflow-x:auto;display:none}
 .tbl{width:100%;border-collapse:collapse}
 .tbl caption{text-align:left;font-weight:var(--weight-heading);padding-bottom:var(--space-sm)}
 .tbl th,.tbl td{text-align:left;padding:var(--space-sm);border-bottom:thin solid var(--color-text-muted)}
-@media (min-width:600px){.tblwrap{display:block}.cards{display:none}}
+@container (min-width:34em){.tblwrap{display:block}.cards{display:none}}
 .dialog{padding:var(--space-md);display:grid;gap:var(--space-sm)}
 .actions{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.btn[aria-busy=true]:disabled{opacity:1}
 .danger{border:thick solid var(--color-text)}
 .item-long{overflow-wrap:anywhere}
 </style>
@@ -177,12 +179,12 @@ p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 <body data-states="Loading|Focus">
 <a class="skip" href="#main">Skip to main content</a>
 <div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
-<header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#app">Household list</a><a class="btn" href="#settings">Settings</a><a class="btn" href="#account">Account: Maya</a></nav></header>
-<main id="main">
+<header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#app">Household list</a><a class="btn" href="#settings">Settings</a><button type="button" class="btn" aria-haspopup="true" aria-expanded="false">Account: Maya</button></nav></header>
+<main id="main" tabindex="-1">
 <div class="stack-lg"><div class="hero"><h1>No household</h1></div><div class="card big pad stack"><p>You are no longer a member of Maya's household.</p><button type="button" class="btn primary" >Start a new household</button></div></div>
 <p role="status" class="sr-only"></p>
 <div class="states"><h2>All states</h2>
-<section class="frame" aria-label="State: Loading"><h3 class="tag">State: Loading</h3><div class="card pad" aria-busy="true"><p role="status">Starting your household...</p></div></section>
+<section class="frame" aria-label="State: Loading"><h3 class="tag">State: Loading</h3><div class="card pad" aria-busy="true"><p>Starting your household...</p></div></section>
 <section class="frame" aria-label="State: Focus"><h3 class="tag">State: Focus</h3><div class="card big pad stack"><p>You are no longer a member of Maya's household.</p><button type="button" class="btn primary is-focus" >Start a new household</button></div></section>
 </div>
 </main>

@@ -89,7 +89,7 @@ Tokens snapshot sha256 b196e4b6de88 (from claude-setup design/tokens.json at 15f
 | pass | look-a-settings-household.html: every box-shadow is var(--shadow-card) or var(--shadow-float) |  |
 | pass | look-a-settings-household.html: font sizes and inline styles come from tokens |  |
 | pass | look-a-settings-household.html: no placeholder copy |  |
-| pass | look-a-settings-household.html: main screen plus 8 declared states drawn, Focus among them |  |
+| pass | look-a-settings-household.html: main screen plus 9 declared states drawn, Focus among them |  |
 | pass | look-a-settings-household.html: gradient accents present (A/B) |  |
 | pass | look-a-settings-household.html: pink/red never used as text colour |  |
 | pass | look-a-settings-plan.html: no raw hex outside :root, none off-token |  |
@@ -113,7 +113,7 @@ Tokens snapshot sha256 b196e4b6de88 (from claude-setup design/tokens.json at 15f
 | pass | look-a-shared-states.html: every box-shadow is var(--shadow-card) or var(--shadow-float) |  |
 | pass | look-a-shared-states.html: font sizes and inline styles come from tokens |  |
 | pass | look-a-shared-states.html: no placeholder copy |  |
-| pass | look-a-shared-states.html: main screen plus 8 declared states drawn, Focus among them |  |
+| pass | look-a-shared-states.html: main screen plus 9 declared states drawn, Focus among them |  |
 | pass | look-a-shared-states.html: gradient accents present (A/B) |  |
 | pass | look-a-shared-states.html: pink/red never used as text colour |  |
 | pass | look-a-sign-in.html: no raw hex outside :root, none off-token |  |
@@ -152,7 +152,7 @@ Tokens snapshot sha256 b196e4b6de88 (from claude-setup design/tokens.json at 15f
 | pass | look-a-household-list-more.html @600: no outside requests |  |
 | pass | look-a-household-list-more.html @600: interactive targets at least 44px high |  |
 | pass | look-a-household-list-more.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-household-list-more.html @600: text contrast, 88 text runs, lowest 5.10:1 |  |
+| pass | look-a-household-list-more.html @600: text contrast, 87 text runs, lowest 5.10:1 |  |
 | pass | look-a-join.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-a-join.html @600: no outside requests |  |
 | pass | look-a-join.html @600: interactive targets at least 44px high |  |
@@ -182,27 +182,27 @@ Tokens snapshot sha256 b196e4b6de88 (from claude-setup design/tokens.json at 15f
 | pass | look-a-settings-account.html @600: no outside requests |  |
 | pass | look-a-settings-account.html @600: interactive targets at least 44px high |  |
 | pass | look-a-settings-account.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-settings-account.html @600: text contrast, 179 text runs, lowest 5.76:1 |  |
+| pass | look-a-settings-account.html @600: text contrast, 180 text runs, lowest 5.76:1 |  |
 | pass | look-a-settings-household.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-a-settings-household.html @600: no outside requests |  |
 | pass | look-a-settings-household.html @600: interactive targets at least 44px high |  |
 | pass | look-a-settings-household.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-settings-household.html @600: text contrast, 197 text runs, lowest 5.76:1 |  |
+| pass | look-a-settings-household.html @600: text contrast, 203 text runs, lowest 5.76:1 |  |
 | pass | look-a-settings-plan.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-a-settings-plan.html @600: no outside requests |  |
 | pass | look-a-settings-plan.html @600: interactive targets at least 44px high |  |
 | pass | look-a-settings-plan.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-settings-plan.html @600: text contrast, 56 text runs, lowest 5.76:1 |  |
+| pass | look-a-settings-plan.html @600: text contrast, 57 text runs, lowest 5.76:1 |  |
 | pass | look-a-settings-reminders.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-a-settings-reminders.html @600: no outside requests |  |
 | pass | look-a-settings-reminders.html @600: interactive targets at least 44px high |  |
 | pass | look-a-settings-reminders.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-settings-reminders.html @600: text contrast, 47 text runs, lowest 5.76:1 |  |
+| pass | look-a-settings-reminders.html @600: text contrast, 48 text runs, lowest 5.76:1 |  |
 | pass | look-a-shared-states.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-a-shared-states.html @600: no outside requests |  |
 | pass | look-a-shared-states.html @600: interactive targets at least 44px high |  |
 | pass | look-a-shared-states.html @600: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-shared-states.html @600: text contrast, 38 text runs, lowest 5.10:1 |  |
+| pass | look-a-shared-states.html @600: text contrast, 42 text runs, lowest 5.10:1 |  |
 | pass | look-a-sign-in.html @600: no horizontal scroll | scrollWidth 600 / 600 |
 | pass | look-a-sign-in.html @600: no outside requests |  |
 | pass | look-a-sign-in.html @600: interactive targets at least 44px high |  |
@@ -232,7 +232,7 @@ Tokens snapshot sha256 b196e4b6de88 (from claude-setup design/tokens.json at 15f
 | pass | look-a-household-list-more.html @768: no outside requests |  |
 | pass | look-a-household-list-more.html @768: interactive targets at least 44px high |  |
 | pass | look-a-household-list-more.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-household-list-more.html @768: text contrast, 88 text runs, lowest 5.10:1 |  |
+| pass | look-a-household-list-more.html @768: text contrast, 87 text runs, lowest 5.10:1 |  |
 | pass | look-a-join.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-a-join.html @768: no outside requests |  |
 | pass | look-a-join.html @768: interactive targets at least 44px high |  |
@@ -262,27 +262,27 @@ Tokens snapshot sha256 b196e4b6de88 (from claude-setup design/tokens.json at 15f
 | pass | look-a-settings-account.html @768: no outside requests |  |
 | pass | look-a-settings-account.html @768: interactive targets at least 44px high |  |
 | pass | look-a-settings-account.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-settings-account.html @768: text contrast, 179 text runs, lowest 5.76:1 |  |
+| pass | look-a-settings-account.html @768: text contrast, 180 text runs, lowest 5.76:1 |  |
 | pass | look-a-settings-household.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-a-settings-household.html @768: no outside requests |  |
 | pass | look-a-settings-household.html @768: interactive targets at least 44px high |  |
 | pass | look-a-settings-household.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-settings-household.html @768: text contrast, 197 text runs, lowest 5.76:1 |  |
+| pass | look-a-settings-household.html @768: text contrast, 203 text runs, lowest 5.76:1 |  |
 | pass | look-a-settings-plan.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-a-settings-plan.html @768: no outside requests |  |
 | pass | look-a-settings-plan.html @768: interactive targets at least 44px high |  |
 | pass | look-a-settings-plan.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-settings-plan.html @768: text contrast, 56 text runs, lowest 5.76:1 |  |
+| pass | look-a-settings-plan.html @768: text contrast, 57 text runs, lowest 5.76:1 |  |
 | pass | look-a-settings-reminders.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-a-settings-reminders.html @768: no outside requests |  |
 | pass | look-a-settings-reminders.html @768: interactive targets at least 44px high |  |
 | pass | look-a-settings-reminders.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-settings-reminders.html @768: text contrast, 47 text runs, lowest 5.76:1 |  |
+| pass | look-a-settings-reminders.html @768: text contrast, 48 text runs, lowest 5.76:1 |  |
 | pass | look-a-shared-states.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-a-shared-states.html @768: no outside requests |  |
 | pass | look-a-shared-states.html @768: interactive targets at least 44px high |  |
 | pass | look-a-shared-states.html @768: axe WCAG 2.2 AA violations | 0 |
-| pass | look-a-shared-states.html @768: text contrast, 38 text runs, lowest 5.10:1 |  |
+| pass | look-a-shared-states.html @768: text contrast, 42 text runs, lowest 5.10:1 |  |
 | pass | look-a-sign-in.html @768: no horizontal scroll | scrollWidth 768 / 768 |
 | pass | look-a-sign-in.html @768: no outside requests |  |
 | pass | look-a-sign-in.html @768: interactive targets at least 44px high |  |
@@ -303,9 +303,9 @@ Tokens snapshot sha256 b196e4b6de88 (from claude-setup design/tokens.json at 15f
 | pass | look-a-privacy.html: keyboard focus ring visible on 7 tab stops |  |
 | pass | look-a-reset-password.html: keyboard focus ring visible on 27 tab stops |  |
 | pass | look-a-settings-account.html: keyboard focus ring visible on 80 tab stops |  |
-| pass | look-a-settings-household.html: keyboard focus ring visible on 48 tab stops |  |
-| pass | look-a-settings-plan.html: keyboard focus ring visible on 18 tab stops |  |
-| pass | look-a-settings-reminders.html: keyboard focus ring visible on 18 tab stops |  |
-| pass | look-a-shared-states.html: keyboard focus ring visible on 13 tab stops |  |
+| pass | look-a-settings-household.html: keyboard focus ring visible on 46 tab stops |  |
+| pass | look-a-settings-plan.html: keyboard focus ring visible on 19 tab stops |  |
+| pass | look-a-settings-reminders.html: keyboard focus ring visible on 19 tab stops |  |
+| pass | look-a-shared-states.html: keyboard focus ring visible on 16 tab stops |  |
 | pass | look-a-sign-in.html: keyboard focus ring visible on 32 tab stops |  |
 | pass | look-a-terms.html: keyboard focus ring visible on 7 tab stops |  |

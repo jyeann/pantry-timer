@@ -163,13 +163,15 @@ p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 .track::after{content:"";position:absolute;top:0;left:0;width:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));height:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));margin:var(--space-2xs);border-radius:var(--radius-full);background:var(--color-text)}
 .switch[aria-checked=true] .track{background:var(--color-text)}
 .switch[aria-checked=true] .track::after{left:var(--space-md);background:var(--color-card)}
+.mem{container-type:inline-size}
 .tblwrap{overflow-x:auto;display:none}
 .tbl{width:100%;border-collapse:collapse}
 .tbl caption{text-align:left;font-weight:var(--weight-heading);padding-bottom:var(--space-sm)}
 .tbl th,.tbl td{text-align:left;padding:var(--space-sm);border-bottom:thin solid var(--color-text-muted)}
-@media (min-width:600px){.tblwrap{display:block}.cards{display:none}}
+@container (min-width:34em){.tblwrap{display:block}.cards{display:none}}
 .dialog{padding:var(--space-md);display:grid;gap:var(--space-sm)}
 .actions{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.btn[aria-busy=true]:disabled{opacity:1}
 .danger{border:thick solid var(--color-text)}
 .item-long{overflow-wrap:anywhere}
 </style>
@@ -178,7 +180,7 @@ p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
 <a class="skip" href="#main">Skip to main content</a>
 <div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
 <header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#signin">Sign in</a><a class="btn primary" href="#signup">Sign up</a></nav></header>
-<main id="main">
+<main id="main" tabindex="-1">
 <div class="stack-lg"><div class="hero"><h1 class="display">Know what to eat first, together</h1><p class="lede">One shared list of what expires next, on every phone in your home. No install.</p><a class="btn primary" href="#signup">Sign up free</a></div>
 <h2>What you get</h2><ul class="grid" style="list-style:none;margin:0;padding:0"><li class="card pad"><p><strong>One list for the whole household.</strong></p></li><li class="card pad"><p><strong>Reminders before food goes off.</strong></p></li><li class="card pad"><p><strong>Works in any browser.</strong></p></li></ul>
 <h2>Plans</h2><div class="grid"><article class="card big pad stack"><h3>Free</h3><p class="price">$0</p><ul class="ticks"><li>1 member</li><li>Up to 30 items</li><li>No email reminders</li><li>Export any time</li></ul><a class="btn" href="#signup">Start free</a></article><article class="card big pad stack"><h3>Household</h3><p class="price">$3 a month (placeholder price)</p><ul class="ticks"><li>Up to 6 members</li><li>Unlimited items (fair use 1,000)</li><li>Daily email reminders</li><li>Export any time</li></ul><a class="btn primary" href="#signup?plan=household">Start free, upgrade later</a></article></div></div>
