@@ -122,3 +122,9 @@ Independent walk of all 23 journeys through the real UI at 375, 600, 768 and 128
 | Q-02 MEDIUM: no header nav or settings tabs as in the approved pictures | build / escalate | escalated (already logged under phase 4: new navigation is new behaviour) | not a restyle | LEAD | two-way |
 | Q-04 to Q-13 (LOW) | fix / log | logged in `qa.md`, not fixed: stale sign-in notice, pending invite after joining by link, reset clears both fields, '0 left on Free', outbox button order and doubled subject, plan card layout, password field width at 375, account menu shifts layout, item-not-found page style, reminders already On after upgrade. Most are behaviour that predates the restyle; each can be a change request | not a restyle | LEAD | two-way |
 | Ticket #11 (hitl): side-by-side walk | wait for the owner / an independent agent | independent agent did it; a manual walk by the owner is queued for `accepted` | dark run rule for hitl tickets | LEAD | two-way |
+
+## Gates and result (dark run)
+- Gate skipped (dark run): accepted
+  Skipped, never approved. No change run may start on it. The owner can review it later; a manual walk of the pages next to the approved pictures is queued for them.
+- Final gate on the last commit: 664 of 665 unit tests pass (1 skipped), 86 of 86 browser journeys, 5 of 5 look tests, 4 of 4 hidden tests. Not run: `verify.js`, mutation, test-quality, replicates, type check (weaker gate, as in change 1).
+- Phase 8: README and CHANGELOG (0.3.0) updated. Phase 9: `retro.md` written; the KPI roll-up was not run (harness not installed).
