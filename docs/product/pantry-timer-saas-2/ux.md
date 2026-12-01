@@ -38,3 +38,6 @@ Exactly as written above. Sample items for the render: Spinach, Greek yoghurt, C
 4. K1: submit an empty Name: see "Enter a name for the item." under Name.
 5. K1: with 30 items, "Add item" is disabled and the limit message is visible.
 6. Both screens: at 600 px and 768 px wide, no horizontal scroll; Tab reaches every control with a visible ring.
+
+## All pages (round 3)
+After the owner chose look A, every other page of the product was designed from `../pantry-timer/changes/1/ux.md` (screens, states and copy as written there). The list and files are on `design-approved-page.md`. This file still describes the two key screens only.
