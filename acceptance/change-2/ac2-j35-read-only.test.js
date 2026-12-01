@@ -134,6 +134,7 @@ test('F9: Read-only on add hides Name, Expiry date, Add item and Cancel, keeps o
   await expect(dateField(sam)).toBeHidden();
   await expect(addButton(sam)).toBeHidden();
   await expect(cancelButton(sam)).toBeHidden();
+  await expect(shown(sam, 'Barcode: 5449000000996')).toBeHidden(); // LEAD decision 2026-12-01 (review-round-1.md F9): the Barcode line hides with the form
   await expectNoAxeViolations(sam, 'Read-only on add'); // review round 1: axe on the new state (ux.md AC-J38 tags)
   await S.close();
 });

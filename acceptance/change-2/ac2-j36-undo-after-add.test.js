@@ -271,3 +271,46 @@ test('F11: the Undo button is described by the toast text', TEST_OPTS, async () 
   await expect(undoButton(page)).toHaveAccessibleDescription(addedToast(NAME)); // ux.md copy row 26 toast text
   await t.close();
 });
+
+test('F3 (LEAD decision): clicking Undo while a newer Check and add is open moves focus to its Expiry date and keeps the new form', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'f3d-j36@test.local', 'Fa');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  const id = (await (await addOnScan(page, 3)).json()).item.id;
+  await typedFound(page, '96385074', 'Mints');
+  await nameField(page).fill('Mints extra'); // the person edits the newer form
+  await undoButton(page).click(); // the mouse, so the focused button disappears with the toast
+
+  await expect(statusRegion(page)).toHaveText(UNDONE); // review-round-1.md F3
+  await expect.poll(() => deletesOf(t, id).length).toBe(1);
+  await expect(dateField(page)).toBeFocused(); // LEAD decision 2026-12-01 (review-round-1.md F3 amendment): focus to "Expiry date" of the open Check and add
+  await expect(nameField(page)).toHaveValue('Mints extra'); // F3 "the form is NOT refilled"
+  await expect(shown(page, 'Barcode: 96385074')).toBeVisible();
+  await t.close();
+});
+
+test('F3 (LEAD decision): clicking Undo while a newer lookup is running moves focus to "Barcode number" and the lookup is still answered', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await signUpFromEntry(page, 'f3e-j36@test.local', 'Fu');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  const id = (await (await addOnScan(page, 3)).json()).item.id;
+
+  const hold = await holdRequests(page, 'POST', LOOKUP_PATH);
+  await barcodeField(page).fill('96385074');
+  await lookUpButton(page).click();
+  await hold.held;
+  await undoButton(page).click();
+
+  await expect(statusRegion(page)).toHaveText(UNDONE); // review-round-1.md F3
+  await expect.poll(() => deletesOf(t, id).length).toBe(1);
+  await expect(barcodeField(page)).toBeFocused(); // LEAD decision 2026-12-01 (review-round-1.md F3 amendment): focus to "Barcode number" while a lookup runs
+  await expect(shown(page, 'Looking up 96385074...')).toBeVisible(); // F3 "the running lookup is NOT dropped" (ux.md copy row 19)
+  await hold.release();
+  await expect(shown(page, foundVisible('Mints'))).toBeVisible();
+  await expect(nameField(page)).toHaveValue('Mints');
+  await t.close();
+});
