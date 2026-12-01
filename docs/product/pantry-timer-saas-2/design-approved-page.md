@@ -1,78 +1,74 @@
-# Design-approved page: Pantry Timer (pantry-timer-saas-2)
+# Design-approved page: Pantry Timer (pantry-timer-saas-2), round 2
 
-Spec issue: jyeann/pantry-timer#1. Reference: lovable.dev, taken as a look only (no logo, copy, images or font file). Inputs: `design/direction.md`, `design/tokens.json` and `design/refs/lovable.dev/DESIGN.md` from `claude-setup` at commit 15f3077.
+Spec issue: jyeann/pantry-timer#1. Reference: lovable.dev, taken as a look only (no logo, copy, images or font file). Inputs: `design/direction.md`, `design/tokens.json` and `design/refs/lovable.dev/DESIGN.md` from `claude-setup` at 15f3077, plus the owner's screenshot of the lovable.dev home page.
 
 **No look is chosen.** The owner decides. The pick below is a recommendation by the lead agent, **uncalibrated**: an agent vote never passes a design gate (department-scope.md, section 4). The label `design-approved` is the owner's to add.
 
+**Why round 2.** Round 1 was built from the tokens alone and sat a long way from the real site. Round 1 is kept as `design-approved-page.round1.md` and `screens/` (superseded, not for review). Round 2 was measured from your screenshot: [measurements](refs/measurements.md). lovable.dev answers scripted requests with a Cloudflare challenge, so I could not fetch it myself and did not try to get around it. Everything measured comes from one screen (the home page hero), so shapes seen only elsewhere on the site (pricing, app screens, the hero below the fold) are not covered.
+
 ## Look variations
 
-Each look has two key screens. Each file shows the screen filled, then the five other states one under the other: empty, loading, error, disabled, focus. Open the files in a browser; narrow the window to 600 px and 768 px to compare.
+Each look has the two key screens. Each file shows the screen filled, then the five other states one under the other: empty, loading, error, disabled, focus.
 
 | Look | What sets it apart | Household list | Sign up |
 |---|---|---|---|
-| A | Strictest to the reference: the token font stack (Camera Plain Variable, then Inter), the token corner sizes (2.4 px controls, 4 px cards), pink and red gradient accents | [screens/look-a-household-list.html](screens/look-a-household-list.html) | [screens/look-a-sign-up.html](screens/look-a-sign-up.html) |
-| B | Inter, and larger corners (24 px cards, 10 px controls), with the same gradient accents | [screens/look-b-household-list.html](screens/look-b-household-list.html) | [screens/look-b-sign-up.html](screens/look-b-sign-up.html) |
-| C | Same font and corners as A, with no pink or red anywhere | [screens/look-c-household-list.html](screens/look-c-household-list.html) | [screens/look-c-sign-up.html](screens/look-c-sign-up.html) |
+| A | Closest to the measured reference: token font stack, card corners 28 px (measured), fields 16 px (my estimate), gradient round mark beside the name | [look-a-household-list.html](screens/round2/look-a-household-list.html) | [look-a-sign-up.html](screens/round2/look-a-sign-up.html) |
+| B | Inter, and rounder than the reference (cards 40 px, fields 24 px), same gradient mark | [look-b-household-list.html](screens/round2/look-b-household-list.html) | [look-b-sign-up.html](screens/round2/look-b-sign-up.html) |
+| C | Same font and corners as A, with no pink or red: the mark is near-black | [look-c-household-list.html](screens/round2/look-c-household-list.html) | [look-c-sign-up.html](screens/round2/look-c-sign-up.html) |
 
-Screenshots at 600 px and 768 px, full page: `screens/checks/look-<a|b|c>-<household-list|sign-up>-<600|768>.png`.
+Side by side with the reference (top left), then A, B, C: [side-by-side-reference-a-b-c.png](screens/round2/checks/side-by-side-reference-a-b-c.png). Screenshots at 600 px and 768 px are in `screens/round2/checks/`.
 
-What you will not see: Camera Plain Variable. It is licensed and not available here, so A and C are drawn in the next font in the stack, Inter. Until it is licensed, A and B differ in corner size and not in font.
+What changed from round 1, all taken from the screenshot: primary button is a near-black pill with white text and secondary buttons are white pills with a light hairline edge (round 1 had accent-blue); big rounded cards with a soft, mostly downward shadow; muted grey for tagline and meta text; a centred heading and tagline; plain nav with a pill on the right; the gradient is only in a small mark, not a bar, underline or glow.
+
+What you will not see: Camera Plain Variable (licensed, not available here). A and C are drawn in the next font in the stack, Inter. The three looks now differ only a little: corner size (B), and the mark (C).
 
 ## The chosen look
 
 Not chosen. Waiting for the owner.
 
-**Recommendation, uncalibrated: B**, with C as the fallback if you reject pink and red.
+**Recommendation, uncalibrated: A**, with C if you reject pink and red, and B only if you want it softer than the real site.
 
-Pairwise comparison (side by side, not scored):
-- **A against B: B.** The direction describes a "rounded feel", and its own notes say the 2.4 px and 4 px corners look too small. In A the cards and fields look square; in B they look like the reference. B also uses a font we can ship without a licence decision.
-- **B against C: B, narrowly.** The gradients are a thin bar, a short underline and a soft glow, all away from text, so they add brand feel without hurting readability. C is the safest on the "pink and red are decoration only" rule, but its top bar turns black, which is heavier than the reference. If the director dislikes pink and red, C loses little.
-- **A against C: C.** The only difference is the gradients, and C avoids the unconfirmed colours.
+Pairwise comparison, done against the screenshot and not scored:
+- **A against B: A.** A's corners are the measured ones. B overshoots: its 40 px cards are rounder than the reference's card.
+- **A against C: A, narrowly.** The only difference is the gradient mark. The reference logo carries the gradient, so A keeps that touch. C is the safe choice if pink and red stay unconfirmed.
+- **B against C: C.** B departs from the reference in corner size, C only in colour.
 
-Why this may be wrong: an agent tends to prefer a polished, generic default. The taste profile in `direction.md` is still empty (the "Liked" and "Disliked" rows say "add"), so there is no rubric to judge against. Treat this as a prompt for your own look.
+Why this may be wrong: an agent tends to prefer a polished, generic default, the taste profile in `direction.md` is still empty, and the measurements come from one screenshot.
+
+Checked against the reference numerically: the card's shadow at the sides, above and 20 px or more below matches within one or two brightness steps; just under the card edge mine is slightly lighter (C8 against C0 at 1 px). The corner radius is measured at about 26 to 28 px and used as 28 px.
 
 ## Key screens
 
-Chosen as the key screens in `ux.md`: the household list is where people spend time; sign up is the first form they meet. Landing and pricing are not designed in this gate.
+Household list and sign up, as in `ux.md`. Landing and pricing are not designed in this gate. Files in the table above.
 
-- Household list (J2, J3, J4): the shared list, soonest first, word badges "Expired" and "Eat first", add form, free-limit message. Files in the table above.
-- Sign up (J1): email, password, display name, terms, error summary, in-flight and locked states. Files in the table above.
+Automated checks, all pass on the final files (115 checks, `screens/round2/checks/report.md`): tokens only (every colour, px size and shadow is a value from `tokens.json` or the round 2 proposals), 600 px and 768 px layouts with no horizontal scroll, axe WCAG 2.2 AA with 0 violations, computed text contrast on every text run (lowest 5.10 to 1), targets 44 px or larger, keyboard focus ring on every tab stop, every state drawn, no placeholder copy.
 
-The automated checks all pass on the final files: `screens/checks/report.md` (123 checks).
-- Tokens only: no raw hex, px size or shadow outside `tokens.json`, in all 6 files.
-- Layouts at 600 px and 768 px: no horizontal scroll.
-- Targets 44 px or larger, a visible keyboard focus ring on every tab stop.
-- axe WCAG 2.2 AA: 0 violations at both widths.
-- Text contrast computed on every text run: lowest 5.10 to 1.
-- Every state drawn, no placeholder copy.
-
-Accessibility review (`a11y-architect` role): `screens/checks/a11y-review.md`. No look fails AA; its fixes F-01, F-03, F-04, F-05 and F-06 are applied. It also lists F-11 (focus does not move to the error summary yet), F-13 (heading levels in the state gallery) and F-12 (required fields not marked), still open and cheap. The review did not run axe, and it did not render looks B and C or the 768 px width itself. The automated checks cover those.
+Accessibility review: the `a11y-architect` role reviewed round 1 (`screens/checks/a11y-review.md`) and found no AA failure. **Round 2 was not reviewed again by an agent**; only the automated checks above ran on it. That agent type is not registered in this session.
 
 ## Needs director decision
 
-Every `to-confirm` token I used, and what I did with it:
+`design/tokens.json` is unchanged. Round 2 adds proposals in `design-tools/tokens.round2.json`. Every proposal and every `to-confirm` token used:
 
-| Token | Used in | What you decide |
-|---|---|---|
-| `font.family.sans` (Camera Plain Variable, Inter) | A and C (stack as given); B (Inter only) | Licence Camera Plain Variable, or ship Inter |
-| `radius.md` 2.4 px | A and C: fields | Real corner size for fields |
-| `radius.lg` 4 px | A and C: cards | Real corner size for cards |
-| `radius.sm` 0.5 px | not used | Drop it, as it looks like a hairline |
-| Larger corners for B | B: cards 24 px, fields 10 px | These reuse `space.md` and `space.sm`. They are not radius tokens; confirm or give real values |
-| `color.brand-pink` | A and B: top bar, underline, soft glow | Keep as decoration, or drop (look C) |
-| `color.brand-red` | A and B: same | Same |
-| Spacing scale 4/8/12/16/32/48/64 | not used | I built every gap from the confirmed 6, 10 and 24 px (multiples and halves, e.g. 3, 12, 44, 48). Confirm that, or approve the proposed scale |
+| Token | Status | Used in | What you decide |
+|---|---|---|---|
+| `color.text-muted` #636363 | proposed, measured | tagline, hints, meta text (6.0 to 1 on white) | Add a muted text colour. The reference has one and the tokens have none |
+| `color.hairline` #C5C5C5 | proposed, measured | edge of white pill buttons | Add it. At 1.6 to 1 it is a soft edge, not a 3 to 1 boundary; the button's label identifies it |
+| `radius.card` 28 px | proposed, measured | big form cards, all looks | Replace `radius.md` 2.4 px and `radius.lg` 4 px, which are now unused. `radius.sm` is also unused |
+| `radius.control` 16 px | proposed, estimate | fields and list rows | Not measured; confirm or give a value |
+| `radius.card-lg` 40 px, `radius.control-lg` 24 px | proposed, estimate | look B only | Confirm or drop B |
+| `shadow.float` | proposed, fitted to the measured profile | big form cards | Add it next to `shadow.card`, which describes only a small card |
+| Primary button fill | uses `color.text` #030303 | all looks | The screenshot reads #191918 and the heading #1B1B1B, against #030303 in the tokens. Screenshots are colour-managed, so this may be a rendering difference; confirm the real value |
+| `font.family.sans` | to-confirm | A, C (stack); B (Inter) | Licence Camera Plain Variable, or ship Inter |
+| `color.brand-pink`, `color.brand-red` | to-confirm | A and B: the small mark only | Keep as a mark, or drop (look C) |
+| Spacing scale 4/8/12/16/32/48/64 | proposed in direction.md | not used | Every gap is built from the confirmed 6, 10 and 24 px (multiples and halves). Confirm, or approve the scale |
 
 ## What we're unsure about
 
-Tokens I had to leave out or could not satisfy, and what I did instead:
-1. **Accent as text colour.** `#4B73FF` on the page background is 3.87 to 1 and on white 4.04 to 1, both under the 4.5 needed for normal text. So the token role "links" cannot be met: links are near-black with an accent underline. White text on accent fails the same way, so accent-filled buttons carry near-black text (5.10 to 1).
-2. **Primary button colour.** Direction rule 2 says buttons are `color.card` (white). I made the primary action accent-filled (the token's own role "primary highlight") so it stands out; other buttons are white. Confirm or overrule.
-3. **Error state.** Rule 3 forbids pink or red for state, and there is no error colour. Errors use an icon, bold text, a thick field border and the word "Error" for screen readers. Colour is never the signal.
-4. **Disabled and muted.** There is no muted or disabled colour token. Disabled controls use half opacity (not a token) with the reason written beside them, and text hierarchy uses size and weight only.
-5. **Field and button edges.** The `shadow.card` ring is about 1.1 to 1 against the page, under the 3 needed for controls (WCAG 1.4.11). Fields and white buttons got a thin near-black border, which conflicts with rule 5 (no flat border). Needs your call.
-6. **Loading placeholders.** Grey bars would need a new token (the surface-on-white bars were nearly invisible), so loading shows only the words "Loading your list...".
-7. **Not in `tokens.json`:** opacity (disabled .5, glow .25), the 600 px and 768 px media-query numbers (taken from `breakpoint.*`), and widths in `ch` and `%`.
-8. **Look C's top bar** is near-black (the text colour), since pink and red are removed.
-9. **Not done:** landing and pricing screens, dark mode, widths under 600 px, motion, real content length. The taste profile in `direction.md` is empty.
-10. **How this was made:** `brief.md` and `ux.md` were written by the lead agent in a cut-down form, not by `product-scoper` and `ux-designer`, and are not owner-approved. The `a11y-architect` agent is not registered in this session, so a general-purpose agent did the review from its role file.
+1. **Fidelity.** One screenshot, one screen. Not seen: the hero below the fold (a gradient wash may be there), pricing, the app itself, hover and focus looks on the real site, dark mode.
+2. **Touch size.** The reference's buttons are about 32 px high. Mine are 44 px (WCAG 2.2 target size and comfortable on a phone), so they look a little bigger than the reference.
+3. **Accent blue.** It does not appear on the measured screen. I kept it only for the focus ring and the "Eat first" badge (near-black text on blue, 5.10 to 1). Blue as link or button text fails AA (3.87 to 1 on the page, 4.04 on white), so the token role "links" cannot be met.
+4. **Errors, disabled.** There is still no error colour, and rule 3 forbids red for state. Errors use an icon, bold text and a thick border; disabled controls use half opacity (not a token) with the reason written beside them.
+5. **Field edges.** Fields use a thin muted-grey border (6.0 to 1), which the reference does not show on its card. It is there for WCAG 1.4.11; the reference itself would fail it. Your call.
+6. **Not tokenised:** opacity (disabled .5), the 600 px and 768 px media-query numbers (taken from `breakpoint.*`), widths in `ch` and `%`.
+7. **Not done:** landing and pricing screens, widths under 600 px, motion, long real content. The taste profile in `direction.md` is empty.
+8. **Process.** `brief.md` and `ux.md` were written by the lead agent in a cut-down form and are not owner-approved. The round 2 contrast and layout checks are automated only.

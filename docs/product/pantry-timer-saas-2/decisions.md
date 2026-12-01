@@ -9,3 +9,14 @@ Look: pending (owner decides at design-approved; recommendation B, uncalibrated)
 | Phases 1 and 2 form | full agent runs / cut-down by LEAD | cut-down brief.md and ux.md by LEAD | scoped to the look gate; `product-scoper` and `ux-designer` not run; owner has not approved the scope | LEAD | two-way |
 | Key screens | household list, sign up, landing, pricing | household list and sign up | list is the main screen, sign up the first form; both have all six states | LEAD | two-way |
 | Primary button fill | white (rule 2) / accent | accent with near-black text | accent is the token's primary highlight; white on accent fails AA (4.04) | LEAD; open for the director | two-way |
+
+## Round 2 (2026-12-01)
+Look: still pending the owner; recommendation now A (round 1 recommended B; superseded).
+
+| Decision | Options | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|---|
+| Redo the looks from the real site | keep round 1 / measure the reference and rebuild | rebuild (round 2) | owner pointed out the gap to the real site; round 1 was built from tokens alone | owner asked, LEAD did | two-way |
+| Reference source | fetch lovable.dev / use the owner's screenshot | owner's screenshot | the site returns a Cloudflare challenge to scripts; no attempt made to bypass it | LEAD | two-way |
+| Token changes | edit tokens.json / overlay file of proposals | overlay `tokens.round2.json`, status proposed | tokens.json is the director's; proposals need sign-off | LEAD; open for the director | two-way |
+| Primary button | accent (round 1) / near-black pill | near-black pill, fill `color.text` | measured on the reference; also removes the white-on-accent contrast failure | LEAD; open for the director | two-way |
+| Network | leave blocked / add lovable.dev | added lovable.dev and www.lovable.dev to the personal environment "Claude Setup" (approved by the user at the prompt) | needed to try fetching the reference; did not work around the bot challenge | LEAD, approved by the owner | two-way |
