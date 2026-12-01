@@ -45,3 +45,10 @@ Note: the first ask of question 3 was not answered; the owner said "reset and re
 - Findings in spike.md. Proposed pair: Open Food Facts + barcode-detector 3.2.5 (zxing-wasm 3.1.8), vendored, wasm served from our own origin.
 - Owner decisions open: (1) confirm the pair; (2) User-Agent contact string, generic by default; (3) attribution line on the scan screen (new on-screen string); (4) licence question whether a name cache counts as ODbL-derived: owner/legal call.
 - Not verified: provider rate limit (not stated on the terms page), live camera decode, real phones (iOS Safari).
+
+## Owner confirmation after the spike (2026-12-01)
+| Decision | Owner answer | Door |
+|---|---|---|
+| Lookup host + decoder pair | Confirmed: Open Food Facts (world.openfoodfacts.org) and vendored barcode-detector 3.2.5 on zxing-wasm 3.1.8 | one-way |
+| User-Agent contact | App name only, e.g. `PantryTimer/0.3 (local prototype)`; no personal contact. Add a real contact before any public launch | two-way |
+Still open for later: attribution line wording (new on-screen string, owner approves at the design-approved gate); the legal question whether a name cache counts as ODbL-derived (owner/legal call, not decided by an agent); provider rate limit not stated, so the server rate-limits and caches itself.

@@ -1,6 +1,6 @@
 # ADR-0008: Vendored barcode decoder and one outbound product-lookup host
 
-Status: owner answers 2026-12-01; spike done 2026-12-01 (see ../spike.md). Proposed library: barcode-detector 3.2.5 + zxing-wasm 3.1.8 (MIT). Proposed host: world.openfoodfacts.org. Owner confirms both before code depends on them.
+Status: owner answers 2026-12-01; spike done 2026-12-01 (see ../spike.md). Proposed library: barcode-detector 3.2.5 + zxing-wasm 3.1.8 (MIT). Proposed host: world.openfoodfacts.org. Owner CONFIRMED both on 2026-12-01 (User-Agent: app name only).
 Door: one-way (first runtime dependency; first outbound host).
 
 ## Context
