@@ -1,167 +1,332 @@
 [
-  {
-    "id": "T1",
-    "title": "Vendored decoder files, fixed serving table, hash test, acceptance glob",
-    "body": "1. Download barcode-detector@3.2.5 and zxing-wasm@3.1.8 tarballs from the npm registry into a scratch folder (not into node_modules, not into package.json). Check each tarball against the sha512 integrity strings in spike.md before using it.\n2. Copy byte-for-byte: dist/iife/ponyfill.js to vendor/barcode-detector-3.2.5/ponyfill.js, dist/reader/zxing_reader.wasm to vendor/zxing-wasm-3.1.8/zxing_reader.wasm, plus both packages' LICENSE files, and the zxing-cpp Apache-2.0 text as vendor/zxing-wasm-3.1.8/LICENSE.zxing-cpp (commit f66b8ab4..., plus its NOTICE if that commit has one). Write vendor/THIRD-PARTY-NOTICES.txt (names, versions, npm integrity, sha256, source paths, the three licence texts). design.md Module layout, Rule 117.\n3. server/http/static.js: add TYPES.wasm (application/wasm) and TYPES.txt (text/plain; charset=utf-8) and a VENDOR_FILES table with exactly the three paths of Rule 117, read once at start; a missing file stops start-up with exit 1. GET and HEAD only; any other /vendor/... path (including /vendor/LICENSE and /vendor/../package.json) is the 404 shell; logged route /vendor/*; global Rule 93 headers including Cache-Control: no-store (ADR-0014).\n4. tests/vendor.test.js (test-first): sha256 and byte sizes of both files (Rule 117 values), LICENSE files and notices exist and name both versions; HTTP: the three paths with their content types, the two 404 paths. Leave the SRI-equals-detector check as a todo for T3.\n5. tests/safety.test.js addition: no file under src/ or public/ contains jsdelivr, unpkg, or an http:// or https:// URL (vendor/ is outside the scan, Conflict C4).\n6. package.json scripts only: test:acceptance glob becomes \"acceptance/change-*/*.test.js\"; test:holdout adds \".holdout-hidden/change-2/*.test.js\". No dependencies key.",
-    "rules": ["117", "33", "37", "93"],
-    "acceptance": ["AC-J27 (wasm served from own origin with application/wasm; full check in run R7)", "AC-J38 (own origin only)"],
-    "depends": [],
-    "label": "afk",
-    "why_label": "Mechanical: files are fixed by version and hash in spike.md and design.md; the hash test decides correctness. No human choice left (owner chose the library, ADR-0008).",
-    "size": "S"
-  },
-  {
-    "id": "T2",
-    "title": "/app/scan page route with page-scoped CSP and Permissions-Policy; safeNextPath",
-    "body": "1. server/http/pages.js: add { pattern: '/app/scan', page: 'app-scan', access: 'session', member: true } (Rule 127, page table Rule 62).\n2. public/app-scan.html: page shell with h1 'Scan a barcode' (tabindex=-1), 'Back to the list' link, and the DOM ids the slice needs (camera-button, preview, camera-msg, result, barcode, lookup). Full DOM comes in T11.\n3. server/http/security.js: SCAN_CSP and SCAN_PERMISSIONS_POLICY exactly as Rule 118, and pageHeaders(page). server/main.js sends them only when /app/scan is answered with the page (200). The 303 redirects of /app/scan and every other response keep the global values unchanged (Conflicts C1, C2).\n4. src/shared/paths.js: safeNextPath accepts /app/scan (pattern ^/(app(/scan)?|settings/...), Rule 127, Conflict C9); session-ended path of Rule 78 included.\n5. tests/scan-headers.test.js (test-first): GET /app/scan signed in has both scan values; GET /app, /, /api/me, a vendor file, a 404 and the /app/scan 303 redirect keep the global values exactly. Existing global header tests in http-units and server tests stay untouched and green. paths.test.js addition for /app/scan.",
-    "rules": ["118", "127", "61", "62", "93"],
-    "acceptance": ["AC-J24 (signed-out visit goes to sign-in with next=/app/scan; page reachable)", "AC-J27b control step 5 (/app cannot call the camera)"],
-    "depends": [],
-    "label": "afk",
-    "why_label": "Header values and the page table entry are fully specified in Rule 118 and Rule 127; tests check both directions.",
-    "size": "S"
-  },
-  {
-    "id": "T3",
-    "title": "VERTICAL SLICE: live fake-camera stream decoded by the vendored wasm under the real CSP",
-    "body": "Goal: prove risky assumptions R1, R2, R3 (design.md) before any other client work. Stop and report to LEAD if the proof fails; do not work around the CSP or the policy.\n1. src/shared/barcode.js (pure, Rule 104): BARCODE_FORMATS, stripBarcode, barcodeProblem (order required, digits, length, check_digit), checkDigitOk, lookupKey. tests/barcode.test.js first: every check and its order, check digits of every fixture code valid, 5449000000997 and 8000000000003 invalid, stripping, lookupKey 12 -> 13.\n2. src/client/scan/detector.js (Rule 119, ADR-0015): VENDOR constants (ponyfill path, the literal /vendor/zxing-wasm-3.1.8/zxing_reader.wasm, SRI sha256-DfA172izYuef8tui9wg03wdeuR44sPT1yWLfeleuqmw=), pickDetector (native when BarcodeDetector exists and getSupportedFormats includes ean_13; any exception means vendored), loadVendored (insert the script once with integrity via createElement, wait for load, setZXingModuleOverrides({locateFile}) first, then prepareZXingModule: confirm its option names in the vendored file; if they differ use one detect() on a 1x1 ImageData), 20 s timeout, memoised promise, failed load retried on next press. Nothing runs on page load.\n3. src/client/scan/camera.js (Rule 120 core): supported flag, getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false}), video.srcObject = stream, error mapping (denied / no_camera / busy), stopAll() ending every track.\n4. src/client/scan/scan-loop.js (Rule 121): 200 ms injected timer, one detect at a time while readyState >= 2, first result passing barcodeProblem wins, stop loop and camera, onCode(digits); invalid reads ignored; 10 detector exceptions in a row stop with decoder failed; 30 s hint once.\n5. src/client/pages/app-scan.js minimal createPage({doc, api, navigate, timers, now, win, nav}): GET /api/me for the CSRF token; 'Start camera' click starts camera and detector in parallel; onCode sends POST /api/lookup {barcode} through src/client/api.js (the route may still 404 at this point) and writes 'Barcode: <digits>' into #barcode-line or #result.\n6. Unit tests with tests/fake-dom.js: detector.test.js (native first, no ean_13, script injected once with integrity, locateFile fixed path, load error and timeout), camera.test.js (error mapping, stopAll), scan-loop.test.js (fake timers). Complete the T1 todo: vendor.test.js asserts the SRI in detector.js equals base64(sha256(ponyfill.js)). safety.test.js: detector.js contains the literal wasm path.\n7. Proof: acceptance/change-2/ac2-j27b-real-camera-pipeline.test.js (written by test package H0, read-only for the builder), test 'decodes a live fake camera stream': real getUserMedia with Chromium fake-device flags and an ffmpeg Y4M of 5449000000996, no init-script camera helpers, no native detector; expects the .wasm from our origin with application/wasm, one POST /api/lookup whose body is exactly {\"barcode\":\"5449000000996\"}, zero securitypolicyviolation events, every track ended, and the /app control (getUserMedia rejects NotAllowedError). The file's second test (Found 'Coca-Cola Original') turns green only in run R7.",
-    "rules": ["104", "119", "120", "121", "118"],
-    "acceptance": ["AC-J27b test 1 (decode, live stream, real CSP and Permissions-Policy)", "AC-J27b step 5 control", "AC-J24 partial (no .wasm request and no getUserMedia on page load)"],
-    "depends": ["T1", "T2"],
-    "label": "afk",
-    "why_label": "The outcome is binary and machine-checked by AC-J27b under real headers. If it fails, the fallback (native-only plus typed number) is a scope decision LEAD logs and reports; the builder does not need a human to proceed with the attempt.",
-    "size": "L"
-  },
-  {
-    "id": "T4",
-    "title": "Config, monotonic clock and lookup test seam (PT_LOOKUP, PT_LOOKUP_BASE_URL)",
-    "body": "1. server/config.js: PT_LOOKUP 'on' (default) or 'off'; any other value is a ConfigError (exit 1) in every mode (Rule 114). PT_LOOKUP_BASE_URL honoured only with PT_ENV=test and only when it matches ^http://127\\.0\\.0\\.1:[0-9]{1,5}$, otherwise ConfigError; in development and production it is ignored with the single warn line {warn:\"PT_LOOKUP_BASE_URL ignored outside test\"} at start (Rule 115, Conflict C11).\n2. server/main.js envFromOptions maps startServer option lookupBaseUrl to PT_LOOKUP_BASE_URL like the others; startServer also honours PT_LOOKUP from the environment (Testability, hidden-test seams). In test mode without a base URL there is no upstream (upstream: null).\n3. server/clock.js: monotonicMs() from performance.now(), not pinned by PT_NOW, not moved by /__test/clock offsets (Conflict C12). Rule 34 scan still holds (only clock.js reads time).\n4. tests/config.test.js and tests/clock.test.js additions first: Rules 114 and 115 in all three modes; monotonicMs ignores PT_NOW and advance.\n5. Use tests/fixtures/off-fixture.js from test package H0 as is (read-only for builders).",
-    "rules": ["114", "115", "31", "34"],
-    "acceptance": ["Testability seams used by every AC-J25..AC-J38 check (startServer({lookupBaseUrl}))"],
-    "depends": [],
-    "label": "afk",
-    "why_label": "Every value and mode is specified in Rules 114 and 115; covered by config tests.",
-    "size": "S"
-  },
-  {
-    "id": "T5",
-    "title": "Upstream client (off-client.js) and product name cleaning (name.js)",
-    "body": "1. server/lookup/name.js cleanProductName (Rule 109): not a string -> ''; NFC; remove \\p{Cc} and the listed bidi and invisible controls; collapse \\s runs to one space; normaliseName from the frozen src/items.js (import, never edit). tests/lookup-name.test.js first: each step, the 5000000000081 fixture string, emoji not split at 100 code points, non-strings.\n2. server/lookup/off-client.js createOffClient({baseUrl, userAgent, timeoutMs=3000, maxBytes=16384, fetchImpl}) -> {get(key)} that never throws (Rule 107): one GET <base>/api/v2/product/<key>.json?fields=code,product_name, headers User-Agent 'PantryTimer/0.3 (local prototype)' and Accept application/json, redirect manual, credentials omit, cache no-store, AbortSignal.timeout. Re-check key against /^\\d{8}(\\d{5})?$/ and compare built URL protocol and host with the base before sending (Security notes, SSRF).\n3. Interpretation in the exact order of Rule 108: timeout, network, 3xx redirect, 404 unknown (drain to cap), 429/503 failed/status with retryAfterSeconds, other non-200, content type, size over 16,384 (stream read, cancel), JSON, code mismatch (pad to 13), status !== 1 or product not object -> unknown, empty cleaned name -> unknown, else found. Read only status, code, product.product_name with typeof and Object.hasOwn; never spread the parsed object.\n4. tests/off-client.test.js against tests/fixtures/off-fixture.js: every Testability table row; recorded request has exactly the path, fields=code,product_name, the User-Agent, no cookie header, no other query; the redirect target is never hit; 12-digit path never asked.\n5. safety.test.js: server/lookup/off-client.js is the only server file that calls fetch(.",
-    "rules": ["107", "108", "109"],
-    "acceptance": ["AC-J25.5 (UPC-A asked as 0737628064502)", "AC-J30 (unknown and empty name)", "AC-J31 (500 and timeout are failed)"],
-    "depends": ["T4"],
-    "label": "afk",
-    "why_label": "Fully specified mapping, tested row by row against the local fixture; no network or human step.",
-    "size": "M"
-  },
-  {
-    "id": "T6",
-    "title": "Cache: migration 3 product_names, repo, scheduler purge and 10,000-row cap",
-    "body": "1. server/migrations.js: append migration 3 with the exact SQL of design.md Data model (STRICT table, CHECKs on code and name, two indexes), run in the same transaction as the others. Old code ignores the table (Rollback).\n2. server/repos/product-names.js createProductNameRepo(db): get(code, nowIso) live rows only (expires_at > now; name null = cached unknown), put upsert, purge(nowIso) deleting expired rows then the oldest by fetched_at, code down to 10,000, size(). Constant SQL only (Rule 95).\n3. Not stored: failures, household, user, raw JSON. Not part of export or account deletion.\n4. tests/db.test.js addition and tests/product-names.test.js first: migration applies on a fresh and on a change-1 database, CHECK rejects bad codes and names over 100, TTL boundaries with the injected clock, seed 10,005 rows -> 10,000 after one purge, expired rows removed first.",
-    "rules": ["110", "95", "36"],
-    "acceptance": ["AC-J25.3 (found served; repeat lookups served from cache, observed through fixture request count in hidden tests)"],
-    "depends": [],
-    "label": "afk",
-    "why_label": "Schema and purge rules are exact in design.md; unit tests decide.",
-    "size": "M"
-  },
-  {
-    "id": "T7",
-    "title": "Per-user and per-household limiters, upstream budget, in-flight de-duplication, cool-down",
-    "body": "1. server/lookup/budget.js createUpstreamBudget({monotonicMs, perSecond=1, burst=5, maxInFlight=4}): take() -> 'ok'|'budget'|'inflight'|'cooldown', done(), coolDown(seconds), coolingFor(). All times from monotonicMs, never the injected server clock (Rule 112, Conflict C12).\n2. Cool-down: upstream 429/503 -> Retry-After capped at 300 s, else 60 s; three failed in a row (any reason except mismatch) -> 30 s; any found or unknown resets the count. During cool-down misses answer 503, cache hits still answer.\n3. Per-person limits with the existing createWindowLimiter on the injected clock: 20 per user per 60 s (key u:<id>), then 40 per household per 60 s (key h:<id>); every validated request counts, cache hits included; Retry-After = seconds until the oldest hit leaves (Rule 111). Purged by the scheduler tick.\n4. In-flight map key -> pending promise (Rule 113): joiners take no token and get the same outcome; entry removed after the cache write when the promise settles.\n5. tests/lookup-budget.test.js first with injected monotonicMs: burst 5, refill 1/s, 4 in flight, cool-down from Retry-After (capped) and default, 3 failures -> 30 s, reset on success. Limiter and de-dup tests live in T8's lookup-service tests.",
-    "rules": ["111", "112", "113", "57"],
-    "acceptance": ["AC-J32 (429 rate limited, numbers from LOOKUP constants)"],
-    "depends": ["T4"],
-    "label": "afk",
-    "why_label": "Numbers are dark-run defaults already logged in decisions.md (question 2); no further human decision.",
-    "size": "M"
-  },
-  {
-    "id": "T8",
-    "title": "Lookup service and POST /api/lookup (validation, order, outcomes, kill switch, scheduler wiring)",
-    "body": "1. server/services/items.js: export writerOf(userId), the existing private writer(), unchanged behaviour (403 no_household, 403 read_only).\n2. server/services/lookup.js: export LOOKUP constants exactly as design.md Interfaces; createLookupService({db, clock, log, items, upstream, enabled, budget, monotonicMs}) -> {lookup, purge, limiters, inFlightCount}.\n3. Handler order (Rule 105, API section): membership 403, write permission 403, validation 400 with field barcode (codes required/digits/length with params.length/check_digit, not counted by limiters), per-user 429, per-household 429, PT_LOOKUP=off 503, cache, in-flight join, budget 503, upstream (502 lookup_failed or 200). No upstream in test mode -> 503. Cache write errors are logged and ignored (Failure modes).\n4. Outcomes exactly Rule 106; success barcode = lookup key; no cache signal in body or headers. 429 body code rate_limited, context lookup, params.retryAfterSeconds and Retry-After header. lookup_failed with params.barcode.\n5. server/http/lookup-routes.js: POST /api/lookup with {auth:'csrf', bodyLimit:'lookup'}; server/http/body.js BODY_LIMITS.lookup = 1024; reads body.barcode only.\n6. src/shared/copy.js: FIELD_MESSAGES.barcode (ux.md row 18), ERROR_MESSAGES.lookup_failed (row 23), CONTEXT_MESSAGES.lookup.rate_limited (row 24), verbatim (Rule 38, Rule 128).\n7. server/main.js wiring: service, route, limiters into the existing purge, scheduler tick runs lookup.purge() (Rule 110).\n8. Tests first: tests/lookup-service.test.js (order: read-only before validation; validation not counted; 21st request 429 with Retry-After; household 41st; TTLs via injected clock; no failure caching; two concurrent requests for a held fixture key -> one fixture request, both found; PT_LOOKUP=off touches neither cache nor fixture; no upstream in test; purge and cap) and tests/lookup-api.test.js (every API row over HTTP, CSRF and Origin refusals, 413 at 1,025 bytes, read-only member 403 read_only, no_household).",
-    "rules": ["104", "105", "106", "110", "111", "113", "114", "38", "94"],
-    "acceptance": ["AC-J35 last line (direct lookup as Sam returns 403 read_only)", "AC-J32 server side (429 after LOOKUP.PER_USER.limit)"],
-    "depends": ["T4", "T5", "T6", "T7"],
-    "label": "afk",
-    "why_label": "Order and outcomes are specified to the status code; hidden package HD checks it independently.",
-    "size": "M"
-  },
-  {
-    "id": "T9",
-    "title": "Lookup logging without barcodes",
-    "body": "1. server/log.js: lookup(fields) with a fixed whitelist only (Rule 116): upstream lines {t, lookup:'upstream', outcome, reason?, upstreamStatus?, ms} with ms from monotonicMs; refusal lines {t, lookup:'refused', reason:'budget'|'inflight'|'cooldown'|'off'|'no_upstream'}; one warn 'lookup upstream cooling down' per cool-down start. Unknown keys are dropped, never passed through.\n2. Call sites in services/lookup.js (one line per upstream call or refusal; nothing for cache hits).\n3. tests/lookup-logs.test.js first: run found, unknown, failed, rate-limited and off lookups through startServer with the fixture and assert no captured log line contains 5449000000996, 544900000099, Coca-Cola or the fixture port; whitelist drops extra keys (ADR-0017).",
-    "rules": ["116", "60"],
-    "acceptance": ["AC-J38 (privacy: nothing derived from the scan beyond the digits; server-side counterpart)"],
-    "depends": ["T8"],
-    "label": "afk",
-    "why_label": "Whitelist and redaction strings are given; a test asserts them.",
-    "size": "S"
-  },
-  {
-    "id": "T10",
-    "title": "Shared add path: extract submitItem into src/client/add-item.js, /app behaviour unchanged",
-    "body": "1. Before touching code: LEAD records the green baseline of npm test, the full change-1 acceptance suite and the change-1 hidden suite (they are the proof; src/client/pages/app.js is excluded from coverage).\n2. src/client/add-item.js submitItem({api, raw}) -> AddOutcome exactly as design.md Interfaces: local validateInput from the frozen src/items.js (import only) -> invalid with no request; POST /api/items {name, expiry}; 201 added with item, itemCount, version, sent; 400 fields; 403 limit_items, limit_fair_use, read_only refused; 403 no_household; 401 session; other status failed with name; fetch rejection offline (ADR-0016).\n3. src/client/pages/app.js onAdd calls submitItem and maps outcomes to exactly today's texts, focus, drafts, announcer and add queue. No visible or timing change on /app (Rule 72 amended).\n4. tests/add-item.test.js first (every AddOutcome with a fake api). Do not edit existing tests; items-api, list-view, undo, navigation and plan-view tests must stay green unchanged.\n5. Proof: the whole change-1 acceptance suite (especially AC-J06, AC-J13, AC-J21, AC-J25, AC-J26) and change-1 hidden suite green after the change, same counts as the baseline.",
-    "rules": ["72", "124", "101"],
-    "acceptance": ["change-1 AC-J06, AC-J13, AC-J21 and the full change-1 suite unchanged", "AC-J34 / AC-J35 later reuse this path"],
-    "depends": [],
-    "label": "afk",
-    "why_label": "Pure refactor proven by existing suites; nothing to decide. Kept in its own run so any change-1 regression is attributable.",
-    "size": "M"
-  },
-  {
-    "id": "T11",
-    "title": "Scan page: layout B DOM, copy, S1 buttons, /app link, typed path, lookup client, result states",
-    "body": "1. public/app-scan.html full DOM in ux.md layout B order with every Testability DOM id; h1 tabindex=-1 focused on arrival; 'Back to the list' first link; sections 'Type the number', 'Or use the camera', 'Check and add'; privacy line; attribution 'Product data from Open Food Facts' as plain text in main. No positive tabindex (Rule 123).\n2. public/app.html: <p class=\"scan-link\"><a href=\"/app/scan\">Scan a barcode</a></p> inside #add-form after .row (Rule 126).\n3. public/app.css: .btn-outline, .full, preview and aiming frame, reduced-motion rule; Rule S1 classes (Look up filled while Check and add is hidden, outline while open; camera button always btn-outline full; Add item filled; Cancel and Try the lookup again btn-quiet).\n4. src/shared/copy.js SCAN: ux.md rows 1 to 30 verbatim (Rule 128); tests/copy.test.js addition.\n5. src/client/scan/barcode-field.js: typed checks via shared barcode.js, field errors with aria-invalid and aria-describedby (hint + error), Enter submits, no request on error.\n6. src/client/scan/lookup-client.js lookupBarcode({api, digits}) -> LookupOutcome with the Rule 106 client mapping (HTTP 404 and every 5xx = failed; rejection = offline). tests/lookup-client.test.js first.\n7. src/client/scan/scan-view.js pure: state -> texts, announcement, alert, focus id, S1 roles, section visibility, button text, for every ux.md state row; tests/scan-view.test.js first. Announcements per Rule 122 (Looking up never announced; #result gets aria-busy while pending).\n8. Page entry: Look up press while a lookup runs is ignored; Found fills Name, shows 'Barcode: <digits>' (digits sent, not the key), focus Expiry date; Unknown and Failed focus Name; Try the lookup again (J31, fill Name only if empty); Rate limited has no retry button.",
-    "rules": ["104", "106", "122", "123", "126", "128"],
-    "acceptance": ["AC-J24", "AC-J25", "AC-J30", "AC-J31", "AC-J32"],
-    "depends": ["T3", "T8"],
-    "label": "afk",
-    "why_label": "Strings and states are owner-approved defaults in ux.md (decisions.md, design gate); the builder copies them verbatim.",
-    "size": "L"
-  },
-  {
-    "id": "T12",
-    "title": "Check and add on the scan page: submitItem, duplicates, limits, read-only, poller, session",
-    "body": "1. Add item on /app/scan uses submitItem from T10 (Rule 124); field ids name, date, name-error, date-error so forms.js works unchanged; Name maxlength=100.\n2. On open: GET /api/me and GET /api/items; createPoller (10 s, offline banner, retries, 'Adding is paused...') without the sync announcer.\n3. Limit reached on open (Free and itemCount >= 30, or >= 1000): J13 message with link 'Upgrade to Household' to /settings/plan (or fair-use text), both scan sections hidden. Read-only on open: read-only text; typed, camera and check sections hidden. Counter '29 of 30 items (Free plan)'.\n4. findDuplicate(items, name) by normaliseName(x).toLowerCase() after a lookup fills Name and on each input; on match #dup-note row 25 added to Name's aria-describedby, no aria-invalid; Found announcement gets the duplicate suffix.\n5. Outcomes: Added announcement with limit suffix and ' Press Ctrl+Z to undo.', focus Barcode number (empty), stay on the page; Limit hit on add and Read-only on add in #form-alert role=alert (no #status write), Read-only on add stops the camera and focuses the h1 with scan sections hidden (Conflict C13); 401 -> /signin?next=%2Fapp%2Fscan&notice=session-ended; 403 no_household -> /no-household.\n6. A new code with different digits while Check and add is open clears Name and Expiry date and replaces the Barcode line; Cancel hides Check and add and focuses Barcode number.\n7. Unit tests for the new pure helpers (findDuplicate, limit-on-open decision) first.",
-    "rules": ["124", "122", "123", "67", "68", "76", "77", "78"],
-    "acceptance": ["AC-J29", "AC-J33", "AC-J34", "AC-J35"],
-    "depends": ["T10", "T11"],
-    "label": "afk",
-    "why_label": "Reuses change-1 server rules unchanged; ux.md fixes every text and focus target.",
-    "size": "M"
-  },
-  {
-    "id": "T13",
-    "title": "Camera states in the UI: permission, loading, errors, hint, stop, leaving, Rule S2",
-    "body": "1. Wire T3's camera, detector and scan loop into scan-view states: Permission asked (permissions.query prompt, failure or missing; not when granted), Getting the scanner ready (vendored load pending after the stream is ready), Scanning (announced only, Owner answer 1), Nothing read in 30 s (once, camera stays on), Stopped ('Camera off.'), Denied, No camera, Busy, Decoder failed (script error, rejected prepare, 20 s timeout, 10 detector errors), each with focus on Barcode number and the exact ux.md rows 8 to 16 (Rules 119 to 122).\n2. No camera at load (no mediaDevices.getUserMedia): button hidden, row 14 shown, not announced, focus stays on the h1.\n3. stopAll() synchronously on: valid read, Stop camera, any error, Added, Read-only on add, visibilitychange hidden, pagehide, and a capture click listener on document for any a[href] (AC-J37a). After a leave-stop, returning shows row 29 (not announced) and never restarts the camera (Rule 120).\n4. Rule S2: when the preview first shows and its bottom is below the viewport, video.scrollIntoView({block:'nearest', behavior: reduced ? 'instant' : 'smooth'}); focus stays on Stop camera; not repeated.\n5. A valid read goes to the same lookup flow as the typed path (Found focus Expiry date etc.). camera.test.js additions: link-click and visibility stops, permission text logic.",
-    "rules": ["119", "120", "121", "122", "123"],
-    "acceptance": ["AC-J26", "AC-J27", "AC-J27b test 2 (Found Coca-Cola Original from the live stream)", "AC-J28", "AC-J37"],
-    "depends": ["T3", "T11"],
-    "label": "afk",
-    "why_label": "All states, texts and focus targets are fixed in ux.md and Rules 119-123; S1/S2 already approved by the owner.",
-    "size": "M"
-  },
-  {
-    "id": "T14",
-    "title": "Undo after a scanned add",
-    "body": "1. createUndo({timers, onCommit: () => hideToast()}) from src/client/undo.js, unchanged module (Rule 125, Conflict C6): timeout, a second add and pagehide hide the toast and send nothing; Rule 103's keepalive DELETE does not apply on this page.\n2. After a 201: undo.start({item, sent}); toast 'Added <name>.' with button 'Undo' (#undo) right after the Check and add section in DOM order; Added announcement.\n3. Undo by button or Ctrl+Z / Cmd+Z exactly as Rule 73 (isUndoKey, isTextField; no Undo while focus is in a text field): undo.undo() returns the entry, then DELETE /api/items/:id at once. 204 or 404: Undone state (row 27), form refilled from sent, focus Expiry date, Add item the only filled button. Other answer or rejected fetch: row 28 in role=alert, focus 'Back to the list'.\n4. Unit tests with fake timers first (no DELETE on timeout, on second add, on pagehide; one DELETE on Undo; failure path).",
-    "rules": ["125", "73", "103", "122"],
-    "acceptance": ["AC-J36"],
-    "depends": ["T12"],
-    "label": "afk",
-    "why_label": "Behaviour fully specified by Rule 125 and AC-J36.",
-    "size": "M"
-  },
-  {
-    "id": "T15",
-    "title": "Docs, version 0.3.0, frozen-module check, final hardening",
-    "body": "1. README: line 26 replacement, stub-table row and two Known-limits lines exactly as Rule 128; CHANGELOG change 2 entry with the same facts (including PT_LOOKUP=off and how to delete product_names rows).\n2. package.json version 0.3.0 (dark-run default, decisions.md question 3); still no dependencies key (Rule 33 test).\n3. Frozen modules (Rule 101): no edit to src/dates.js, src/status.js, src/items.js, src/storage.js; git diff --exit-code f176b26 -- those four files prints nothing; safety.test.js hashes unchanged.\n4. Fix whatever AC-J38 finds: axe zero violations on /app/scan in light and dark in Idle, Scanning, Denied, Found with duplicate note, field error, Undo toast, Limit reached on open; no horizontal scroll at 320x640 and 375x812 in Idle and Found; Start camera inside the first viewport at 375x812; every request own origin, no body over 1 KiB, no image/multipart/octet-stream on /app/scan.\n5. Notices file is served and linked from no page (dark-run default, question 4).",
-    "rules": ["128", "33", "101", "117"],
-    "acceptance": ["AC-J38", "full change-1 and change-2 suites"],
-    "depends": ["T1", "T11", "T12", "T13", "T14"],
-    "label": "afk",
-    "why_label": "Texts are given verbatim; version is a logged dark-run default. The open ODbL legal question is not a build step and stays with the owner (PT_LOOKUP=off is the stop button).",
-    "size": "S"
-  }
+ {
+  "id": "T1",
+  "title": "Vendored decoder files, fixed serving table, hash test, acceptance glob",
+  "body": "1. Download barcode-detector@3.2.5 and zxing-wasm@3.1.8 tarballs from the npm registry into a scratch folder (not into node_modules, not into package.json). Check each tarball against the sha512 integrity strings in spike.md before using it.\n2. Copy byte-for-byte: dist/iife/ponyfill.js to vendor/barcode-detector-3.2.5/ponyfill.js, dist/reader/zxing_reader.wasm to vendor/zxing-wasm-3.1.8/zxing_reader.wasm, plus both packages' LICENSE files, and the zxing-cpp Apache-2.0 text as vendor/zxing-wasm-3.1.8/LICENSE.zxing-cpp (commit f66b8ab4..., plus its NOTICE if that commit has one). Write vendor/THIRD-PARTY-NOTICES.txt (names, versions, npm integrity, sha256, source paths, the three licence texts). design.md Module layout, Rule 117.\n3. server/http/static.js: add TYPES.wasm (application/wasm) and TYPES.txt (text/plain; charset=utf-8) and a VENDOR_FILES table with exactly the three paths of Rule 117, read once at start; a missing file stops start-up with exit 1. GET and HEAD only; any other /vendor/... path (including /vendor/LICENSE and /vendor/../package.json) is the 404 shell; logged route /vendor/*; global Rule 93 headers including Cache-Control: no-store (ADR-0014).\n4. tests/vendor.test.js (test-first): sha256 and byte sizes of both files (Rule 117 values), LICENSE files and notices exist and name both versions; HTTP: the three paths with their content types, the two 404 paths. Leave the SRI-equals-detector check as a todo for T3.\n5. tests/safety.test.js addition: no file under src/ or public/ contains jsdelivr, unpkg, or an http:// or https:// URL (vendor/ is outside the scan, Conflict C4).\n6. package.json scripts only: test:acceptance glob becomes \"acceptance/change-*/*.test.js\"; test:holdout adds \".holdout-hidden/change-2/*.test.js\". No dependencies key.",
+  "rules": [
+   "117",
+   "33",
+   "37",
+   "93"
+  ],
+  "acceptance": [
+   "AC-J27 (wasm served from own origin with application/wasm; full check in run R7)",
+   "AC-J38 (own origin only)"
+  ],
+  "depends": [],
+  "label": "afk",
+  "why_label": "Mechanical: files are fixed by version and hash in spike.md and design.md; the hash test decides correctness. No human choice left (owner chose the library, ADR-0008).",
+  "size": "S"
+ },
+ {
+  "id": "T2",
+  "title": "/app/scan page route with page-scoped CSP and Permissions-Policy; safeNextPath",
+  "body": "1. server/http/pages.js: add { pattern: '/app/scan', page: 'app-scan', access: 'session', member: true } (Rule 127, page table Rule 62).\n2. public/app-scan.html: page shell with h1 'Scan a barcode' (tabindex=-1), 'Back to the list' link, and the DOM ids the slice needs (camera-button, preview, camera-msg, result, barcode, lookup). Full DOM comes in T11.\n3. server/http/security.js: SCAN_CSP and SCAN_PERMISSIONS_POLICY exactly as Rule 118, and pageHeaders(page). server/main.js sends them only when /app/scan is answered with the page (200). The 303 redirects of /app/scan and every other response keep the global values unchanged (Conflicts C1, C2).\n4. src/shared/paths.js: safeNextPath accepts /app/scan (pattern ^/(app(/scan)?|settings/...), Rule 127, Conflict C9); session-ended path of Rule 78 included.\n5. tests/scan-headers.test.js (test-first): GET /app/scan signed in has both scan values; GET /app, /, /api/me, a vendor file, a 404 and the /app/scan 303 redirect keep the global values exactly. Existing global header tests in http-units and server tests stay untouched and green. paths.test.js addition for /app/scan.\n\nAMEND (LEAD, dark run): also add the link \"Scan a barcode\" on /app, after \"Add item\" (Rule 126, ux.md copy row 1), so journeys and AC-J27b reach /app/scan by clicking in run R1. T11 keeps the rest of the page.",
+  "rules": [
+   "118",
+   "127",
+   "61",
+   "62",
+   "93"
+  ],
+  "acceptance": [
+   "AC-J24 (signed-out visit goes to sign-in with next=/app/scan; page reachable)",
+   "AC-J27b control step 5 (/app cannot call the camera)"
+  ],
+  "depends": [],
+  "label": "afk",
+  "why_label": "Header values and the page table entry are fully specified in Rule 118 and Rule 127; tests check both directions.",
+  "size": "S"
+ },
+ {
+  "id": "T3",
+  "title": "VERTICAL SLICE: live fake-camera stream decoded by the vendored wasm under the real CSP",
+  "body": "Goal: prove risky assumptions R1, R2, R3 (design.md) before any other client work. Stop and report to LEAD if the proof fails; do not work around the CSP or the policy.\n1. src/shared/barcode.js (pure, Rule 104): BARCODE_FORMATS, stripBarcode, barcodeProblem (order required, digits, length, check_digit), checkDigitOk, lookupKey. tests/barcode.test.js first: every check and its order, check digits of every fixture code valid, 5449000000997 and 8000000000003 invalid, stripping, lookupKey 12 -> 13.\n2. src/client/scan/detector.js (Rule 119, ADR-0015): VENDOR constants (ponyfill path, the literal /vendor/zxing-wasm-3.1.8/zxing_reader.wasm, SRI sha256-DfA172izYuef8tui9wg03wdeuR44sPT1yWLfeleuqmw=), pickDetector (native when BarcodeDetector exists and getSupportedFormats includes ean_13; any exception means vendored), loadVendored (insert the script once with integrity via createElement, wait for load, setZXingModuleOverrides({locateFile}) first, then prepareZXingModule: confirm its option names in the vendored file; if they differ use one detect() on a 1x1 ImageData), 20 s timeout, memoised promise, failed load retried on next press. Nothing runs on page load.\n3. src/client/scan/camera.js (Rule 120 core): supported flag, getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false}), video.srcObject = stream, error mapping (denied / no_camera / busy), stopAll() ending every track.\n4. src/client/scan/scan-loop.js (Rule 121): 200 ms injected timer, one detect at a time while readyState >= 2, first result passing barcodeProblem wins, stop loop and camera, onCode(digits); invalid reads ignored; 10 detector exceptions in a row stop with decoder failed; 30 s hint once.\n5. src/client/pages/app-scan.js minimal createPage({doc, api, navigate, timers, now, win, nav}): GET /api/me for the CSRF token; 'Start camera' click starts camera and detector in parallel; onCode sends POST /api/lookup {barcode} through src/client/api.js (the route may still 404 at this point) and writes 'Barcode: <digits>' into #barcode-line or #result.\n6. Unit tests with tests/fake-dom.js: detector.test.js (native first, no ean_13, script injected once with integrity, locateFile fixed path, load error and timeout), camera.test.js (error mapping, stopAll), scan-loop.test.js (fake timers). Complete the T1 todo: vendor.test.js asserts the SRI in detector.js equals base64(sha256(ponyfill.js)). safety.test.js: detector.js contains the literal wasm path.\n7. Proof: acceptance/change-2/ac2-j27b-real-camera-pipeline.test.js (written by test package H0, read-only for the builder), test 'decodes a live fake camera stream': real getUserMedia with Chromium fake-device flags and an ffmpeg Y4M of 5449000000996, no init-script camera helpers, no native detector; expects the .wasm from our origin with application/wasm, one POST /api/lookup whose body is exactly {\"barcode\":\"5449000000996\"}, zero securitypolicyviolation events, every track ended, and the /app control (getUserMedia rejects NotAllowedError). The file's second test (Found 'Coca-Cola Original') turns green only in run R7.",
+  "rules": [
+   "104",
+   "119",
+   "120",
+   "121",
+   "118"
+  ],
+  "acceptance": [
+   "AC-J27b test 1 (decode, live stream, real CSP and Permissions-Policy)",
+   "AC-J27b step 5 control",
+   "AC-J24 partial (no .wasm request and no getUserMedia on page load)"
+  ],
+  "depends": [
+   "T1",
+   "T2"
+  ],
+  "label": "afk",
+  "why_label": "The outcome is binary and machine-checked by AC-J27b under real headers. If it fails, the fallback (native-only plus typed number) is a scope decision LEAD logs and reports; the builder does not need a human to proceed with the attempt.",
+  "size": "L"
+ },
+ {
+  "id": "T4",
+  "title": "Config, monotonic clock and lookup test seam (PT_LOOKUP, PT_LOOKUP_BASE_URL)",
+  "body": "1. server/config.js: PT_LOOKUP 'on' (default) or 'off'; any other value is a ConfigError (exit 1) in every mode (Rule 114). PT_LOOKUP_BASE_URL honoured only with PT_ENV=test and only when it matches ^http://127\\.0\\.0\\.1:[0-9]{1,5}$, otherwise ConfigError; in development and production it is ignored with the single warn line {warn:\"PT_LOOKUP_BASE_URL ignored outside test\"} at start (Rule 115, Conflict C11).\n2. server/main.js envFromOptions maps startServer option lookupBaseUrl to PT_LOOKUP_BASE_URL like the others; startServer also honours PT_LOOKUP from the environment (Testability, hidden-test seams). In test mode without a base URL there is no upstream (upstream: null).\n3. server/clock.js: monotonicMs() from performance.now(), not pinned by PT_NOW, not moved by /__test/clock offsets (Conflict C12). Rule 34 scan still holds (only clock.js reads time).\n4. tests/config.test.js and tests/clock.test.js additions first: Rules 114 and 115 in all three modes; monotonicMs ignores PT_NOW and advance.\n5. Use tests/fixtures/off-fixture.js from test package H0 as is (read-only for builders).",
+  "rules": [
+   "114",
+   "115",
+   "31",
+   "34"
+  ],
+  "acceptance": [
+   "Testability seams used by every AC-J25..AC-J38 check (startServer({lookupBaseUrl}))"
+  ],
+  "depends": [],
+  "label": "afk",
+  "why_label": "Every value and mode is specified in Rules 114 and 115; covered by config tests.",
+  "size": "S"
+ },
+ {
+  "id": "T5",
+  "title": "Upstream client (off-client.js) and product name cleaning (name.js)",
+  "body": "1. server/lookup/name.js cleanProductName (Rule 109): not a string -> ''; NFC; remove \\p{Cc} and the listed bidi and invisible controls; collapse \\s runs to one space; normaliseName from the frozen src/items.js (import, never edit). tests/lookup-name.test.js first: each step, the 5000000000081 fixture string, emoji not split at 100 code points, non-strings.\n2. server/lookup/off-client.js createOffClient({baseUrl, userAgent, timeoutMs=3000, maxBytes=16384, fetchImpl}) -> {get(key)} that never throws (Rule 107): one GET <base>/api/v2/product/<key>.json?fields=code,product_name, headers User-Agent 'PantryTimer/0.3 (local prototype)' and Accept application/json, redirect manual, credentials omit, cache no-store, AbortSignal.timeout. Re-check key against /^\\d{8}(\\d{5})?$/ and compare built URL protocol and host with the base before sending (Security notes, SSRF).\n3. Interpretation in the exact order of Rule 108: timeout, network, 3xx redirect, 404 unknown (drain to cap), 429/503 failed/status with retryAfterSeconds, other non-200, content type, size over 16,384 (stream read, cancel), JSON, code mismatch (pad to 13), status !== 1 or product not object -> unknown, empty cleaned name -> unknown, else found. Read only status, code, product.product_name with typeof and Object.hasOwn; never spread the parsed object.\n4. tests/off-client.test.js against tests/fixtures/off-fixture.js: every Testability table row; recorded request has exactly the path, fields=code,product_name, the User-Agent, no cookie header, no other query; the redirect target is never hit; 12-digit path never asked.\n5. safety.test.js: server/lookup/off-client.js is the only server file that calls fetch(.",
+  "rules": [
+   "107",
+   "108",
+   "109"
+  ],
+  "acceptance": [
+   "AC-J25.5 (UPC-A asked as 0737628064502)",
+   "AC-J30 (unknown and empty name)",
+   "AC-J31 (500 and timeout are failed)"
+  ],
+  "depends": [
+   "T4"
+  ],
+  "label": "afk",
+  "why_label": "Fully specified mapping, tested row by row against the local fixture; no network or human step.",
+  "size": "M"
+ },
+ {
+  "id": "T6",
+  "title": "Cache: migration 3 product_names, repo, scheduler purge and 10,000-row cap",
+  "body": "1. server/migrations.js: append migration 3 with the exact SQL of design.md Data model (STRICT table, CHECKs on code and name, two indexes), run in the same transaction as the others. Old code ignores the table (Rollback).\n2. server/repos/product-names.js createProductNameRepo(db): get(code, nowIso) live rows only (expires_at > now; name null = cached unknown), put upsert, purge(nowIso) deleting expired rows then the oldest by fetched_at, code down to 10,000, size(). Constant SQL only (Rule 95).\n3. Not stored: failures, household, user, raw JSON. Not part of export or account deletion.\n4. tests/db.test.js addition and tests/product-names.test.js first: migration applies on a fresh and on a change-1 database, CHECK rejects bad codes and names over 100, TTL boundaries with the injected clock, seed 10,005 rows -> 10,000 after one purge, expired rows removed first.",
+  "rules": [
+   "110",
+   "95",
+   "36"
+  ],
+  "acceptance": [
+   "AC-J25.3 (found served; repeat lookups served from cache, observed through fixture request count in hidden tests)"
+  ],
+  "depends": [],
+  "label": "afk",
+  "why_label": "Schema and purge rules are exact in design.md; unit tests decide.",
+  "size": "M"
+ },
+ {
+  "id": "T7",
+  "title": "Per-user and per-household limiters, upstream budget, in-flight de-duplication, cool-down",
+  "body": "1. server/lookup/budget.js createUpstreamBudget({monotonicMs, perSecond=1, burst=5, maxInFlight=4}): take() -> 'ok'|'budget'|'inflight'|'cooldown', done(), coolDown(seconds), coolingFor(). All times from monotonicMs, never the injected server clock (Rule 112, Conflict C12).\n2. Cool-down: upstream 429/503 -> Retry-After capped at 300 s, else 60 s; three failed in a row (any reason except mismatch) -> 30 s; any found or unknown resets the count. During cool-down misses answer 503, cache hits still answer.\n3. Per-person limits with the existing createWindowLimiter on the injected clock: 20 per user per 60 s (key u:<id>), then 40 per household per 60 s (key h:<id>); every validated request counts, cache hits included; Retry-After = seconds until the oldest hit leaves (Rule 111). Purged by the scheduler tick.\n4. In-flight map key -> pending promise (Rule 113): joiners take no token and get the same outcome; entry removed after the cache write when the promise settles.\n5. tests/lookup-budget.test.js first with injected monotonicMs: burst 5, refill 1/s, 4 in flight, cool-down from Retry-After (capped) and default, 3 failures -> 30 s, reset on success. Limiter and de-dup tests live in T8's lookup-service tests.",
+  "rules": [
+   "111",
+   "112",
+   "113",
+   "57"
+  ],
+  "acceptance": [
+   "AC-J32 (429 rate limited, numbers from LOOKUP constants)"
+  ],
+  "depends": [
+   "T4"
+  ],
+  "label": "afk",
+  "why_label": "Numbers are dark-run defaults already logged in decisions.md (question 2); no further human decision.",
+  "size": "M"
+ },
+ {
+  "id": "T8",
+  "title": "Lookup service and POST /api/lookup (validation, order, outcomes, kill switch, scheduler wiring)",
+  "body": "1. server/services/items.js: export writerOf(userId), the existing private writer(), unchanged behaviour (403 no_household, 403 read_only).\n2. server/services/lookup.js: export LOOKUP constants exactly as design.md Interfaces; createLookupService({db, clock, log, items, upstream, enabled, budget, monotonicMs}) -> {lookup, purge, limiters, inFlightCount}.\n3. Handler order (Rule 105, API section): membership 403, write permission 403, validation 400 with field barcode (codes required/digits/length with params.length/check_digit, not counted by limiters), per-user 429, per-household 429, PT_LOOKUP=off 503, cache, in-flight join, budget 503, upstream (502 lookup_failed or 200). No upstream in test mode -> 503. Cache write errors are logged and ignored (Failure modes).\n4. Outcomes exactly Rule 106; success barcode = lookup key; no cache signal in body or headers. 429 body code rate_limited, context lookup, params.retryAfterSeconds and Retry-After header. lookup_failed with params.barcode.\n5. server/http/lookup-routes.js: POST /api/lookup with {auth:'csrf', bodyLimit:'lookup'}; server/http/body.js BODY_LIMITS.lookup = 1024; reads body.barcode only.\n6. src/shared/copy.js: FIELD_MESSAGES.barcode (ux.md row 18), ERROR_MESSAGES.lookup_failed (row 23), CONTEXT_MESSAGES.lookup.rate_limited (row 24), verbatim (Rule 38, Rule 128).\n7. server/main.js wiring: service, route, limiters into the existing purge, scheduler tick runs lookup.purge() (Rule 110).\n8. Tests first: tests/lookup-service.test.js (order: read-only before validation; validation not counted; 21st request 429 with Retry-After; household 41st; TTLs via injected clock; no failure caching; two concurrent requests for a held fixture key -> one fixture request, both found; PT_LOOKUP=off touches neither cache nor fixture; no upstream in test; purge and cap) and tests/lookup-api.test.js (every API row over HTTP, CSRF and Origin refusals, 413 at 1,025 bytes, read-only member 403 read_only, no_household).",
+  "rules": [
+   "104",
+   "105",
+   "106",
+   "110",
+   "111",
+   "113",
+   "114",
+   "38",
+   "94"
+  ],
+  "acceptance": [
+   "AC-J35 last line (direct lookup as Sam returns 403 read_only)",
+   "AC-J32 server side (429 after LOOKUP.PER_USER.limit)"
+  ],
+  "depends": [
+   "T4",
+   "T5",
+   "T6",
+   "T7"
+  ],
+  "label": "afk",
+  "why_label": "Order and outcomes are specified to the status code; hidden package HD checks it independently.",
+  "size": "M"
+ },
+ {
+  "id": "T9",
+  "title": "Lookup logging without barcodes",
+  "body": "1. server/log.js: lookup(fields) with a fixed whitelist only (Rule 116): upstream lines {t, lookup:'upstream', outcome, reason?, upstreamStatus?, ms} with ms from monotonicMs; refusal lines {t, lookup:'refused', reason:'budget'|'inflight'|'cooldown'|'off'|'no_upstream'}; one warn 'lookup upstream cooling down' per cool-down start. Unknown keys are dropped, never passed through.\n2. Call sites in services/lookup.js (one line per upstream call or refusal; nothing for cache hits).\n3. tests/lookup-logs.test.js first: run found, unknown, failed, rate-limited and off lookups through startServer with the fixture and assert no captured log line contains 5449000000996, 544900000099, Coca-Cola or the fixture port; whitelist drops extra keys (ADR-0017).",
+  "rules": [
+   "116",
+   "60"
+  ],
+  "acceptance": [
+   "AC-J38 (privacy: nothing derived from the scan beyond the digits; server-side counterpart)"
+  ],
+  "depends": [
+   "T8"
+  ],
+  "label": "afk",
+  "why_label": "Whitelist and redaction strings are given; a test asserts them.",
+  "size": "S"
+ },
+ {
+  "id": "T10",
+  "title": "Shared add path: extract submitItem into src/client/add-item.js, /app behaviour unchanged",
+  "body": "1. Before touching code: LEAD records the green baseline of npm test, the full change-1 acceptance suite and the change-1 hidden suite (they are the proof; src/client/pages/app.js is excluded from coverage).\n2. src/client/add-item.js submitItem({api, raw}) -> AddOutcome exactly as design.md Interfaces: local validateInput from the frozen src/items.js (import only) -> invalid with no request; POST /api/items {name, expiry}; 201 added with item, itemCount, version, sent; 400 fields; 403 limit_items, limit_fair_use, read_only refused; 403 no_household; 401 session; other status failed with name; fetch rejection offline (ADR-0016).\n3. src/client/pages/app.js onAdd calls submitItem and maps outcomes to exactly today's texts, focus, drafts, announcer and add queue. No visible or timing change on /app (Rule 72 amended).\n4. tests/add-item.test.js first (every AddOutcome with a fake api). Do not edit existing tests; items-api, list-view, undo, navigation and plan-view tests must stay green unchanged.\n5. Proof: the whole change-1 acceptance suite (especially AC-J06, AC-J13, AC-J21, AC-J25, AC-J26) and change-1 hidden suite green after the change, same counts as the baseline.",
+  "rules": [
+   "72",
+   "124",
+   "101"
+  ],
+  "acceptance": [
+   "change-1 AC-J06, AC-J13, AC-J21 and the full change-1 suite unchanged",
+   "AC-J34 / AC-J35 later reuse this path"
+  ],
+  "depends": [],
+  "label": "afk",
+  "why_label": "Pure refactor proven by existing suites; nothing to decide. Kept in its own run so any change-1 regression is attributable.",
+  "size": "M"
+ },
+ {
+  "id": "T11",
+  "title": "Scan page: layout B DOM, copy, S1 buttons, /app link, typed path, lookup client, result states",
+  "body": "1. public/app-scan.html full DOM in ux.md layout B order with every Testability DOM id; h1 tabindex=-1 focused on arrival; 'Back to the list' first link; sections 'Type the number', 'Or use the camera', 'Check and add'; privacy line; attribution 'Product data from Open Food Facts' as plain text in main. No positive tabindex (Rule 123).\n2. public/app.html: <p class=\"scan-link\"><a href=\"/app/scan\">Scan a barcode</a></p> inside #add-form after .row (Rule 126).\n3. public/app.css: .btn-outline, .full, preview and aiming frame, reduced-motion rule; Rule S1 classes (Look up filled while Check and add is hidden, outline while open; camera button always btn-outline full; Add item filled; Cancel and Try the lookup again btn-quiet).\n4. src/shared/copy.js SCAN: ux.md rows 1 to 30 verbatim (Rule 128); tests/copy.test.js addition.\n5. src/client/scan/barcode-field.js: typed checks via shared barcode.js, field errors with aria-invalid and aria-describedby (hint + error), Enter submits, no request on error.\n6. src/client/scan/lookup-client.js lookupBarcode({api, digits}) -> LookupOutcome with the Rule 106 client mapping (HTTP 404 and every 5xx = failed; rejection = offline). tests/lookup-client.test.js first.\n7. src/client/scan/scan-view.js pure: state -> texts, announcement, alert, focus id, S1 roles, section visibility, button text, for every ux.md state row; tests/scan-view.test.js first. Announcements per Rule 122 (Looking up never announced; #result gets aria-busy while pending).\n8. Page entry: Look up press while a lookup runs is ignored; Found fills Name, shows 'Barcode: <digits>' (digits sent, not the key), focus Expiry date; Unknown and Failed focus Name; Try the lookup again (J31, fill Name only if empty); Rate limited has no retry button.\n\nAMEND (LEAD): the /app link 'Scan a barcode' moved to T2; do not add it twice.",
+  "rules": [
+   "104",
+   "106",
+   "122",
+   "123",
+   "126",
+   "128"
+  ],
+  "acceptance": [
+   "AC-J24",
+   "AC-J25",
+   "AC-J30",
+   "AC-J31",
+   "AC-J32"
+  ],
+  "depends": [
+   "T3",
+   "T8"
+  ],
+  "label": "afk",
+  "why_label": "Strings and states are owner-approved defaults in ux.md (decisions.md, design gate); the builder copies them verbatim.",
+  "size": "L"
+ },
+ {
+  "id": "T12",
+  "title": "Check and add on the scan page: submitItem, duplicates, limits, read-only, poller, session",
+  "body": "1. Add item on /app/scan uses submitItem from T10 (Rule 124); field ids name, date, name-error, date-error so forms.js works unchanged; Name maxlength=100.\n2. On open: GET /api/me and GET /api/items; createPoller (10 s, offline banner, retries, 'Adding is paused...') without the sync announcer.\n3. Limit reached on open (Free and itemCount >= 30, or >= 1000): J13 message with link 'Upgrade to Household' to /settings/plan (or fair-use text), both scan sections hidden. Read-only on open: read-only text; typed, camera and check sections hidden. Counter '29 of 30 items (Free plan)'.\n4. findDuplicate(items, name) by normaliseName(x).toLowerCase() after a lookup fills Name and on each input; on match #dup-note row 25 added to Name's aria-describedby, no aria-invalid; Found announcement gets the duplicate suffix.\n5. Outcomes: Added announcement with limit suffix and ' Press Ctrl+Z to undo.', focus Barcode number (empty), stay on the page; Limit hit on add and Read-only on add in #form-alert role=alert (no #status write), Read-only on add stops the camera and focuses the h1 with scan sections hidden (Conflict C13); 401 -> /signin?next=%2Fapp%2Fscan&notice=session-ended; 403 no_household -> /no-household.\n6. A new code with different digits while Check and add is open clears Name and Expiry date and replaces the Barcode line; Cancel hides Check and add and focuses Barcode number.\n7. Unit tests for the new pure helpers (findDuplicate, limit-on-open decision) first.",
+  "rules": [
+   "124",
+   "122",
+   "123",
+   "67",
+   "68",
+   "76",
+   "77",
+   "78"
+  ],
+  "acceptance": [
+   "AC-J29",
+   "AC-J33",
+   "AC-J34",
+   "AC-J35"
+  ],
+  "depends": [
+   "T10",
+   "T11"
+  ],
+  "label": "afk",
+  "why_label": "Reuses change-1 server rules unchanged; ux.md fixes every text and focus target.",
+  "size": "M"
+ },
+ {
+  "id": "T13",
+  "title": "Camera states in the UI: permission, loading, errors, hint, stop, leaving, Rule S2",
+  "body": "1. Wire T3's camera, detector and scan loop into scan-view states: Permission asked (permissions.query prompt, failure or missing; not when granted), Getting the scanner ready (vendored load pending after the stream is ready), Scanning (announced only, Owner answer 1), Nothing read in 30 s (once, camera stays on), Stopped ('Camera off.'), Denied, No camera, Busy, Decoder failed (script error, rejected prepare, 20 s timeout, 10 detector errors), each with focus on Barcode number and the exact ux.md rows 8 to 16 (Rules 119 to 122).\n2. No camera at load (no mediaDevices.getUserMedia): button hidden, row 14 shown, not announced, focus stays on the h1.\n3. stopAll() synchronously on: valid read, Stop camera, any error, Added, Read-only on add, visibilitychange hidden, pagehide, and a capture click listener on document for any a[href] (AC-J37a). After a leave-stop, returning shows row 29 (not announced) and never restarts the camera (Rule 120).\n4. Rule S2: when the preview first shows and its bottom is below the viewport, video.scrollIntoView({block:'nearest', behavior: reduced ? 'instant' : 'smooth'}); focus stays on Stop camera; not repeated.\n5. A valid read goes to the same lookup flow as the typed path (Found focus Expiry date etc.). camera.test.js additions: link-click and visibility stops, permission text logic.",
+  "rules": [
+   "119",
+   "120",
+   "121",
+   "122",
+   "123"
+  ],
+  "acceptance": [
+   "AC-J26",
+   "AC-J27",
+   "AC-J27b test 2 (Found Coca-Cola Original from the live stream)",
+   "AC-J28",
+   "AC-J37"
+  ],
+  "depends": [
+   "T3",
+   "T11"
+  ],
+  "label": "afk",
+  "why_label": "All states, texts and focus targets are fixed in ux.md and Rules 119-123; S1/S2 already approved by the owner.",
+  "size": "M"
+ },
+ {
+  "id": "T14",
+  "title": "Undo after a scanned add",
+  "body": "1. createUndo({timers, onCommit: () => hideToast()}) from src/client/undo.js, unchanged module (Rule 125, Conflict C6): timeout, a second add and pagehide hide the toast and send nothing; Rule 103's keepalive DELETE does not apply on this page.\n2. After a 201: undo.start({item, sent}); toast 'Added <name>.' with button 'Undo' (#undo) right after the Check and add section in DOM order; Added announcement.\n3. Undo by button or Ctrl+Z / Cmd+Z exactly as Rule 73 (isUndoKey, isTextField; no Undo while focus is in a text field): undo.undo() returns the entry, then DELETE /api/items/:id at once. 204 or 404: Undone state (row 27), form refilled from sent, focus Expiry date, Add item the only filled button. Other answer or rejected fetch: row 28 in role=alert, focus 'Back to the list'.\n4. Unit tests with fake timers first (no DELETE on timeout, on second add, on pagehide; one DELETE on Undo; failure path).",
+  "rules": [
+   "125",
+   "73",
+   "103",
+   "122"
+  ],
+  "acceptance": [
+   "AC-J36"
+  ],
+  "depends": [
+   "T12"
+  ],
+  "label": "afk",
+  "why_label": "Behaviour fully specified by Rule 125 and AC-J36.",
+  "size": "M"
+ },
+ {
+  "id": "T15",
+  "title": "Docs, version 0.3.0, frozen-module check, final hardening",
+  "body": "1. README: line 26 replacement, stub-table row and two Known-limits lines exactly as Rule 128; CHANGELOG change 2 entry with the same facts (including PT_LOOKUP=off and how to delete product_names rows).\n2. package.json version 0.3.0 (dark-run default, decisions.md question 3); still no dependencies key (Rule 33 test).\n3. Frozen modules (Rule 101): no edit to src/dates.js, src/status.js, src/items.js, src/storage.js; git diff --exit-code f176b26 -- those four files prints nothing; safety.test.js hashes unchanged.\n4. Fix whatever AC-J38 finds: axe zero violations on /app/scan in light and dark in Idle, Scanning, Denied, Found with duplicate note, field error, Undo toast, Limit reached on open; no horizontal scroll at 320x640 and 375x812 in Idle and Found; Start camera inside the first viewport at 375x812; every request own origin, no body over 1 KiB, no image/multipart/octet-stream on /app/scan.\n5. Notices file is served and linked from no page (dark-run default, question 4).",
+  "rules": [
+   "128",
+   "33",
+   "101",
+   "117"
+  ],
+  "acceptance": [
+   "AC-J38",
+   "full change-1 and change-2 suites"
+  ],
+  "depends": [
+   "T1",
+   "T11",
+   "T12",
+   "T13",
+   "T14"
+  ],
+  "label": "afk",
+  "why_label": "Texts are given verbatim; version is a logged dark-run default. The open ODbL legal question is not a build step and stays with the owner (PT_LOOKUP=off is the stop button).",
+  "size": "S"
+ }
 ]

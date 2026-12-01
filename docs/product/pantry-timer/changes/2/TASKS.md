@@ -2,7 +2,7 @@
 
 | Tickets (R = design.md rule) | |
 |---|---|
-| T1 vendor/ files, VENDOR_FILES, wasm/txt types, hash test, acceptance+holdout globs (R117,33,37) S | T2 /app/scan page entry, scan-only CSP + Permissions-Policy, safeNextPath (R118,127) S |
+| T1 vendor/ files, VENDOR_FILES, wasm/txt types, hash test, acceptance+holdout globs (R117,33,37) S | T2 /app/scan page entry, scan-only CSP + Permissions-Policy, safeNextPath, **plus the /app link 'Scan a barcode' (R126; moved here from T11 so AC-J27b can click to the page)** (R118,126,127) S |
 | **T3 VERTICAL SLICE**: barcode.js, detector, camera, scan-loop, minimal page; live fake camera decoded under real headers (R104,119-121; AC-J27b.1) L | T4 PT_LOOKUP, PT_LOOKUP_BASE_URL seam, monotonicMs (R114,115) S |
 | T5 off-client + name cleaning (R107-109) M | T6 migration 3, product_names repo, purge + 10,000 cap (R110) M |
 | T7 limiters, upstream budget, in-flight de-dup, cool-down (R111-113) M | T8 lookup service + POST /api/lookup, writerOf, order, kill switch, tick (R104-106,110,114) M |
