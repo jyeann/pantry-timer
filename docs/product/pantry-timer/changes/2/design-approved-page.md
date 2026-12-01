@@ -1,99 +1,75 @@
-# Change 2: the new "Scan a barcode" page. Design page for the owner
+# Change 2: the new "Scan a barcode" page. Final design for your approval (layout B)
 
-Status: draft for you to judge. Nothing here is approved until you add the `design-approved` label.
+Status: waiting for you. Nothing here is approved until you add the `design-approved` label to issue #2.
 
-## What the new page is for
+You chose layout B, "number first", and approved the button fix. Layouts A and C are no longer options; their pictures and mock pages stay in `screens/` for the record.
 
-From your list, a new link "Scan a barcode" opens this page. You hold a product up to the camera (or type the number printed under the stripes), Pantry Timer fills in the product's name, and you type the expiry date and press Add item. Nothing is added without a date. The page looks like the rest of Pantry Timer (the "masking tape" look you already have: same colours, same type, same buttons). Only the way this one page is laid out is new, and that is what you are choosing.
+## What the page does
 
-Each option shows four moments: the page just opened, the camera on, a product found that is already in your list, and the camera blocked by the browser. The dark camera box is a drawing; on the real page your live camera picture appears there. A blue outline marks where the cursor lands.
+From your list, the link "Scan a barcode" opens this page. You type the number printed under the stripes, or press "Start camera" and hold the product up. Pantry Timer fills in the product's name. You type the expiry date and press Add item. Nothing is added without a date. The page uses the look you already have (same colours, type and buttons).
 
-## The three options
+## How layout B looks
 
-### A. Camera first
-The camera is a big box at the top with one filled "Start camera" button. Typing the number is a plain section underneath.
+From top to bottom: the title and "Back to the list"; a short intro; your item count; **Type the number** (the number box and a filled "Look up" button); **Or use the camera** (a full-width outline "Start camera" button, the privacy line, and the camera picture once it is on); then the result line and **Check and add**; the credit line at the very bottom.
 
-- Phone, light: [scan-a-camera-first-375-light.png](screens/scan-a-camera-first-375-light.png) · dark: [scan-a-camera-first-375-dark.png](screens/scan-a-camera-first-375-dark.png)
-- Laptop, light: [scan-a-camera-first-1280-light.png](screens/scan-a-camera-first-1280-light.png) · dark: [scan-a-camera-first-1280-dark.png](screens/scan-a-camera-first-1280-dark.png)
-- Mock page: [scan-a-camera-first.html](screens/scan-a-camera-first.html)
-- Weakest point: when the camera is blocked, the big filled "Start camera" button still shouts louder than the number box the message sends you to. Typing also looks like the lesser way, which we promised it would not be.
-
-### B. Number first
-The number box and a filled "Look up" button come first. The camera is a quiet button further down.
+The pictures show four moments: just opened, camera on, a product found that is already in your list, and the camera blocked by the browser. The dark camera box is a drawing; the real page shows your live camera picture there. A blue ring shows where the cursor is.
 
 - Phone, light: [scan-b-number-first-375-light.png](screens/scan-b-number-first-375-light.png) · dark: [scan-b-number-first-375-dark.png](screens/scan-b-number-first-375-dark.png)
 - Laptop, light: [scan-b-number-first-1280-light.png](screens/scan-b-number-first-1280-light.png) · dark: [scan-b-number-first-1280-dark.png](screens/scan-b-number-first-1280-dark.png)
 - Mock page: [scan-b-number-first.html](screens/scan-b-number-first.html)
-- Weakest point: on a phone, the camera picture starts near the bottom of the screen, so you would scroll to see what you are pointing at. It also needs wording changes (headings, and "below" becomes "above"), because the camera now sits under the number box.
 
-### C. Single sheet (recommended)
-One white sheet holds both ways: the camera with its button on top, a thin line, then the number box with "Look up". The result and "Check and add" appear on the same sheet.
+On the laptop pictures the four moments sit side by side to save space. The real page is one column.
 
-- Phone, light: [scan-c-single-sheet-375-light.png](screens/scan-c-single-sheet-375-light.png) · dark: [scan-c-single-sheet-375-dark.png](screens/scan-c-single-sheet-375-dark.png)
-- Laptop, light: [scan-c-single-sheet-1280-light.png](screens/scan-c-single-sheet-1280-light.png) · dark: [scan-c-single-sheet-1280-dark.png](screens/scan-c-single-sheet-1280-dark.png)
-- Mock page: [scan-c-single-sheet.html](screens/scan-c-single-sheet.html)
-- Weakest point: once a product is found, the sheet has three filled buttons (Start camera, Look up, Add item), so "Add item" does not stand out as the one next step.
+## The button fix, as built
 
-## My recommendation: C, single sheet
+- Normally "Look up" is the one filled button and "Start camera" is an outline button.
+- Once a product is looked up and "Check and add" opens, "Look up" and "Start camera" both turn into outline buttons, so "Add item" is the only filled button on the page.
+- When you add the item or press Cancel, "Look up" becomes filled again.
+- Only the look changes. The buttons keep their names and their place, so keyboard and screen reader users get the same page.
 
-- Both ways are on the first screen of a phone before anything happens, with the same weight. Typing is not hidden as a backup.
-- With the camera on, the picture is still on the first screen, right under the button you pressed.
-- When the camera is blocked, the message sits directly above the number box, and the cursor moves there. The message says "below" and the box really is just below.
-- It keeps every word from the agreed wording; nothing needs rewording.
-- A is a close second and makes the camera most obvious, but it treats typing as second class. B is best for people who never use a camera, but it hides the camera picture on phones and needs new wording.
+## Two small additions I made after looking at the pictures
 
-## What I am unsure about
+- On a phone the camera picture starts low on the screen. When the camera turns on, the page scrolls just enough to show the whole picture. The cursor stays on "Stop camera".
+- "Start camera" is a full-width outline button (not a small grey one), so a phone user sees it on the first screen without scrolling.
 
-- C's three filled buttons after a product is found. A fix I would suggest: while "Check and add" is open, show "Start camera" and "Look up" as outline buttons, so only "Add item" is filled. Say yes or no.
-- "Camera on. Point it at a barcode." The agreed wording only says it is read aloud to screen reader users. I also showed it as visible text under the camera, because it helps everyone. Say if you would rather it stayed spoken only.
-- The duplicate note ("Already in your list...") uses the pale yellow warning strip. It is close to the tape colour, the same worry as in change 1.
-- The camera picture is a drawing. A real webcam picture will look busier, and the scanning line on it is the tape colour (it does not move for people who turn off motion).
-- Phones cannot reach the test build yet, so the phone images show how the layout fits, not a real phone scan.
-- The laptop images put the four moments side by side to save space. The real page is one column, as on your list page.
+## Wording that changed from the earlier 30 lines
 
-## New words on screen (from ux.md, unchanged in C, the recommendation)
+Six lines change, because the number box is now above the camera. The other 24 are word for word as before.
 
-1. Link on your list: Scan a barcode
-2. Tab title / page title: Scan a barcode · Pantry Timer / Scan a barcode
-3. Intro: Scan a product's barcode or type its number. We fill in the name; you add the expiry date.
-4. Headings: Use the camera / Or type the number / Check and add
-5. Buttons: Start camera / Stop camera / Look up / Try the lookup again / Cancel
-6. Privacy line: The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.
-7. Name of the camera picture (read aloud): Camera preview
-8. Browser asking: Your browser is asking to use the camera. Choose Allow to scan.
-9. Loading: Getting the scanner ready...
-10. Camera on: Camera on. Point it at a barcode.
-11. Nothing read yet: No barcode found yet. Move closer, add light, or type the number below.
-12. Stopped: Camera off.
-13. Blocked: Camera access is blocked. Type the barcode number below, or allow the camera in your browser settings and press Start camera again.
-14. No camera: No camera found. Type the barcode number below.
-15. Camera busy: The camera could not start. It may be in use by another app. Close it and press Start camera, or type the barcode number below.
-16. Scanner failed: The scanner could not load. Type the barcode number below.
-17. Number box and its help: Barcode number / The 8, 12 or 13 digits under the stripes. Spaces are fine.
-18. Number mistakes: Enter the barcode number. / Use digits 0 to 9 only. / A barcode number has 8, 12 or 13 digits. Yours has N. / The last digit does not match the others. Check each digit and try again.
-19. Looking up: Looking up <digits>...
-20. Barcode line: Barcode: <digits>
-21. Found (shown / read aloud): Found: <name>. Check the name, then enter the expiry date. / Found <name>. Check the name, then enter the expiry date.
-22. Unknown: No product name found for <digits>. Type the name, then enter the expiry date.
-23. Lookup failed: Could not look up <digits> just now. Type the name, then enter the expiry date.
-24. Too many: Too many lookups in a short time. Type the name, or try the lookup again in 1 minute.
-25. Already in list / read-aloud ending: Already in your list: <name>, <phrase>. Adding it again makes a second entry. / " It is already in your list."
-26. After adding (shown / read aloud): Added <name>. [Undo] / Added <name>, <phrase>.<limit suffix> Press Ctrl+Z to undo.
-27. Undone: Undone. <name> is not in your list.
-28. Undo failed: Could not undo. <name> is still in your list. Remove it from the list instead.
-29. Camera off after leaving: The camera turned off when you left this page. Press Start camera to scan again.
-30. Credit line: Product data from Open Food Facts
+1. Headings: "Use the camera / Or type the number / Check and add" become **"Type the number / Or use the camera / Check and add"**.
+2. Nothing read yet: "...or type the number below." becomes **"...or type the number above."**
+3. Blocked: "Camera access is blocked. Type the barcode number **above**, or allow the camera in your browser settings and press Start camera again."
+4. No camera: "No camera found. Type the barcode number **above**."
+5. Camera busy: "The camera could not start. It may be in use by another app. Close it and press Start camera, or type the barcode number **above**."
+6. Scanner failed: "The scanner could not load. Type the barcode number **above**."
 
-Changed: none in A or C. Option B only would change three things, because the camera moves under the number box: the headings become "Type the number" and "Or use the camera", and "below" becomes "above" in lines 11, 13, 14, 15 and 16.
+The full list of all 30 lines is in `ux.md`, section "New copy needing owner approval", with the changed lines marked.
+
+## Questions only you can answer
+
+1. **"Camera on. Point it at a barcode."** Today it is only read aloud to screen reader users, and the B pictures follow that. Should it also be shown on screen under the camera picture?
+2. **Credit line:** is "Open Food Facts" in "Product data from Open Food Facts" a link to their site, or plain text? (Default: plain text.)
+3. **Duplicates:** warn when the same *name* is already in your list (default), or match by *barcode* (that means storing the barcode with each item)?
+4. **Pale yellow note:** the "Already in your list..." note uses the pale yellow warning strip, which is close to the tape colour (the same worry as in change 1). Keep it, or pick another colour?
+5. **Intro wording:** the intro still says "Scan a product's barcode or type its number", camera first, while the page now puts typing first. Keep it (default) or reword?
+6. **Choices I made for you, which you may change:** after adding, you stay on the scan page; a duplicate warns but never blocks adding; when a Free list is full (30 items), the page hides both the number box and the camera and explains why.
+7. **Rate limits** (how many lookups per minute): not for you to pick here. The architect sets these numbers.
+
+## What I could not check
+
+- Phones cannot reach the test build yet, so the phone pictures show how the layout fits, not a real phone scan.
+- On a phone, when the camera is blocked the cursor jumps to the number box. That might pop up the keyboard and cover the message under the camera. The message is also read aloud. This needs a real phone test once the app is hosted.
+- The camera picture is a drawing; a real webcam picture looks busier.
 
 ## What you are asked to approve
 
-1. Which layout: A, B or C (I recommend C).
-2. Whether "Add item" should be the only filled button while "Check and add" is open (my suggested fix for C).
-3. Whether "Camera on. Point it at a barcode." is also shown on screen, or only read aloud.
-4. The 30 lines of wording above, and whether "Open Food Facts" in the credit line is a link (default: plain text).
+1. Layout B as shown, with the button fix.
+2. The six changed lines of wording above, plus the other 24 unchanged lines in `ux.md`.
+3. Your answers to questions 1 to 5 (or "use the defaults").
 
-## Who judges what
+If all is well, add the `design-approved` label to issue #2.
 
-- You judge taste and wording: which layout feels right, and whether the words say what you mean.
-- Accessibility (contrast, button sizes, keyboard use, what is read aloud, no sideways scrolling) is checked by automated tests in the build. For these mocks I ran the checks myself: no sideways scrolling at 320, 375 and 1280 px wide in light and dark; no requests to any other website; every button and box at least 44 by 44 px; all text contrast at least 6.6 to 1 (the minimum is 4.5 to 1), status messages at least 11.9 to 1.
+## Who checks what
+
+- You judge taste and wording.
+- Accessibility is checked by automated tests in the build. For this mock I checked it myself: no sideways scrolling at 320, 375 and 1280 px wide, light and dark; no requests to any other website; every button and box at least 44 by 44 px. Text contrast (minimum allowed 4.5 to 1): main text 14.05 light / 14.61 dark; status messages 14.05 / 14.61; privacy line, hint and credit line 6.61 / 7.90; outline button text and border 7.43 / 8.97; filled button text 8.27 / 9.20; "Already in your list" note 14.46 / 11.91.

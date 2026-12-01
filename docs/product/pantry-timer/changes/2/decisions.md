@@ -28,6 +28,7 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | setup | lead (this session) | not reported by the harness |
 | discover+ux | general-purpose agent acting as product-scoper and ux-designer, opus [phase:discover][phase:ux][class:judgement] | 150.0k |
 | look | general-purpose agent acting as ux-designer, opus [phase:look][class:judgement] | 148.8k |
+| ux amend for B | general-purpose agent acting as ux-designer, opus [phase:ux][class:judgement] | 150.4k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
 | # | Question | Owner answer | Door |
@@ -66,3 +67,7 @@ Three layouts of /app/scan rendered (screens/, 12 screenshots, 375 and 1280, lig
 - Button fix approved: while "Check and add" is open, the "Start camera" and "Look up" buttons show as outline (secondary) buttons so "Add item" is the one filled primary action.
 - "Follow uiux design": read as: the screen must follow ux.md (amended for B), not the mock's improvisations. LEAD amends ux.md for B (heading order, "above"/"below" wording, DOM and focus order) and re-renders B; every string change is flagged for the owner.
 - Gate status: the `design-approved` label is NOT yet on issue #2. Only the owner adds it. Strings, the visible-or-announced question and the other open questions are still awaiting the owner.
+
+## Layout B amendment (2026-12-01)
+ux.md amended for B, mock and 4 screenshots re-rendered, design-approved-page.md rewritten as the final B page. LEAD viewed the B screens and cropped the Found state: Look up and Start camera are outline, Add item is the only filled button (button fix confirmed).
+Two UI decisions the agent ADDED beyond what the owner approved, flagged for the owner: Rule S1 (Start/Stop camera is always a full-width outline button with a 2 px blue border) and Rule S2 (when the camera starts the page scrolls just enough to show the whole preview). 6 of the 30 strings changed ('below' becomes 'above' in 5, headings swapped). Process finding: .gitignore excluded *.png, so the first gate comment pointed at screenshots the owner could not open on GitHub; fixed by force-adding the screenshots (3.7 MB) in this commit. Agent-reported mock checks (scroll, outside requests, 44 px, contrast) not re-run by LEAD. Unverified: phone keyboard covering the denied message (open question 13), real phones.
