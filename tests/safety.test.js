@@ -208,14 +208,12 @@ for (const f of pageFiles) {
   });
 }
 
-test('the stylesheet carries the Look 1 tokens for light and dark, the focus ring and system fonts only (tokens.md)', () => {
+test('the stylesheet uses the Look A tokens, light only, the focus ring and own-origin fonts (ADR 0001, 0002, 0003)', () => {
   const css = read(path.join(root, 'public', 'app.css'));
-  for (const v of ['--enamel:#F2F3F0', '--marker:#1D2334', '--pencil:#4F5665', '--tape:#E6D6A2', '--biro:#2A4A99', '--on-biro:#FFFFFF', '--line:#C9CCD3', '--field:#FFFFFF', '--warn-bg:#FFF6D6']) {
-    assert.ok(css.includes(v), v);
-  }
-  const dark = /@media \(prefers-color-scheme:dark\)\{:root\{([^}]*)\}\}/.exec(css);
-  assert.ok(dark, 'dark scheme block');
-  for (const v of ['--enamel:#16191F', '--marker:#E8EAEE', '--biro:#A3B8F2']) assert.ok(dark[1].includes(v), v);
-  assert.match(css, /:focus-visible\{outline:3px solid var\(--biro\);outline-offset:3px\}/);
-  assert.doesNotMatch(css, /@import|@font-face|url\(/);
+  const tokens = read(path.join(root, 'public', 'tokens.css'));
+  for (const v of ['--color-surface', '--color-text', '--color-card', '--color-accent', '--color-text-muted']) assert.ok(tokens.includes(v), v);
+  assert.doesNotMatch(css + tokens, /prefers-color-scheme\s*:\s*dark/, 'light only (ADR 0003)');
+  assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*medium solid var\(--color-accent\)/);
+  assert.doesNotMatch(css + tokens, /@import/);
+  for (const [, u] of (css + tokens).matchAll(/url\(\s*['"]?([^'")]+)/g)) assert.match(u, /^\/fonts\/[A-Za-z0-9._-]+\.woff2$/, 'fonts only from the own origin');
 });

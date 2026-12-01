@@ -48,3 +48,26 @@ design-approved label: added by the owner on jyeann/pantry-timer#1.
 | Tokens in the product | hand-copied values / generated from token files | generated and checked; ADR 0001 | stops drift | LEAD | two-way |
 | Weaker gate | none available | `verify.js`, mutation, test-quality, replicates and type check not run | not installed here; same as change 1 | LEAD; owner sees it on the page | two-way |
 | architect agent | run / LEAD writes design.md | LEAD wrote it | `architect` not registered here | LEAD | two-way |
+
+## Phase 4b (plan), 2026-12-01
+design-approved and spec-approved labels: added by the owner (jyeann) on jyeann/pantry-timer#1, read from GitHub. The owner gave no comment, so the recommended options on the spec page stand: light only (ADR 0003), self-hosted Inter (ADR 0002), the proposed tokens adopted (ADR 0001). Door: one-way for the first two, as logged above.
+
+| Decision | Options | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|---|
+| Recommended options on the spec page | change / keep | keep, by the label | label added without comment | owner | one-way |
+| Tickets | one big / 8 sub-issues of #1 | 8, labelled afk or hitl | tokens, font and core stylesheet block the page tickets | LEAD | two-way |
+| Test author | builder / LEAD | LEAD wrote the tests; the builder is a different agent in phase 5 | rule: builder never writes or sees the holdout | LEAD | two-way |
+| Hidden tests | none / local only | `.holdout-hidden/saas-2/` (gitignored, local), 4 tests | design.md Testability | LEAD | two-way |
+| No harness in this repo | install / run by hand | by hand: no `verify.config.json`, no `pipeline.js`, journeys are the acceptance tests | harness not installed here; same as change 1 | LEAD | two-way |
+| Planner agent | run / LEAD plans | LEAD planned | `planner` not registered here | LEAD | two-way |
+
+Test run (RED, each fails because the look is missing, not because the test is broken):
+- unit: `tests/look-tokens.test.js` 6 of 6 fail (missing token files, script, tokens.css; old stylesheet); `tests/safety.test.js` look test fails; `tests/http-units.test.js` policy and static-table tests fail; `tests/server.test.js` static test fails; all other unit tests unchanged (baseline 655 pass).
+- browser: `acceptance/saas-2/ac-look-pages.test.js` 5 of 5 fail (old dark background, no card on the sign-in form, policy still forbids fonts, members table hidden).
+- hidden: 2 of 4 fail (tokens.css missing, fonts folder missing); 2 pass today as guards (no animation yet; skip link already first).
+
+Deviation from `design.md` (approved; not edited, so the approval stands): its "Files that change" says the server is untouched except one header line. In fact `server/http/static.js` (its allowlist serves only app.css, pages and src) must also serve `/tokens.css` and `/fonts/*.woff2`, and the matching unit test is amended. Behaviour of the server is otherwise unchanged. The owner sees this at `accepted`.
+
+AMEND: tests/safety.test.js - the Look 1 token test is replaced by the Look A test (ADR 0001, 0002, 0003)
+AMEND: tests/http-units.test.js - CSP font-src becomes 'self' (ADR 0002); the static allowlist test adds /tokens.css and /fonts/*.woff2
+AMEND: tests/server.test.js - app.css check no longer expects the Look 1 variable --enamel; tokens.css served

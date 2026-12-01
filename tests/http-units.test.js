@@ -14,7 +14,7 @@ import { resolvePage } from '../server/http/pages.js';
 import { buildStaticTable, stripDevOnly } from '../server/http/static.js';
 
 test('the CSP is exactly the Security notes policy (Rule 93)', () => {
-  assert.equal(CSP, "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; manifest-src 'none'");
+  assert.equal(CSP, "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; manifest-src 'none'");
 });
 
 test('the security header set matches Rule 93', () => {
@@ -148,6 +148,10 @@ function tempTree() {
   const put = (p, body) => { fs.mkdirSync(path.dirname(path.join(root, p)), { recursive: true }); fs.writeFileSync(path.join(root, p), body); };
   put('public/index.html', '<p>a</p><!--dev--><p>dev</p><!--/dev--><p>b</p>');
   put('public/app.css', 'body{}');
+  put('public/tokens.css', ':root{}');
+  put('public/fonts/inter.woff2', 'font');
+  put('public/fonts/LICENSE.txt', 'licence');
+  put('public/fonts/.hidden.woff2', 'secret');
   put('public/notes.txt', 'x');
   put('src/a.js', 'export const a = 1;');
   put('src/client/pages/b.js', 'export const b = 1;');
@@ -158,11 +162,13 @@ function tempTree() {
   return root;
 }
 
-test('the static allowlist holds only public pages, /app.css and src/**/*.js without dot-files (Rule 37)', () => {
+test('the static allowlist holds only public pages, /app.css, /tokens.css, /fonts/*.woff2 and src/**/*.js without dot-files (Rule 37; ADR 0001, 0002)', () => {
   const root = tempTree();
   try {
     const t = buildStaticTable(root, { production: false });
-    assert.deepEqual([...t.assets.keys()].sort(), ['/app.css', '/src/a.js', '/src/client/pages/b.js']);
+    assert.deepEqual([...t.assets.keys()].sort(), ['/app.css', '/fonts/inter.woff2', '/src/a.js', '/src/client/pages/b.js', '/tokens.css']);
+    assert.equal(t.assets.get('/fonts/inter.woff2').type, 'font/woff2');
+    assert.equal(t.assets.get('/tokens.css').type, 'text/css; charset=utf-8');
     assert.equal(t.assets.get('/src/a.js').type, 'text/javascript; charset=utf-8');
     assert.equal(t.assets.get('/app.css').type, 'text/css; charset=utf-8');
     assert.deepEqual([...t.pages.keys()], ['index']);
