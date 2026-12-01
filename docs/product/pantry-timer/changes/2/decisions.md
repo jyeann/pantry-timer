@@ -26,3 +26,16 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | step | agent | tokens |
 |---|---|---|
 | setup | lead (this session) | not reported by the harness |
+
+## Alignment answers from the owner (attended, 2026-12-01)
+| # | Question | Owner answer | Door |
+|---|---|---|---|
+| 1 | Where the product name comes from | Open food database looked up by the SERVER, with a local cache and manual fallback. New outbound host approved in principle; exact host, terms of use and rate limits are checked in the spike and reported before code depends on them | one-way (outbound host) |
+| 2 | Expiry date | Scan fills the name and puts focus on Expiry date; the person types the date. Nothing is added without a date. No quantity, no categories | two-way |
+| 3 | Camera support | Add a VENDORED decoding library as fallback when the native detector is missing. First runtime dependency, replaces ADR-0003's zero-dependency rule for this library. See adr/0008 | one-way |
+| 4 | Privacy | Only the validated barcode number goes to our server; no camera images leave the device | one-way |
+Note: the first ask of question 3 was not answered; the owner said "reset and re ask", it was asked again and answered as above.
+
+## Open for the next steps
+- Library and host are not chosen yet: spike first (real endpoint), then the owner sees the result.
+- The workflow's named agents (product-scoper, ux-designer, a11y-architect, architect, planner, tdd-guide, security-reviewer, and so on) and the rules files are not present in this environment. Only general-purpose agents exist, so I use those, tagged by phase, and say so in the ledger.
