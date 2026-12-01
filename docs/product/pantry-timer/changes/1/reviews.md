@@ -18,3 +18,16 @@ Reviewers (parallel, report only): security-reviewer 0/0/1/3 (131k tokens), spec
 | 12 | LOW | spec | counter shows visible rows during a pending Undo while the server still counts the item | LOGGED, accepted for the MVP |
 
 Open: CRITICAL 0, HIGH 2 (rows 1 and 4; row 1 in fix round 1, row 4 in the release phase)
+
+## Follow-up run: status of the open rows
+| Row | Status |
+|---|---|
+| 5 announcement | FIXED (ac-j23 .first(), ac-j25 a, announcesNotice restored) |
+| 7 password attempts | FIXED (design 103a, 5 per 10 min, tests/followup-password-limit) |
+| 8 Rule 53 wording | FIXED in design.md |
+| 9 purge | FIXED (limiters, unsubscribe tokens, expired sessions; independent tasks) |
+| 10 localhost Origin | FIXED (Rule 55 amended) |
+| 11 members table, tape above name, Reminders On on Free, duplicate TEST MODE, reminder email | FIXED (ac-j25, j26, j27) |
+| 11 email as display name | NOT CHANGED, owner decision (spec says display name or email; QA 2 F2: departed owner's email stays in the household name) |
+| 11 dates, Eggs/eggs | accepted by the owner |
+Reviews: code-reviewer 0 HIGH (remind.js port fallback fixed), a11y 1 HIGH (members table, fixed in R2/R3) 3 MEDIUM (fixed), perf 0 HIGH (caching/gzip and tick scale logged). QA walk 2: 0 HIGH, F1 F3 F5 fixed, F2 F4 F6 F7 F8 F9 logged (decisions.md). Not re-walked by a person after R3: the layout of /settings/household at 1280 was only checked by ac-j27.

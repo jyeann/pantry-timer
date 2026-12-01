@@ -31,8 +31,7 @@ node --disable-warning=ExperimentalWarning scripts/serve.js
 
 The command prints a line like `Serving at http://127.0.0.1:PORT`. Open that exact address in your browser.
 
-- Use the printed `127.0.0.1` address. `localhost` is accepted for reading, but writes from a
-  `localhost` page are refused by the Origin check (403 `csrf_failed`).
+- Use the printed `127.0.0.1` address. A `localhost` address on the same port also works.
 - Do not open `index.html` or any file in `public/` directly from `file://`. Browsers block the
   module scripts there, so the page will not work. This was accepted by the owner. Always run the server.
 
@@ -90,13 +89,11 @@ the folder that holds the browser if it is not in Playwright's default location.
 ## Known limits
 
 - A second open tab or device sees changes by polling every 10 s, not live.
-- The "You joined" notice is not announced to screen readers.
-- The password change form has no attempt limit on the current password.
+- Without a display name the email is used as the name (and in the household name).
+- Static files are sent with no-store and no compression.
 - Dates follow the browser locale, so the format depends on browser settings.
 - Copy, prices and plan limits are placeholders and unapproved.
 - During a pending Undo, the item counter can show rows the server still counts.
-- Reminder emails list no dates and no link back to the app.
-- Rate-limit and unsubscribe-token storage is not cleaned up yet.
 
 ## Before a real launch
 
