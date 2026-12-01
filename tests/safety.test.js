@@ -57,6 +57,37 @@ test('the recorded hashes match the base-0.1.0 tag when git can show it (Rule 10
   assert.deepEqual(blobs.map(sha256), Object.values(BASE_SHA256));
 });
 
+// change 2 design.md "Base rules changed", check 2: the four frozen files equal revision f176b26 (the change 2
+// starting point) in the working tree, uncommitted edits included. Skips only where git or that revision is missing.
+const FROZEN = Object.keys(BASE_SHA256).map((f) => `src/${f}`);
+const FROZEN_REV = 'f176b26';
+
+/** Exit status of `git diff --quiet <rev> -- <files>`: 0 same, 1 different; null when git or rev is unavailable. */
+function gitDiffStatus(rev, files) {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${rev}^{commit}`], { cwd: root, stdio: 'ignore' });
+  } catch {
+    return null;
+  }
+  try {
+    execFileSync('git', ['diff', '--quiet', '--exit-code', rev, '--', ...files], { cwd: root, stdio: 'ignore' });
+    return 0;
+  } catch (e) {
+    return typeof e.status === 'number' ? e.status : null;
+  }
+}
+
+test(`the four frozen modules show no git diff against ${FROZEN_REV} (Rule 101, change 2 check 2)`, (t) => {
+  // Self-check: the same helper does see a difference where one exists (package.json changed after f176b26).
+  const control = gitDiffStatus(FROZEN_REV, ['package.json']);
+  if (control === null) {
+    t.skip(`git or revision ${FROZEN_REV} is not available here`);
+    return;
+  }
+  assert.equal(control, 1, 'control: package.json differs from f176b26, so the helper can detect a diff');
+  assert.equal(gitDiffStatus(FROZEN_REV, FROZEN), 0, `${FROZEN.join(', ')} differ from ${FROZEN_REV}`);
+});
+
 // ---------- Rule 33: no runtime dependencies ----------
 
 test('package.json has no runtime dependencies and needs Node 22.13 or newer (Rule 33, Stack)', () => {
@@ -64,6 +95,23 @@ test('package.json has no runtime dependencies and needs Node 22.13 or newer (Ru
   assert.ok(pkg.dependencies === undefined || Object.keys(pkg.dependencies).length === 0, 'no dependencies');
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.engines.node, '>=22.13');
+});
+
+test('package.json has no "dependencies" key at all (Rule 117: "keeps no dependencies key")', () => {
+  const pkg = JSON.parse(read(path.join(root, 'package.json')));
+  assert.equal(Object.hasOwn(pkg, 'dependencies'), false);
+  // The LEAD one-liner (TASKS.md step 7) must exit 0 on Node 22: process.exit rejects a boolean, hence Number(...).
+  const out = execFileSync(process.execPath, ['-e', "process.exit(Number('dependencies' in require('./package.json')))"], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.equal(out.length, 0);
+});
+
+test('package.json version is 0.3.0 and matches the lookup User-Agent PantryTimer/0.3 (dark-run default, question 3; C8)', async () => {
+  const pkg = JSON.parse(read(path.join(root, 'package.json')));
+  const { LOOKUP } = await import('../server/services/lookup.js');
+  assert.equal(pkg.version, '0.3.0');
+  const ua = /^PantryTimer\/(\d+)\.(\d+) \(local prototype\)$/.exec(LOOKUP.USER_AGENT);
+  assert.ok(ua, LOOKUP.USER_AGENT);
+  assert.equal(pkg.version.split('.').slice(0, 2).join('.'), `${ua[1]}.${ua[2]}`);
 });
 
 const IMPORT_RE = /(?:^|\n)\s*(?:import|export)\s[^'"`;]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
@@ -263,4 +311,40 @@ test('detector.js points the wasm at the literal own-origin path (Rule 119)', ()
 test('vendor/ is outside src/, so the scans above never cover third-party code (Conflict C4)', () => {
   assert.equal(fs.existsSync(path.join(root, 'src', 'vendor')), false);
   assert.ok(fs.existsSync(path.join(root, 'vendor', 'barcode-detector-3.2.5', 'ponyfill.js')));
+});
+
+// ---------- change 2: no camera image leaves the page (spec "Only the barcode number leaves the phone"; ux.md J38) ----------
+
+const scanFiles = [...walk(path.join(root, 'src', 'client', 'scan'), '.js'), path.join(root, 'src', 'client', 'pages', 'app-scan.js')];
+const FRAME_OUT = [
+  ['canvas toDataURL', /\btoDataURL\b/],
+  ['canvas toBlob', /\btoBlob\b/],
+  ['getImageData', /\bgetImageData\b/],
+  ['FormData', /\bFormData\b/],
+  ['Blob', /\bnew\s+Blob\b/],
+  ['MediaRecorder', /\bMediaRecorder\b/],
+  ['captureStream', /\bcaptureStream\b/],
+  ['ImageCapture', /\bImageCapture\b/],
+  ['localStorage', /\blocalStorage\b/],
+  ['sessionStorage', /\bsessionStorage\b/],
+  ['indexedDB', /\bindexedDB\b/],
+];
+
+test('the frame-export scanner flags canvas exports, uploads, recorders and storage', () => {
+  for (const s of ['c.toDataURL()', 'c.toBlob(cb)', 'new FormData()', 'new Blob([x])', 'new MediaRecorder(s)', 'v.captureStream()', 'localStorage.x']) {
+    assert.ok(FRAME_OUT.some(([, re]) => re.test(s)), s);
+  }
+  assert.ok(!FRAME_OUT.some(([, re]) => re.test("detector.detect(video)")));
+});
+
+test('scan page modules never export, upload, record or store a camera frame', () => {
+  assert.ok(scanFiles.length >= 7, 'scan modules found');
+  for (const f of scanFiles) {
+    const code = read(f);
+    for (const [label, re] of FRAME_OUT) assert.doesNotMatch(code, re, `${rel(f)} uses ${label}`);
+  }
+});
+
+test('no page links the notices file (dark-run default, question 4: served, linked from no page)', () => {
+  for (const f of [...pageFiles, ...srcFiles]) assert.doesNotMatch(read(f), /THIRD-PARTY-NOTICES/, rel(f));
 });
