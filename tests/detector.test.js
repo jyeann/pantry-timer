@@ -190,3 +190,33 @@ test('without prepareZXingModule, one detect() on a 1x1 ImageData forces the was
   assert.equal(seen[0].width, 1);
   assert.equal(seen[0].height, 1);
 });
+
+test('review-round-1.md F13: a native getSupportedFormats() that never settles is raced against the 20 s load timeout, then the vendored decoder is used', async () => {
+  const timers = fakeTimers();
+  class BarcodeDetector { static getSupportedFormats() { return new Promise(() => {}); } }
+  let loaded = 0;
+  let result = null;
+  const p = pickDetector({ win: { BarcodeDetector }, timers, loadVendored: async () => { loaded += 1; return 'vendored'; } });
+  p.then((r) => { result = r; });
+  timers.advance(LOAD_TIMEOUT_MS - 1);
+  await tick();
+  assert.equal(loaded, 0, 'still waiting for the native answer');
+  assert.equal(result, null);
+  timers.advance(1);
+  await tick();
+  await tick();
+  assert.equal(loaded, 1);
+  assert.deepEqual(result, { kind: 'vendored', detector: 'vendored' });
+  assert.equal(timers.size, 0, 'no timer left behind');
+});
+
+test('review-round-1.md F13: a native answer in time clears the race timer', async () => {
+  const timers = fakeTimers();
+  class BarcodeDetector {
+    constructor(o) { this.formats = o.formats; }
+    static async getSupportedFormats() { return ['ean_13']; }
+  }
+  const r = await pickDetector({ win: { BarcodeDetector }, timers, loadVendored: async () => 'v' });
+  assert.equal(r.kind, 'native');
+  assert.equal(timers.size, 0);
+});

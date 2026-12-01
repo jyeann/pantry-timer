@@ -138,7 +138,7 @@ test('F6: the skip link and a ctrl-click on "Back to the list" do not stop the c
   const opened = await popup;
   assert.equal(await live(), true, 'F6: a ctrl-click on a link does not stop the camera');
   await expect(stopCameraButton(page)).toBeVisible();
-  await expect(page).toHaveURL(/\/app\/scan$/);
+  await expect(page).toHaveURL(/\/app\/scan(#main)?$/); // the skip link moved to #main earlier (change-1 skip link target)
   if (opened) await opened.close();
   assert.equal(await cameraCalls(page), 1);
 

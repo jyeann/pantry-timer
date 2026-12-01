@@ -335,3 +335,77 @@ test('Undo failed: row 28 for the role=alert area, nothing announced, focus "Bac
   assert.equal(v.lookUpClass, FILLED);
   assert.equal(v.result, null, 'the result line is left as it is');
 });
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md F1, F2, F3, F4, F9) ----------
+
+test('F1: Looking up while Check and add is open keeps it open with the new Barcode line, aria-busy, Add item busy, Look up outline', () => {
+  const v = scanView({ phase: 'looking_up', digits: D, checkOpen: true });
+  assert.equal(v.checkOpen, true);
+  assert.equal(v.busy, true);
+  assert.equal(v.addBusy, true);
+  assert.equal(v.focus, null, 'focus stays where it is');
+  assert.equal(v.announce, null);
+  assert.equal(v.barcodeLine, `Barcode: ${D}`);
+  assert.equal(v.lookUpClass, OUTLINE, 'Rule S1: Add item stays the only filled button while the section is open');
+  assert.equal(v.retryShown, false);
+  assert.equal(scanView({ phase: 'looking_up', digits: D, checkOpen: true, keepRetry: true }).retryShown, true, 'never hide the focused retry');
+  assert.equal(scanView({ phase: 'looking_up', digits: D }).addBusy, true);
+  assert.equal(scanView({ phase: 'found', digits: D, name: 'n' }).addBusy, false);
+});
+
+test('F1: a field error while Check and add is open leaves the section, its Barcode line and retry as they are', () => {
+  const v = scanView({ phase: 'field_error', fieldError: 'e', checkOpen: true });
+  assert.equal(v.checkOpen, true);
+  assert.equal(v.barcodeLine, null, 'left as it is');
+  assert.equal(v.retryShown, null, 'left as it is');
+  assert.equal(v.focus, 'barcode');
+  assert.equal(v.lookUpClass, OUTLINE);
+  assert.equal(v.addBusy, false);
+});
+
+test('F3: Undone with a newer lookup or form announces row 27 only and leaves everything else (result, section, focus)', () => {
+  for (const checkOpen of [true, false]) {
+    const v = scanView({ phase: 'undone_newer', name: 'Coca-Cola Original', checkOpen });
+    assert.equal(v.announce, 'Undone. Coca-Cola Original is not in your list.');
+    assert.equal(v.result, null);
+    assert.equal(v.focus, null);
+    assert.equal(v.checkOpen, checkOpen);
+    assert.equal(v.barcodeLine, null);
+    assert.equal(v.retryShown, null);
+    assert.equal(v.lookUpClass, checkOpen ? OUTLINE : FILLED);
+  }
+});
+
+test('F3: Undo failed leaves an open Check and add open', () => {
+  const v = scanView({ phase: 'undo_failed', name: 'Coca-Cola Original', checkOpen: true });
+  assert.equal(v.checkOpen, true);
+  assert.equal(v.barcodeLine, null);
+  assert.equal(v.retryShown, null);
+  assert.equal(v.lookUpClass, OUTLINE);
+});
+
+test('F4: a late Added with a newer lookup announces Added and leaves the result line, section and focus', () => {
+  const v = scanView({ phase: 'added_newer', name: 'Soup', phrase: '3 days left', suffix: '', checkOpen: true, digits: '96385074' });
+  assert.equal(v.announce, 'Added Soup, 3 days left. Press Ctrl+Z to undo.');
+  assert.equal(v.result, null);
+  assert.equal(v.focus, null);
+  assert.equal(v.checkOpen, true);
+  assert.equal(v.barcodeLine, null);
+});
+
+test('F9: Read-only on add hides the form (Barcode line, Name, Expiry date, Add item, Cancel); other phases do not', () => {
+  assert.equal(scanView({ phase: 'read_only_add', digits: D }).formHidden, true);
+  for (const phase of ['found', 'unknown', 'failed', 'undone']) assert.equal(scanView({ phase, digits: D, name: 'n' }).formHidden, false, phase);
+});
+
+test('F2: Decoder loading with the stream on reads "Stop camera"', () => {
+  assert.equal(cameraView({ phase: 'loading' }).buttonText, 'Stop camera');
+  assert.equal(cameraView({ phase: 'permission' }).buttonText, 'Start camera');
+});
+
+test('F10: the error states and the 30 s hint scroll the camera message into view; others do not', () => {
+  for (const phase of ['denied', 'no_camera', 'busy', 'decoder_failed', 'hint']) assert.equal(cameraView({ phase }).scrollMessage, true, phase);
+  for (const phase of ['starting', 'permission', 'loading', 'scanning', 'stopped', 'read', 'unsupported', 'returned']) {
+    assert.equal(cameraView({ phase }).scrollMessage, false, phase);
+  }
+});

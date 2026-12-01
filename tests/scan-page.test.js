@@ -51,9 +51,10 @@ test('public/app-scan.html has the ux.md layout B order and the slice ids, with 
     `<button id="lookup" class="add" type="button">${SCAN.lookUp}</button>`,
     `>${SCAN.cameraHeading}<`,
     `<button id="camera-button" class="btn-outline full" type="button">${SCAN.startCamera}</button>`,
+    '<p id="camera-msg"></p>', // AMEND review-round-1.md F10: right after the camera button
     `>${SCAN.privacy}<`,
     `aria-label="${SCAN.videoLabel}"`,
-    '<p id="camera-msg"></p>',
+    '<div class="aim" aria-hidden="true">', // review-round-1.md F7
     '<p id="result"></p>',
     `>${SCAN.checkHeading}<`,
     '<p id="barcode-line"></p>',
@@ -273,10 +274,10 @@ test('the tab going hidden while scanning ends every track', async () => {
   assert.equal(h.streams[0].tracks[0].readyState, 'ended');
 });
 
-test('a signed-out arrival goes to sign-in with next=/app/scan', async () => {
+test('a signed-out arrival goes to sign-in with next=/app/scan and notice=session-ended (review-round-1.md F12)', async () => {
   const h = harness({ meStatus: 401, BarcodeDetector: nativeDetector([]) });
   await h.done;
-  assert.deepEqual(h.went, ['/signin?next=%2Fapp%2Fscan']);
+  assert.deepEqual(h.went, ['/signin?next=%2Fapp%2Fscan&notice=session-ended']);
 });
 
 // ---------- ticket T11: typed path, lookup flow, result states (ux.md J25, J29 to J32; Rules 104, 106, 122 to 124) ----------
@@ -448,7 +449,10 @@ test('no network: the offline banner (role=alert) and "Adding is paused", the fa
   assert.equal(h.$('offline').hidden, false);
   assert.equal(h.$('offline-text').textContent, "Can't reach the Pantry Timer server. Your last changes may not be saved. We'll keep trying.");
   assert.equal(h.$('add-paused').hidden, false);
-  assert.equal(h.$('add-button').disabled, true);
+  // AMEND review-round-1.md F8: aria-disabled (still focusable), described by "Adding is paused...".
+  assert.equal(h.$('add-button').disabled, false);
+  assert.equal(h.$('add-button').getAttribute('aria-disabled'), 'true');
+  assert.equal(h.$('add-button').getAttribute('aria-describedby'), 'add-paused');
   assert.equal(h.$('result').textContent, 'Could not look up 5449000000996 just now. Type the name, then enter the expiry date.');
   assert.equal(h.$('status').textContent, '');
   assert.equal(h.doc.activeElement, h.$('name'));
@@ -1000,7 +1004,8 @@ test('Add offline (fetch rejects): offline banner and "Adding is paused", typed 
   await submitAdd(h, plus(3));
   assert.equal(h.$('offline').hidden, false);
   assert.equal(h.$('add-paused').hidden, false);
-  assert.equal(h.$('add-button').disabled, true);
+  assert.equal(h.$('add-button').disabled, false); // AMEND review-round-1.md F8
+  assert.equal(h.$('add-button').getAttribute('aria-disabled'), 'true');
   assert.equal(h.$('name').value, 'Coca-Cola Original');
   assert.equal(h.$('date').value, plus(3));
   assert.equal(h.$('status').textContent, FOUND_ANNOUNCED);
@@ -1342,7 +1347,7 @@ test('Undo answered 401 goes to sign-in with the session-ended notice; 403 no_ho
 test('public/app-scan.html: the Undo toast right after the Check and add section, then the undo alert, then the attribution', () => {
   const html = page('app-scan');
   const order = [
-    '</section>\n<div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn" type="button">Undo</button></div>',
+    '</section>\n<div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn-outline" type="button" aria-describedby="toast-text">Undo</button></div>', // AMEND review-round-1.md F3, F11
     '<p id="undo-alert" role="alert" class="alert"></p>',
     `>${SCAN.attribution}<`,
   ];
@@ -1353,4 +1358,268 @@ test('public/app-scan.html: the Undo toast right after the Check and add section
     assert.ok(i > at, `${s} in order`);
     at = i;
   }
+});
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md) ----------
+
+const UNKNOWN_96 = ok({ result: 'unknown', barcode: '96385074' });
+const failedOnce = fail(502, 'lookup_failed', { params: { barcode: '5449000000996' } });
+
+test('F1: "Try the lookup again" keeps Check and add open, the typed values and focus; #result aria-busy; Add item aria-disabled and inert until the answer', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [failedOnce, () => d.promise], adds: [(b) => created(b, 1)] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('name').value = 'My soup';
+  h.$('date').value = plus(2);
+  h.$('retry-lookup').focus();
+  h.$('retry-lookup').click();
+  await settle();
+  assert.equal(h.$('check').hidden, false);
+  assert.equal(h.$('retry-lookup').hidden, false, 'the focused retry is never hidden');
+  assert.equal(h.doc.activeElement, h.$('retry-lookup'));
+  assert.equal(h.$('result').getAttribute('aria-busy'), 'true');
+  assert.equal(h.$('name').value, 'My soup');
+  assert.equal(h.$('date').value, plus(2));
+  assert.equal(h.$('add-button').getAttribute('aria-disabled'), 'true');
+  assert.equal(h.$('add-button').disabled, false, 'still focusable');
+  assert.equal(h.$('lookup').className, 'btn-outline full', 'Rule S1 while the section is open');
+  await submitAdd(h);
+  assert.equal(addCalls(h).length, 0, 'Add item does nothing while the lookup runs');
+  d.resolve(FOUND);
+  await settle();
+  assert.equal(h.$('add-button').getAttribute('aria-disabled'), null);
+  assert.equal(h.$('result').getAttribute('aria-busy'), null);
+  assert.equal(h.$('name').value, 'My soup');
+  await submitAdd(h);
+  assert.equal(addCalls(h).length, 1);
+});
+
+test('F1: a new lookup with different digits keeps the section open but clears Name and Expiry date at its start; a field error keeps it open', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND, () => d.promise] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('date').value = plus(3);
+  h.$('barcode').focus();
+  await typeAndEnter(h, '1234567');
+  assert.equal(h.$('check').hidden, false, 'field error: still open');
+  assert.equal(h.$('barcode-line').textContent, 'Barcode: 5449000000996');
+  assert.equal(h.$('name').value, 'Coca-Cola Original');
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+  await typeAndEnter(h, '96385074');
+  assert.equal(h.$('check').hidden, false);
+  assert.equal(h.$('name').value, '');
+  assert.equal(h.$('date').value, '');
+  assert.equal(h.$('barcode-line').textContent, 'Barcode: 96385074');
+  assert.equal(h.$('retry-lookup').hidden, true);
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+  assert.equal(h.$('add-button').getAttribute('aria-disabled'), 'true');
+  d.resolve(UNKNOWN_96);
+  await settle();
+  assert.equal(h.doc.activeElement, h.$('name'));
+  assert.equal(h.$('add-button').getAttribute('aria-disabled'), null);
+});
+
+test('F1: before the first lookup the section stays hidden during Looking up', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: lookups(() => d.promise) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  assert.equal(h.$('check').hidden, true);
+  assert.equal(h.$('lookup').className, 'add');
+  d.resolve(FOUND);
+  await settle();
+});
+
+test('F2: with the stream on and the decoder still loading, the button reads "Stop camera" and stops it; the late decoder starts nothing', async () => {
+  const formats = deferred();
+  let detects = 0;
+  class Slow {
+    static getSupportedFormats() { return formats.promise; }
+    async detect() { detects += 1; return [{ rawValue: '5449000000996', format: 'ean_13' }]; }
+  }
+  const h = harness({ BarcodeDetector: Slow, respond: lookups(FOUND) });
+  await h.done;
+  h.$('camera-button').focus();
+  h.$('camera-button').click();
+  await settle();
+  assert.equal(h.$('camera-msg').textContent, 'Getting the scanner ready...');
+  assert.equal(h.$('camera-button').textContent, 'Stop camera');
+  assert.equal(h.$('preview').hidden, false);
+  h.$('camera-button').click();
+  assert.equal(h.streams[0].tracks[0].readyState, 'ended');
+  assert.equal(h.$('status').textContent, 'Camera off.');
+  assert.equal(h.$('camera-button').textContent, 'Start camera');
+  assert.equal(h.doc.activeElement, h.$('camera-button'));
+  formats.resolve(['ean_13']);
+  await settle();
+  await h.timers.advance(1000);
+  assert.equal(detects, 0);
+  assert.equal(lookupCalls(h).length, 0);
+  assert.equal(h.gumCalls, 1);
+  assert.equal(h.$('status').textContent, 'Camera off.');
+});
+
+test('F3: Undo (Ctrl+Z) while a newer Check and add is open sends the DELETE, announces Undone, keeps the newer form and focus', async () => {
+  const h = await addedCola({ lookupAnswers: [FOUND, ok({ result: 'found', barcode: '96385074', name: 'Mints' })] });
+  await typeAndEnter(h, '96385074');
+  h.$('date').value = plus(5);
+  h.$('lookup').focus();
+  ctrlZ(h);
+  await settle();
+  assert.equal(deleteCalls(h).length, 1);
+  assert.equal(h.$('status').textContent, 'Undone. Cola is not in your list.');
+  assert.equal(h.$('name').value, 'Mints');
+  assert.equal(h.$('date').value, plus(5));
+  assert.equal(h.$('barcode-line').textContent, 'Barcode: 96385074');
+  assert.equal(h.$('check').hidden, false);
+  assert.equal(h.doc.activeElement, h.$('lookup'));
+  assert.equal(h.$('toast').hidden, true);
+  assert.equal(h.$('counter').textContent, '0 of 30 items (Free plan)');
+});
+
+test('F3: Undo clicked while a newer lookup runs keeps that lookup; focus to "Barcode number" (Expiry date when a Check and add is open)', async () => {
+  const d = deferred();
+  const h = await addedCola({ lookupAnswers: [FOUND, () => d.promise] });
+  h.$('barcode').value = '96385074';
+  h.$('lookup').click();
+  await settle();
+  h.$('undo').focus();
+  h.$('undo').click();
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+  await settle();
+  assert.equal(deleteCalls(h).length, 1);
+  assert.equal(h.$('status').textContent, 'Undone. Cola is not in your list.');
+  assert.equal(h.$('result').textContent, 'Looking up 96385074...');
+  d.resolve(ok({ result: 'found', barcode: '96385074', name: 'Mints' }));
+  await settle();
+  assert.equal(h.$('name').value, 'Mints');
+
+  const k = await addedCola({ lookupAnswers: [FOUND, ok({ result: 'found', barcode: '96385074', name: 'Mints' })] });
+  await typeAndEnter(k, '96385074');
+  k.$('name').value = 'Mints extra';
+  k.$('undo').focus();
+  k.$('undo').click();
+  assert.equal(k.doc.activeElement, k.$('date'));
+  await settle();
+  assert.equal(k.$('name').value, 'Mints extra');
+  assert.equal(k.doc.activeElement, k.$('date'));
+});
+
+test('F3: Undo with nothing newer still refills the form (J36.3)', async () => {
+  const h = await addedCola();
+  h.$('lookup').focus(); // a button, so Ctrl+Z counts
+  ctrlZ(h);
+  await settle();
+  assert.equal(h.$('name').value, 'Cola');
+  assert.equal(h.doc.activeElement, h.$('date'));
+});
+
+test('F4: a late Add answer after a newer lookup started announces Added and shows the toast, but keeps that lookup and the typed number', async () => {
+  const add = deferred();
+  const look = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND, () => look.promise], adds: [() => add.promise] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  await typeAndEnter(h, '96385074');
+  add.resolve(created({ name: 'Coca-Cola Original', expiry: plus(3) }, 1));
+  await settle();
+  assert.equal(h.$('status').textContent, 'Added Coca-Cola Original, 3 days left. Press Ctrl+Z to undo.');
+  assert.equal(h.$('toast').hidden, false);
+  assert.equal(h.$('barcode').value, '96385074');
+  assert.equal(h.$('result').textContent, 'Looking up 96385074...');
+  assert.equal(h.$('counter').textContent, '1 of 30 items (Free plan)');
+  look.resolve(ok({ result: 'found', barcode: '96385074', name: 'Mints' }));
+  await settle();
+  assert.equal(h.$('name').value, 'Mints');
+  assert.equal(h.$('check').hidden, false);
+});
+
+test('F5: GET /api/me rejecting does not leave the typed path on "Looking up"; the poller starts; a later retry asks /api/me again and finds', async () => {
+  // loadMe rejects on the first two calls (page open, then the first lookup), then answers.
+  let meCalls = 0;
+  const doc = buildDoc();
+  const timers = fakeTimers();
+  const requests = [];
+  const api = {
+    loadMe: async () => { meCalls += 1; if (meCalls <= 2) throw new TypeError('Failed to fetch'); return { status: 200, body: { csrfToken: 't', user: { displayName: 'Ana' }, household: { id: 1 } } }; },
+    request: async (method, p, body) => { requests.push({ method, path: p, body }); return p === '/api/lookup' ? FOUND : ok({ items: [] }); },
+  };
+  const win = { innerHeight: 812, matchMedia: () => ({ matches: false }), addEventListener() {} };
+  await createPage({ doc, api, navigate: () => {}, timers, win, nav: {} });
+  doc.getElementById('barcode').value = '5449000000996';
+  doc.getElementById('barcode').dispatch('keydown', { key: 'Enter' });
+  await settle();
+  assert.equal(doc.getElementById('result').textContent, 'Could not look up 5449000000996 just now. Type the name, then enter the expiry date.');
+  assert.equal(doc.getElementById('result').getAttribute('aria-busy'), null);
+  assert.equal(doc.getElementById('retry-lookup').hidden, false);
+  assert.equal(requests.filter((r) => r.path === '/api/lookup').length, 0);
+  await timers.advance(10000);
+  assert.ok(requests.filter((r) => r.path === '/api/items').length >= 1, 'the poller runs');
+  doc.getElementById('retry-lookup').click();
+  await settle();
+  assert.equal(doc.getElementById('name').value, 'Coca-Cola Original');
+  assert.equal(meCalls, 3);
+});
+
+test('F6: the skip link, modified or non-primary clicks and target=_blank links do not stop the camera; a plain link click does', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]) });
+  await h.done;
+  await startScanning(h);
+  const link = (href, target = null) => ({ getAttribute: (k) => (k === 'href' ? href : k === 'target' ? target : null) });
+  const click = (a, e = {}) => h.doc.fire('click', { button: 0, target: { closest: () => a }, ...e });
+  click(link('#main'));
+  click(link('/app'), { ctrlKey: true });
+  click(link('/app'), { metaKey: true });
+  click(link('/app'), { shiftKey: true });
+  click(link('/app'), { altKey: true });
+  click(link('/app'), { button: 1 });
+  click(link('/terms', '_blank'));
+  assert.equal(h.streams[0].tracks[0].readyState, 'live');
+  click(link('/app'));
+  assert.equal(h.streams[0].tracks[0].readyState, 'ended');
+});
+
+test('F9: Read-only on add hides the Barcode line, Name, Expiry date, Add item and Cancel; the alert stays; focus h1', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [fail(403, 'read_only')] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  for (const id of ['barcode-line', 'name', 'date', 'add-button', 'cancel', 'retry-lookup']) assert.equal(h.$(id).hidden, true, id);
+  assert.equal(h.$('check').hidden, false);
+  assert.equal(h.$('form-alert').textContent, RO_TEXT);
+  assert.equal(h.doc.activeElement, h.$('title'));
+});
+
+test('F11: a 403 limit refusal on add refreshes the counter to the cap', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ itemCount: 29 }), lookupAnswers: [FOUND], adds: [fail(403, 'limit_items')] }) });
+  await h.done;
+  assert.equal(h.$('counter').textContent, '29 of 30 items (Free plan)');
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('counter').textContent, '30 of 30 items (Free plan)');
+  const k = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ plan: 'household', itemCount: 999 }), lookupAnswers: [FOUND], adds: [fail(403, 'limit_fair_use')] }) });
+  await k.done;
+  await typeAndEnter(k, '5449000000996');
+  await submitAdd(k, plus(3));
+  assert.equal(k.$('counter').textContent, '1000 items (Household, up to 1,000)');
+});
+
+test('F10: a camera error scrolls #camera-msg into view when it is outside the viewport, without moving focus off "Barcode number"', async () => {
+  const h = harness({ gum: async () => { const e = new Error('x'); e.name = 'NotAllowedError'; throw e; } });
+  await h.done;
+  const msg = h.$('camera-msg');
+  msg.getBoundingClientRect = () => ({ top: 900, bottom: 960 });
+  msg.scrolls = [];
+  msg.scrollIntoView = (o) => { msg.scrolls.push(o); };
+  h.$('camera-button').click();
+  await settle();
+  assert.deepEqual(msg.scrolls, [{ block: 'nearest', behavior: 'smooth' }]);
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+  msg.getBoundingClientRect = () => ({ top: 100, bottom: 160 });
+  h.$('camera-button').click();
+  await settle();
+  assert.equal(msg.scrolls.length, 1, 'already in view: no scroll');
 });

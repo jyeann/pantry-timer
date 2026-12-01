@@ -80,6 +80,35 @@ test('loadVendorFiles throws when a vendored file is missing (start-up stops, Ru
   }
 });
 
+test('review-round-1.md S4: loadVendorFiles checks the pinned sha256 of both vendored files and names only the file', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-vendor-'));
+  try {
+    for (const { file } of Object.values(VENDOR_FILES)) {
+      fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      fs.copyFileSync(vendor(file), path.join(dir, file));
+    }
+    assert.equal(loadVendorFiles(dir).size, 3, 'the real files pass');
+    for (const file of [PONYFILL, WASM]) {
+      const full = path.join(dir, file);
+      const good = fs.readFileSync(full);
+      const bad = Buffer.from(good);
+      bad[bad.length - 1] ^= 1;
+      fs.writeFileSync(full, bad);
+      assert.throws(() => loadVendorFiles(dir), (err) => {
+        assert.ok(err.message.includes(`vendor/${file}`), err.message);
+        assert.doesNotMatch(err.message, /[0-9a-f]{64}/, 'no hash in the message');
+        return true;
+      });
+      fs.writeFileSync(full, good);
+    }
+    // THIRD-PARTY-NOTICES.txt is not pinned.
+    fs.appendFileSync(path.join(dir, 'THIRD-PARTY-NOTICES.txt'), '\n');
+    assert.equal(loadVendorFiles(dir).size, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // ---------- HTTP ----------
 
 let dir;

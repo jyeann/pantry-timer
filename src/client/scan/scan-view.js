@@ -14,14 +14,22 @@ export const OUTLINE = 'btn-outline full';
 /**
  * @typedef {{
  *   phase: 'idle'|'field_error'|'looking_up'|'found'|'unknown'|'failed'|'offline'|'rate_limited'|'cancelled'|'read_only'
- *     |'added'|'read_only_add'|'undone'|'undo_failed',
+ *     |'added'|'read_only_add'|'undone'|'undo_failed'|'undone_newer'|'added_newer',
  *   digits?: string, name?: string, fieldError?: string, duplicate?: boolean, source?: 'typed'|'camera',
  *   phrase?: string, suffix?: string,
- *   cameraOn?: boolean, cameraSupported?: boolean
+ *   cameraOn?: boolean, cameraSupported?: boolean,
+ *   checkOpen?: boolean, keepRetry?: boolean
  * }} ScanState
+ * checkOpen: "Check and add" is open right now (review-round-1.md F1, F3, F4: some phases leave it as it is).
+ * keepRetry: Looking up started from a shown "Try the lookup again" (F1: never hide the focused element).
  */
 
 const OPEN = new Set(['found', 'unknown', 'failed', 'offline', 'rate_limited', 'read_only_add', 'undone']);
+/**
+ * review-round-1.md F1, F3, F4: phases that leave an open "Check and add" open (and a closed one closed). Looking up
+ * gets a fresh Barcode line; the others leave the line and the retry button as they are.
+ */
+const KEEPS_CHECK = new Set(['looking_up', 'field_error', 'undo_failed', 'undone_newer', 'added_newer']);
 
 const key = (name) => normaliseName(name).toLowerCase();
 
@@ -54,9 +62,12 @@ export function openState({ plan, itemCount, readOnly }) {
  * @param {ScanState} s
  * `result` null means "leave the result line as it is".
  * `undoAlert` is the Undo failed text for the role=alert line after the toast (null: leave it as it is).
+ * `barcodeLine` and `retryShown` null mean "leave as it is" (review-round-1.md F1). `addBusy`: "Add item" is
+ * aria-disabled while a lookup runs (F1). `formHidden`: Read-only on add hides the form but its alert (F9).
  * @returns {{ result: string | null, busy: boolean, announce: string | null, alert: string | null,
  *   undoAlert: string | null, focus: string | null,
- *   checkOpen: boolean, barcodeLine: string, retryShown: boolean, fieldError: string | null, lookUpClass: string,
+ *   checkOpen: boolean, barcodeLine: string | null, retryShown: boolean | null, fieldError: string | null,
+ *   addBusy: boolean, formHidden: boolean, lookUpClass: string,
  *   lookUpFilled: boolean, cameraClass: string, buttonText: string, startHidden: boolean, typedHidden: boolean,
  *   cameraHidden: boolean, readOnlyShown: boolean }}
  */
@@ -136,6 +147,16 @@ export function scanView(s) {
       announce = SCAN.undone(s.name ?? '');
       focus = 'date';
       break;
+    case 'undone_newer':
+      // review-round-1.md F3: a newer lookup runs or a newer Check and add is open: announce only, touch nothing else.
+      result = null;
+      announce = SCAN.undone(s.name ?? '');
+      break;
+    case 'added_newer':
+      // review-round-1.md F4: a late Add answer after a newer lookup started: announce Added, leave that lookup alone.
+      result = null;
+      announce = ITEMS.added(s.name ?? '', s.phrase ?? '', s.suffix ?? '') + SCAN.addedUndoSuffix;
+      break;
     case 'undo_failed':
       // ux.md state Undo failed: role=alert (Rule 122: no #status write), focus "Back to the list".
       result = null;
@@ -145,7 +166,14 @@ export function scanView(s) {
     default:
       throw new Error(`unknown scan phase: ${s.phase}`);
   }
-  const checkOpen = OPEN.has(s.phase);
+  const keeps = KEEPS_CHECK.has(s.phase);
+  const checkOpen = keeps ? s.checkOpen === true : OPEN.has(s.phase);
+  let barcodeLine = checkOpen ? SCAN.barcodeLine(digits) : '';
+  if (keeps && s.phase !== 'looking_up') {
+    barcodeLine = null;
+    retryShown = null;
+  }
+  if (s.phase === 'looking_up' && checkOpen) retryShown = s.keepRetry === true;
   return {
     result,
     busy,
@@ -154,9 +182,11 @@ export function scanView(s) {
     undoAlert,
     focus,
     checkOpen,
-    barcodeLine: checkOpen ? SCAN.barcodeLine(digits) : '',
+    barcodeLine,
     retryShown,
     fieldError,
+    addBusy: s.phase === 'looking_up',
+    formHidden: s.phase === 'read_only_add',
     lookUpClass: checkOpen ? OUTLINE : FILLED,
     lookUpFilled: !checkOpen,
     cameraClass: OUTLINE,
@@ -186,7 +216,8 @@ const CAMERA_PROBLEM = Object.freeze({
  * hides the button on `buttonHidden`, focuses `focus` (an id) and scrolls the preview on `scrollPreview` (Rule S2).
  * @param {{phase: CameraPhase}} s
  * @returns {{message: string, announce: string | null, focus: string | null, buttonText: string,
- *   buttonHidden: boolean, scrollPreview: boolean}}
+ *   buttonHidden: boolean, scrollPreview: boolean, scrollMessage: boolean}}
+ * `scrollMessage`: bring #camera-msg into view when it is below the viewport, without moving focus (review-round-1.md F10).
  */
 export function cameraView({ phase }) {
   let message = '';
@@ -195,6 +226,7 @@ export function cameraView({ phase }) {
   let on = false;
   let buttonHidden = false;
   let scrollPreview = false;
+  let scrollMessage = false;
   switch (phase) {
     case 'starting': // a press: the old message goes; the browser may not ask at all (granted)
     case 'read': // Code read: the camera stops; the result line takes over
@@ -204,6 +236,7 @@ export function cameraView({ phase }) {
       break;
     case 'loading':
       message = SCAN.decoderLoading; // row 9, not announced
+      on = true; // review-round-1.md F2: the stream is on, so the button already reads "Stop camera" and stops it
       break;
     case 'scanning':
       announce = SCAN.scanning; // row 10: announced only (Owner answer 1, ux.md open question 11)
@@ -214,6 +247,7 @@ export function cameraView({ phase }) {
       message = SCAN.nothingRead; // row 11: shown and announced once; the camera keeps running
       announce = message;
       on = true;
+      scrollMessage = true; // review-round-1.md F10
       break;
     case 'stopped':
       announce = SCAN.stopped; // row 12
@@ -225,6 +259,7 @@ export function cameraView({ phase }) {
       message = CAMERA_PROBLEM[phase]; // rows 13 to 16 (ux.md J28)
       announce = message;
       focus = 'barcode';
+      scrollMessage = true; // review-round-1.md F10: into view if below the viewport, focus not moved
       break;
     case 'unsupported':
       message = SCAN.noCamera; // No camera at page load: not announced, focus stays on the h1
@@ -236,5 +271,5 @@ export function cameraView({ phase }) {
     default:
       throw new Error(`unknown camera phase: ${phase}`);
   }
-  return { message, announce, focus, buttonText: on ? SCAN.stopCamera : SCAN.startCamera, buttonHidden, scrollPreview };
+  return { message, announce, focus, buttonText: on ? SCAN.stopCamera : SCAN.startCamera, buttonHidden, scrollPreview, scrollMessage };
 }

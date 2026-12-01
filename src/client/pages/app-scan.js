@@ -12,7 +12,7 @@ import { submitItem } from '../add-item.js';
 import { rowPhrase } from '../list-view.js';
 import { memberLabel } from '../../shared/people.js';
 import { SCAN, SYNC, ITEMS, errorMessage } from '../../shared/copy.js';
-import { counterText, limitSuffix, limitWarning } from '../../shared/plans.js';
+import { counterText, limitSuffix, limitWarning, PLANS } from '../../shared/plans.js';
 import { todayIso } from '../../dates.js';
 import { normaliseName, NAME_ERROR, DATE_ERROR } from '../../items.js';
 import { createCamera } from '../scan/camera.js';
@@ -52,9 +52,10 @@ export async function createPage({
   const dupNote = $('dup-note');
   const toast = $('toast');
   const undoAlert = $('undo-alert');
+  const addButton = $('add-button');
 
   const camera = createCamera({ nav, video });
-  /** null | 'starting' | 'scanning' */
+  /** null | 'starting' | 'loading' (stream on, decoder still loading; review-round-1.md F2) | 'scanning' */
   let mode = null;
   let loop = null;
   /** Bumped by every stop so a start that is still waiting does nothing when it resumes. */
@@ -84,6 +85,8 @@ export async function createPage({
   let windowDays = 3;
   /** True while an Add item request runs; a second press is ignored. */
   let adding = false;
+  /** Offline: adding is paused (change-1 Rule 77; review-round-1.md F8 aria-disabled, still focusable). */
+  let paused = false;
   const today = () => todayIso(now());
 
   const announce = (text) => writeStatus(status, text);
@@ -91,15 +94,20 @@ export async function createPage({
 
   /** Apply a scanView result (texts, classes, sections, announcement, focus). */
   function show(state) {
-    const v = scanView({ cameraOn: mode === 'scanning', cameraSupported: camera.supported, source: current.source, ...state });
+    const v = scanView({
+      cameraOn: mode === 'scanning' || mode === 'loading', cameraSupported: camera.supported, source: current.source,
+      checkOpen: !check.hidden, ...state,
+    });
     if (v.result !== null) result.textContent = v.result;
     if (v.busy) result.setAttribute('aria-busy', 'true');
     else result.removeAttribute('aria-busy');
     lookUp.className = v.lookUpClass;
     button.className = v.cameraClass;
     check.hidden = !v.checkOpen;
-    if (v.checkOpen) $('barcode-line').textContent = v.barcodeLine;
-    if (retryLookup) retryLookup.hidden = !v.retryShown;
+    if (v.checkOpen && v.barcodeLine !== null) $('barcode-line').textContent = v.barcodeLine;
+    if (retryLookup && v.retryShown !== null) retryLookup.hidden = !v.retryShown;
+    if (v.formHidden) hideForm();
+    applyAddState();
     if (v.readOnlyShown) $('read-only').hidden = false;
     // Hiding is one-way: once read-only, nothing on this page brings the scan sections back (reload to recheck).
     if (v.typedHidden) $('typed').hidden = true;
@@ -109,6 +117,28 @@ export async function createPage({
     if (v.fieldError !== null) showBarcodeError(doc, v.fieldError);
     if (v.announce !== null) announce(v.announce);
     if (v.focus) $(v.focus)?.focus();
+  }
+
+  /**
+   * "Add item" is aria-disabled (still focusable, click does nothing) while a lookup runs (review-round-1.md F1) or
+   * while adding is paused offline (F8, described by "Adding is paused...").
+   */
+  function applyAddState() {
+    if (!addButton) return;
+    if (paused || running !== null) addButton.setAttribute('aria-disabled', 'true');
+    else addButton.removeAttribute('aria-disabled');
+    if (paused) addButton.setAttribute('aria-describedby', 'add-paused');
+    else addButton.removeAttribute('aria-describedby');
+    const note = $('add-paused');
+    if (note) note.hidden = !paused;
+  }
+
+  /** review-round-1.md F9: Read-only on add keeps only the form message area of "Check and add". */
+  function hideForm() {
+    for (const id of ['barcode-line', 'retry-lookup', 'check-fields', 'name', 'date', 'add-button', 'cancel', 'dup-note', 'add-paused']) {
+      const node = $(id);
+      if (node) node.hidden = true;
+    }
   }
 
   /** Empty Name and Expiry date and their errors (a new code with different digits, Cancel; Rule 124). */
@@ -167,6 +197,7 @@ export async function createPage({
   function dropLookup() {
     lookupSeq += 1;
     running = null;
+    applyAddState();
   }
 
   /**
@@ -174,14 +205,30 @@ export async function createPage({
    * @param {string} digits stripped and checked; sent as they are (the server pads 12 to 13, design.md API)
    * @param {'typed'|'camera'} source
    */
-  async function runLookup(digits, source) {
+  async function runLookup(digits, source, { fromRetry = false } = {}) {
     const mine = ++lookupSeq;
     running = digits;
     if (undoAlert) undoAlert.textContent = '';
-    if (current.digits !== digits) clearCheck();
+    const same = current.digits === digits;
+    if (!same) clearCheck(); // Rule 124: different digits clear Name and Expiry date at the start (F1 keeps that)
     current = { digits, source };
-    show({ phase: 'looking_up', digits });
-    await meLoaded; // the CSRF token for the POST (Rule 55)
+    // review-round-1.md F1: an open "Check and add" stays open (aria-busy result, Add item aria-disabled); the
+    // focused "Try the lookup again" is never hidden.
+    show({ phase: 'looking_up', digits, keepRetry: fromRetry && same && retryLookup !== null && !retryLookup.hidden });
+    // The CSRF token for the POST (Rule 55). review-round-1.md F5: GET /api/me failed (network) -> ask again here,
+    // and if it still fails, end in Lookup failed instead of staying on "Looking up".
+    let me = await meLoaded;
+    if (mine === lookupSeq && me.status === 0) {
+      meLoaded = loadMe();
+      me = await meLoaded;
+      if (me.status !== 0) onMe(me);
+    }
+    if (mine !== lookupSeq) return;
+    if (me.status === 0) {
+      running = null;
+      show({ phase: 'failed', digits });
+      return;
+    }
     const out = await lookupBarcode({ api, digits });
     if (mine !== lookupSeq) return; // stale: Cancel, another lookup started, or the page was left since it started
     running = null;
@@ -226,7 +273,7 @@ export async function createPage({
     if (running !== null) return; // Rule 124: a press while a lookup runs is ignored
     const typed = checkTyped(barcode.value);
     if (!typed.ok) {
-      show({ phase: 'field_error', fieldError: typed.message });
+      show({ phase: 'field_error', fieldError: typed.message }); // F1: an open Check and add stays open
       return;
     }
     clearBarcodeError(doc);
@@ -242,7 +289,7 @@ export async function createPage({
   if (retryLookup) {
     retryLookup.addEventListener('click', () => {
       if (running !== null || !current.digits) return;
-      runLookup(current.digits, current.source);
+      runLookup(current.digits, current.source, { fromRetry: true });
     });
   }
   $('cancel').addEventListener('click', () => {
@@ -277,22 +324,37 @@ export async function createPage({
     box.replaceChildren(span, ' ', a);
   }
 
-  /** ux.md state Added: Check and add hidden and cleared, the announcement, focus where the code came from. */
-  function onAdded(out) {
+  /**
+   * ux.md state Added: Check and add hidden and cleared, the announcement, focus where the code came from.
+   * review-round-1.md F4: when a lookup was started after Add was pressed, the late answer only announces Added,
+   * updates the counter and shows the toast; that lookup, its form and the Barcode number field are left alone.
+   * @param {object} out the submitItem 'added' outcome
+   * @param {{seq: number, digits: string | null, source: 'typed'|'camera', barcode: string}} at state when Add was pressed
+   */
+  function onAdded(out, at) {
     const { item } = out;
     itemCount = out.itemCount;
     if (Number.isInteger(out.version)) knownVersion = Math.max(knownVersion, out.version);
     items = [...items.filter((i) => i.id !== item.id), item];
     drawCounter();
     if (mode !== null) stopCamera(); // Rule 120: Added stops the camera
+    const added = { digits: at.digits };
+    const phrase = rowPhrase(item.expiry, today(), windowDays);
+    if (lookupSeq !== at.seq) {
+      show({ phase: 'added_newer', name: item.name, phrase, suffix: limitSuffix(plan, itemCount) });
+      if (undoAlert) undoAlert.textContent = '';
+      undo.start({ item, sent: out.sent, digits: added.digits, source: at.source });
+      showToast(item.name);
+      return;
+    }
     const source = current.source;
-    const added = { digits: current.digits };
     dropLookup();
     clearCheck();
     $('barcode-line').textContent = '';
     current = { digits: null, source };
-    const v = { phase: 'added', name: item.name, phrase: rowPhrase(item.expiry, today(), windowDays), suffix: limitSuffix(plan, itemCount), source };
-    if (scanView({ ...v, cameraSupported: camera.supported }).focus === 'barcode') {
+    const v = { phase: 'added', name: item.name, phrase, suffix: limitSuffix(plan, itemCount), source };
+    // F4: a number typed after Add was pressed is kept.
+    if (scanView({ ...v, cameraSupported: camera.supported }).focus === 'barcode' && barcode.value === at.barcode) {
       barcode.value = '';
       clearBarcodeError(doc);
     }
@@ -317,10 +379,18 @@ export async function createPage({
   // The item was saved by the POST; only pressing Undo sends the DELETE (unlike /app, where onCommit sends it).
   const undo = createUndo({ timers, onCommit: () => hideToast() });
 
+  /** review-round-1.md F3: a lookup runs, or a Check and add is open, that is newer than the add being undone. */
+  const newerWork = () => running !== null || !check.hidden;
+
   async function onUndo() {
     const entry = undo.undo();
     if (!entry) return;
+    const focusInToast = toast.contains(doc.activeElement);
+    const seqAtPress = lookupSeq;
+    let newer = newerWork();
     hideToast();
+    // LEAD decision (F3): the clicked Undo goes with the toast; focus never falls to body.
+    if (newer && focusInToast) (check.hidden ? barcode : dateInput).focus();
     const { item, sent } = entry;
     const gen = leaveGen;
     let r;
@@ -336,10 +406,17 @@ export async function createPage({
       show({ phase: 'undo_failed', name: item.name, source: current.source });
       return;
     }
-    // Undone: the form comes back filled from what was sent, so a wrong date can be fixed (J36.3).
     items = items.filter((i) => i.id !== item.id);
     if (r.status === 204) itemCount = Math.max(0, itemCount - 1);
     drawCounter();
+    // F3: a newer lookup or form (then, or started while the DELETE ran) is left alone; only Undone is announced.
+    newer = newer || lookupSeq !== seqAtPress || newerWork();
+    if (newer) {
+      updateDuplicate();
+      show({ phase: 'undone_newer', name: item.name });
+      return;
+    }
+    // Undone: the form comes back filled from what was sent, so a wrong date can be fixed (J36.3).
     dropLookup();
     clearCheck();
     current = { digits: entry.digits, source: entry.source };
@@ -367,10 +444,12 @@ export async function createPage({
 
   async function onAdd() {
     if (adding) return;
+    if (paused || running !== null) return; // F1, F8: aria-disabled "Add item" does nothing
     adding = true;
     formAlert.textContent = '';
     clearFieldErrors(doc, ADD_FIELDS);
     const gen = leaveGen;
+    const at = { seq: lookupSeq, digits: current.digits, source: current.source, barcode: barcode.value };
     let out;
     try {
       out = await submitItem({ api, raw: { name: nameInput.value, date: dateInput.value } });
@@ -383,7 +462,7 @@ export async function createPage({
     poller.reportOnline();
     switch (out.kind) {
       case 'added':
-        onAdded(out);
+        onAdded(out, at);
         return;
       case 'session':
         navigate(sessionEndedPath(SELF)); // Rule 124: no drafts are kept for this page
@@ -403,6 +482,10 @@ export async function createPage({
           return;
         }
         writeRefusal(formAlert, out.code); // Limit hit on add (and any other 403 code, as /app shows it)
+        // review-round-1.md F11: the refusal proves the cap is reached, so the counter shows it (30 of 30 / 1,000).
+        if (out.code === 'limit_items') itemCount = Math.max(itemCount, PLANS.free.items);
+        if (out.code === 'limit_fair_use') itemCount = Math.max(itemCount, PLANS.household.items);
+        if (out.code === 'limit_items' || out.code === 'limit_fair_use') drawCounter();
         nameInput.focus();
         return;
       default:
@@ -441,7 +524,24 @@ export async function createPage({
     if (v.buttonHidden) button.hidden = true;
     if (v.announce !== null) announce(v.announce);
     if (v.scrollPreview) previewIntoView();
+    if (v.scrollMessage) messageIntoView();
     if (v.focus) $(v.focus)?.focus();
+  }
+
+  const reducedMotion = () => typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /**
+   * review-round-1.md F10: the camera errors and the 30 s hint bring #camera-msg into view when it is outside the
+   * viewport (the least scroll; instant under prefers-reduced-motion). Focus is not touched. Runs after any focus
+   * change of the same state, so the focus scroll cannot undo it.
+   */
+  function messageIntoView() {
+    if (typeof cameraMsg.getBoundingClientRect !== 'function' || typeof cameraMsg.scrollIntoView !== 'function') return;
+    const height = Number(win.innerHeight) || 0;
+    if (!(height > 0)) return;
+    const box = cameraMsg.getBoundingClientRect();
+    if (box.top >= 0 && box.bottom <= height) return;
+    cameraMsg.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'instant' : 'smooth' });
   }
 
   /**
@@ -452,8 +552,7 @@ export async function createPage({
     if (typeof video.getBoundingClientRect !== 'function' || typeof video.scrollIntoView !== 'function') return;
     const height = Number(win.innerHeight) || 0;
     if (!(height > 0) || video.getBoundingClientRect().bottom <= height) return;
-    const reduced = typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    video.scrollIntoView({ block: 'nearest', behavior: reduced ? 'instant' : 'smooth' });
+    video.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'instant' : 'smooth' });
   }
 
   /** Rows 13 to 16: stop, show, announce, focus "Barcode number" (ux.md J28). */
@@ -476,7 +575,7 @@ export async function createPage({
     showCamera('starting');
     // Rule 119: the decoder loads in parallel with the camera request, on this press only.
     let detectorDone = false;
-    const detectorReady = pickDetector({ win, loadVendored: () => loadVendored({ doc, win, timers }) })
+    const detectorReady = pickDetector({ win, timers, loadVendored: () => loadVendored({ doc, win, timers }) })
       .catch(() => null)
       .finally(() => { detectorDone = true; });
     let decided = false;
@@ -492,7 +591,13 @@ export async function createPage({
       return;
     }
     // Rule 119: "Getting the scanner ready..." while the vendored load is still pending after the stream is ready.
-    showCamera(detectorDone ? 'starting' : 'loading');
+    // review-round-1.md F2: the stream is on, so the button reads "Stop camera" and a press stops it (attempt bump).
+    if (!detectorDone) {
+      mode = 'loading';
+      showCamera('loading');
+    } else {
+      showCamera('starting');
+    }
     const picked = await detectorReady;
     if (mine !== attempt) return;
     if (!picked) { cameraProblem('decoder_failed'); return; }
@@ -510,7 +615,7 @@ export async function createPage({
   }
 
   button.addEventListener('click', () => {
-    if (mode === 'scanning') {
+    if (mode === 'scanning' || mode === 'loading') {
       stopCamera();
       showCamera('stopped');
       return;
@@ -518,6 +623,21 @@ export async function createPage({
     if (mode === 'starting') return;
     startCamera();
   });
+
+  /**
+   * review-round-1.md F6: a click that navigates this tab away. Fragment-only links (the skip link), modified or
+   * non-primary clicks and target=_blank links leave the page where it is, so they do not stop the camera (leaving
+   * by any route is still caught by visibilitychange and pagehide).
+   */
+  function leavesPage(e, a) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return false;
+    if (typeof e.button === 'number' && e.button !== 0) return false;
+    const target = typeof a.getAttribute === 'function' ? a.getAttribute('target') : null;
+    if (target && target.toLowerCase() === '_blank') return false;
+    const href = typeof a.getAttribute === 'function' ? a.getAttribute('href') : null;
+    if (typeof href === 'string' && href.startsWith('#')) return false;
+    return true;
+  }
 
   /** Rule 120: a stop caused by leaving; the return shows row 29 and never restarts the camera. */
   function leaveStop() {
@@ -535,7 +655,7 @@ export async function createPage({
   if (typeof doc.addEventListener === 'function') {
     doc.addEventListener('click', (e) => {
       const a = e.target && typeof e.target.closest === 'function' ? e.target.closest('a[href]') : null;
-      if (a) leaveStop();
+      if (a && leavesPage(e, a)) leaveStop();
     }, true);
     doc.addEventListener('visibilitychange', () => {
       if (doc.visibilityState === 'hidden') leaveStop();
@@ -555,12 +675,37 @@ export async function createPage({
     });
   }
 
+  // ---------- GET /api/me (CSRF token, account menu, eat-first window) ----------
+  /** GET /api/me that never rejects: a network failure is status 0 (review-round-1.md F5). */
+  function loadMe() {
+    return api.loadMe().catch(() => ({ status: 0, body: null }));
+  }
+  /** Set before createPage awaits it; a lookup pressed earlier waits on it. Replaced when it failed (F5). */
+  let meLoaded = null;
+  let menuMounted = false;
+  function onMe(me) {
+    if (me.status !== 200 || !me.body) return;
+    const { user } = me.body;
+    if (user && Number.isInteger(user.effectiveEatFirstDays)) windowDays = user.effectiveEatFirstDays;
+    if (menuMounted) return;
+    menuMounted = true;
+    mountAccountMenu({
+      doc,
+      container: $('account'),
+      label: memberLabel(user),
+      onSignOut: async () => {
+        try { await api.request('DELETE', '/api/session'); } catch { /* signed out locally either way */ }
+        navigate('/signin?notice=signed-out');
+      },
+    });
+  }
+
   // ---------- offline banner and adding paused (change 1 Rules 76, 77; ux.md "Our server down") ----------
   const offline = $('offline');
   const offlineText = $('offline-text');
-  const setPaused = (paused) => {
-    $('add-button').disabled = paused;
-    $('add-paused').hidden = !paused;
+  const setPaused = (on) => {
+    paused = on;
+    applyAddState(); // review-round-1.md F8: aria-disabled + "Adding is paused..." in its description
   };
   async function pollOnce() {
     let r;
@@ -598,22 +743,17 @@ export async function createPage({
   if (!camera.supported) showCamera('unsupported');
   h1.focus();
 
-  const meLoaded = api.loadMe();
+  meLoaded = loadMe();
   const me = await meLoaded;
-  if (me.status === 401) { navigate(`/signin?next=${encodeURIComponent(SELF)}`); return; }
-  if (me.status !== 200) return;
-  const { user, household } = me.body;
-  if (!household) { navigate('/no-household'); return; }
-  if (user && Number.isInteger(user.effectiveEatFirstDays)) windowDays = user.effectiveEatFirstDays;
-  mountAccountMenu({
-    doc,
-    container: $('account'),
-    label: memberLabel(user),
-    onSignOut: async () => {
-      try { await api.request('DELETE', '/api/session'); } catch { /* signed out locally either way */ }
-      navigate('/signin?notice=signed-out');
-    },
-  });
+  // review-round-1.md F12: like every other 401 on this page.
+  if (me.status === 401) { navigate(sessionEndedPath(SELF)); return; }
+  if (me.status === 200) {
+    if (!me.body?.household) { navigate('/no-household'); return; }
+    onMe(me);
+  } else if (me.status !== 0) {
+    return;
+  }
+  // review-round-1.md F5: a network failure of GET /api/me does not stop the page: the list load and the poller run.
 
   // Rule 124: plan, readOnly, itemCount and the items (for duplicates) on open.
   let listed = null;

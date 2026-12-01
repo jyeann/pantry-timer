@@ -118,8 +118,11 @@ export async function startServer(options = {}) {
   const lookup = createLookupService({
     db, clock, log, items, upstream, enabled: config.lookupEnabled, names: productNames, monotonicMs: clock.monotonicMs,
   });
-  limiters.push(...lookup.limiters); // Rule 111: purged by the tick, counted by rateLimitKeyCount
-  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of limiters) l.purge(); }, () => tokens.purgeDead(), () => sessions.purgeDead(), () => lookup.purge()], log });
+  // review-round-1.md F14: lookup.purge() purges the two lookup limiters (and the cache), so the limiter task covers the
+  // others only and each limiter is purged once per tick. All of them are counted by rateLimitKeyCount (Rule 111).
+  const tickLimiters = [...limiters];
+  limiters.push(...lookup.limiters);
+  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of tickLimiters) l.purge(); }, () => tokens.purgeDead(), () => sessions.purgeDead(), () => lookup.purge()], log });
 
   const router = createRouter();
   registerAccountRoutes(router, { account, settings, production });

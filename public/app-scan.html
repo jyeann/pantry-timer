@@ -32,9 +32,9 @@
 <section id="camera" aria-labelledby="camera-h">
 <h2 id="camera-h">Or use the camera</h2>
 <button id="camera-button" class="btn-outline full" type="button">Start camera</button>
-<p id="privacy">The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.</p>
-<video id="preview" class="preview" muted playsinline aria-label="Camera preview" hidden></video>
 <p id="camera-msg"></p>
+<p id="privacy">The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.</p>
+<div class="cam"><video id="preview" class="preview" muted playsinline aria-label="Camera preview" hidden></video><div class="aim" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div></div>
 </section>
 <p id="result"></p>
 <section id="check" aria-labelledby="check-h" hidden>
@@ -42,15 +42,17 @@
 <p id="barcode-line"></p>
 <button id="retry-lookup" class="btn-quiet" type="button" hidden>Try the lookup again</button>
 <form id="check-form" novalidate>
+<div id="check-fields">
 <div class="field"><label for="name">Name</label><input id="name" maxlength="100" autocomplete="off"><p id="name-error" class="field-error" hidden>Enter a name for the item.</p><p id="dup-note" class="hint" hidden></p></div>
 <div class="field"><label for="date">Expiry date</label><input id="date" type="date"><p id="date-error" class="field-error" hidden>Choose an expiry date.</p></div>
 <div class="field"><button id="add-button" class="add" type="submit">Add item</button></div>
 <p class="actions"><button id="cancel" class="btn-quiet" type="button">Cancel</button></p>
 <p id="add-paused" class="notice" hidden>Adding is paused until the server is back.</p>
+</div>
 <div id="form-alert" role="alert" class="alert"></div>
 </form>
 </section>
-<div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn" type="button">Undo</button></div>
+<div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn-outline" type="button" aria-describedby="toast-text">Undo</button></div>
 <p id="undo-alert" role="alert" class="alert"></p>
 <p id="attribution" class="note">Product data from Open Food Facts</p>
 </main>

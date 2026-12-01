@@ -145,7 +145,18 @@ test('F1: during "Try the lookup again" the "Check and add" section stays, the t
   await expect(nameField(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(dateField(page)).toBeFocused();
-  await page.keyboard.press('Tab');
+  // A Chromium <input type=date> takes one Tab per segment (month/day/year) before focus leaves it (LEAD probe), so
+  // press Tab up to 6 times; focus may only stay on Expiry date or move to "Add item" (ux.md:48 order), never to
+  // "Cancel" or anything else first, so an aria-disabled "Add item" is not skipped (review-round-1.md F1).
+  const focusIs = (loc) => loc.evaluate((el) => el === document.activeElement);
+  let reached = false;
+  for (let i = 0; i < 6 && !reached; i += 1) {
+    await page.keyboard.press('Tab');
+    if (await focusIs(addButton(page))) { reached = true; break; }
+    const where = await page.evaluate(() => `${document.activeElement?.tagName} "${(document.activeElement?.textContent || document.activeElement?.getAttribute('aria-label') || '').trim()}"`);
+    assert.ok(await focusIs(dateField(page)), `review-round-1.md F1: Tab from Expiry date must reach "Add item" before anything else (Cancel included); focus went to ${where}`);
+  }
+  assert.ok(reached, 'review-round-1.md F1 "still focusable": "Add item" reached by Tab within 6 presses from Expiry date');
   await expect(addButton(page)).toBeFocused(); // F1 "still focusable": not skipped
   await page.keyboard.press('Enter'); // a disabled Add item does nothing
   assert.equal(requestsMatching(t, 'POST', /^\/api\/items$/).length, 0, 'review-round-1.md F1: Add item is disabled while the lookup runs');

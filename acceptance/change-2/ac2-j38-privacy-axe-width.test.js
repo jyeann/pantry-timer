@@ -232,12 +232,13 @@ test('F8: offline, "Add item" stays focusable, is aria-disabled, is described by
   const { page } = t;
   await offlineWithCheckOpen(t, 'of-j38h@test.local');
   await expect(addButton(page)).toHaveAttribute('aria-disabled', 'true'); // review-round-1.md F8
-  await expect(addButton(page)).toBeEnabled(); // F8 "keeps focusability" (aria-disabled, not the disabled attribute)
+  // F8 "keeps focusability": aria-disabled only, never the disabled attribute (Playwright's toBeEnabled counts aria-disabled as disabled).
+  await expect(addButton(page)).not.toHaveAttribute('disabled');
   await addButton(page).focus();
   await expect(addButton(page)).toBeFocused();
   await expect(addButton(page)).toHaveAccessibleDescription(new RegExp(ADDING_PAUSED.replace(/\./g, '\\.'))); // F8 "in its aria-describedby"
   const before = requestsMatching(t, 'POST', /^\/api\/items$/).length;
-  await addButton(page).click();
+  await addButton(page).click({ force: true }); // force: the button looks and reports disabled by design (F8)
   await page.keyboard.press('Enter');
   await expect(addButton(page)).toBeFocused();
   assert.equal(requestsMatching(t, 'POST', /^\/api\/items$/).length, before, 'F8 "click does nothing": no POST /api/items');

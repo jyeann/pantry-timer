@@ -128,6 +128,10 @@ camera". It is the only third-party code the app runs (Playwright and axe are te
   "Product data from Open Food Facts". Names can be missing, wrong or junk, so you always check the name.
 - Names are kept in one cache shared by all households in the database table `product_names`: found names
   for 30 days, "not found" for 1 day, failures not at all, at most 10,000 rows.
+- The answer has no cache field, but a cached code is answered noticeably faster, and while lookups to Open
+  Food Facts are paused (cool-down or no budget left) a cached code still answers while a new one fails. So one
+  household can tell that some account on this server looked up the same code recently. Accepted risk; the owner
+  is asked to confirm it again.
 - Limits: 20 lookups per person and 40 per household per minute; to Open Food Facts at most about 1 a
   second (bursts of 5, 4 at a time), with a pause after it answers 429 or 503 or fails three times in a row.
 - **Kill switch:** start the server with `PT_LOOKUP=off` to stop all lookups. The page still works; every

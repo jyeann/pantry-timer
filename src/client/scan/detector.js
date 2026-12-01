@@ -23,21 +23,35 @@ export function locateFile(file) {
 }
 
 /**
- * Native first (Rule 119); any exception in the native check means "use the vendored one".
- * @param {{win: any, loadVendored: () => Promise<any>}} o
+ * Native first (Rule 119); any exception in the native check means "use the vendored one". With `timers`, the native
+ * getSupportedFormats() is raced against the same load timeout (review-round-1.md F13); losing the race also means
+ * "use the vendored one", which then gets its own load window.
+ * @param {{win: any, loadVendored: () => Promise<any>, timers?: {setTimeout: Function, clearTimeout: Function},
+ *   timeoutMs?: number}} o
  * @returns {Promise<{kind: 'native' | 'vendored', detector: any}>}
  */
-export async function pickDetector({ win, loadVendored }) {
+export async function pickDetector({ win, loadVendored, timers, timeoutMs = LOAD_TIMEOUT_MS }) {
   try {
     const Native = win.BarcodeDetector;
     if (typeof Native === 'function') {
-      const supported = await Native.getSupportedFormats();
+      const supported = await withTimeout(Promise.resolve().then(() => Native.getSupportedFormats()), timers, timeoutMs);
       if (Array.isArray(supported) && supported.includes('ean_13')) {
         return { kind: 'native', detector: new Native({ formats: BARCODE_FORMATS.filter((f) => supported.includes(f)) }) };
       }
     }
   } catch { /* fall through to the vendored decoder */ }
   return { kind: 'vendored', detector: await loadVendored() };
+}
+
+/** Reject after `ms` on the injected timers (no race without timers); the timer is always cleared. */
+function withTimeout(promise, timers, ms) {
+  if (!timers || typeof timers.setTimeout !== 'function') return promise;
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = timers.setTimeout(() => reject(new Error('native detector check timeout')), ms);
+  });
+  promise.catch(() => {});
+  return Promise.race([promise, timeout]).finally(() => timers.clearTimeout(timer));
 }
 
 /** Per-document memo: the pending or settled load, and the inserted script element. */

@@ -230,14 +230,21 @@ export async function holdRequests(page, method, pathname) {
   const gate = new Promise((r) => { release = r; });
   let heldResolve;
   const held = new Promise((r) => { heldResolve = r; });
+  const pending = []; // one 'done' promise per held request, settled after its route.continue()
   const matcher = (url) => new URL(url).pathname === pathname;
-  await page.route(matcher, async (route) => {
+  await page.route(matcher, (route) => {
     if (route.request().method() !== method) return route.fallback();
-    heldResolve();
-    await gate;
-    return route.continue();
+    const done = (async () => {
+      heldResolve();
+      await gate;
+      try { await route.continue(); } catch { /* the page or context closed first */ }
+    })();
+    pending.push(done);
+    return done;
   });
-  return { held, release: async () => { release(); await page.unroute(matcher); } };
+  // Open the gate, wait until every held request has been continued, and only then remove the route, so no other
+  // handler can take a held request first ("Route is already handled").
+  return { held, release: async () => { release(); await Promise.all(pending); await page.unroute(matcher); } };
 }
 
 /** change-1 ux.md Shared states "Server down / offline" banner text (reused unchanged, ux.md state "Our server down"). */

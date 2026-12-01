@@ -12,6 +12,7 @@ const SPACE_RUNS = /\s+/gu;
  */
 export function cleanProductName(raw) {
   if (typeof raw !== 'string') return '';
-  const s = raw.normalize('NFC').replace(CONTROLS, '').replace(SPACE_RUNS, ' ');
+  // review-round-1.md S3: well-formed first (lone surrogates -> U+FFFD), so the first answer and the cached one match.
+  const s = raw.toWellFormed().normalize('NFC').replace(CONTROLS, '').replace(SPACE_RUNS, ' ');
   return normaliseName(s);
 }

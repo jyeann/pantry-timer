@@ -222,7 +222,10 @@ test('F3: Undo while a newer lookup is still running sends the DELETE but does n
   await expect(statusRegion(page)).toHaveText(UNDONE); // review-round-1.md F3
   await expect.poll(() => deletesOf(t, id).length).toBe(1);
   await expect(shown(page, 'Looking up 96385074...')).toBeVisible(); // F3 "the running lookup is NOT dropped"
-  await expect(nameField(page)).not.toHaveValue(NAME); // F3 "the form is NOT refilled"
+  // F3 "the form is NOT refilled": Check and add was hidden after Added and stays hidden while this lookup runs
+  // (review-round-1.md F1 "hidden ... before the first lookup"), so it must not reopen with the undone item.
+  await expect(checkHeading(page)).toBeHidden();
+  await expect(nameField(page)).toBeHidden();
 
   await hold.release();
   await expect(shown(page, foundVisible('Mints'))).toBeVisible(); // the lookup is answered (ux.md copy row 21)

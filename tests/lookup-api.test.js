@@ -308,3 +308,19 @@ describe('scheduler wiring (Rule 110)', () => {
     assert.equal(app.rateLimitKeyCount(), 0);
   });
 });
+
+describe('review-round-1.md F14', () => {
+  test('the lookup limiters are purged once per tick', async () => {
+    const ticks = [];
+    const timers = { setInterval: (fn) => { ticks.push(fn); return 1; }, clearInterval: () => {} };
+    const app = await boot({ scheduler: true, timers });
+    const counts = app.limiters.map(() => 0);
+    app.limiters.forEach((l, i) => {
+      const purge = l.purge.bind(l);
+      l.purge = () => { counts[i] += 1; return purge(); };
+    });
+    await ticks[0]();
+    assert.ok(counts.length >= 2);
+    assert.deepEqual(counts, app.limiters.map(() => 1), 'every limiter, the two lookup ones included, purged exactly once');
+  });
+});
