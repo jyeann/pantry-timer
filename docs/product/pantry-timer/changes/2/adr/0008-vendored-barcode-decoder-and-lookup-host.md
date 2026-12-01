@@ -1,6 +1,6 @@
 # ADR-0008: Vendored barcode decoder and one outbound product-lookup host
 
-Status: proposed by owner answers 2026-12-01; the exact library and host are proven in a spike before any code depends on them.
+Status: owner answers 2026-12-01; spike done 2026-12-01 (see ../spike.md). Proposed library: barcode-detector 3.2.5 + zxing-wasm 3.1.8 (MIT). Proposed host: world.openfoodfacts.org. Owner confirms both before code depends on them.
 Door: one-way (first runtime dependency; first outbound host).
 
 ## Context
@@ -11,8 +11,8 @@ CR-A (issue #2) adds a barcode scanner. ADR-0003 chose zero runtime dependencies
 - The SERVER looks up product names in one open food database (fixed host, no user-supplied URL), with a local cache, a rate limit, and a typed-name fallback. The browser still talks only to its own origin.
 - Only the validated barcode number goes to our server; camera frames never leave the device.
 
-## To prove in the spike (not yet done)
-Which library (size, licence, maintenance, works in Chromium fake-camera tests); which host and its terms of use and rate limits; real response shape against the real endpoint.
+## Spike result
+Both work against their real targets; details, hashes and the findings that shape the design are in ../spike.md. Open: owner confirms the pair, the User-Agent contact, and the licence/attribution point.
 
 ## Consequences
 Supply-chain review is needed for the vendored file; the README "no runtime dependencies" line changes; the four frozen base modules stay byte-identical.

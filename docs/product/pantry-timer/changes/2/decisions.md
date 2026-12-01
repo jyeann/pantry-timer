@@ -39,3 +39,9 @@ Note: the first ask of question 3 was not answered; the owner said "reset and re
 ## Open for the next steps
 - Library and host are not chosen yet: spike first (real endpoint), then the owner sees the result.
 - The workflow's named agents (product-scoper, ux-designer, a11y-architect, architect, planner, tdd-guide, security-reviewer, and so on) and the rules files are not present in this environment. Only general-purpose agents exist, so I use those, tagged by phase, and say so in the ledger.
+
+## Spike (2026-12-01), reported to the owner, not yet confirmed
+- Environment change (owner approved the prompt): host `world.openfoodfacts.org` added to the allowlist of the personal environment "Claude Setup". One-off for real-endpoint checks; tests use a local fixture server and never need it. The owner may remove it after the spike.
+- Findings in spike.md. Proposed pair: Open Food Facts + barcode-detector 3.2.5 (zxing-wasm 3.1.8), vendored, wasm served from our own origin.
+- Owner decisions open: (1) confirm the pair; (2) User-Agent contact string, generic by default; (3) attribution line on the scan screen (new on-screen string); (4) licence question whether a name cache counts as ODbL-derived: owner/legal call.
+- Not verified: provider rate limit (not stated on the terms page), live camera decode, real phones (iOS Safari).
