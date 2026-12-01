@@ -91,7 +91,7 @@ test('serves /app.css and modules under /src with their MIME types (Rule 37)', a
   const css = await raw('GET', '/app.css');
   assert.equal(css.status, 200);
   assert.equal(css.headers['content-type'], 'text/css; charset=utf-8');
-  assert.match(css.text, /@font-face|var\(--color-surface\)/);
+  assert.match(css.text, /var\(--color-surface\)/);
   const tok = await raw('GET', '/tokens.css');
   assert.equal(tok.status, 200);
   assert.equal(tok.headers['content-type'], 'text/css; charset=utf-8');
