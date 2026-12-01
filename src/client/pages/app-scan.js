@@ -66,7 +66,10 @@ export async function createPage({
   // ---------- lookup state (Rule 124 and its AMEND) ----------
   /** Bumped by every new lookup, Cancel and leaving; an answer for an older value is ignored. */
   let lookupSeq = 0;
-  /** Digits of the running lookup, or null. A Look up press while a lookup runs is ignored. */
+  /**
+   * Digits of the running lookup, or null. A Look up press with the same digits while it runs is ignored; different
+   * digits replace it (review-round-2.md G2).
+   */
   let running = null;
   /** Digits and source of the result shown in "Check and add" (or of the running lookup). */
   let current = { digits: null, source: 'typed' };
@@ -85,6 +88,8 @@ export async function createPage({
   let windowDays = 3;
   /** True while an Add item request runs; a second press is ignored. */
   let adding = false;
+  /** Read-only on add is shown: its form alert stays (review-round-2.md G3 clears only the other alerts). */
+  let readOnlyAdd = false;
   /** Offline: adding is paused (change-1 Rule 77; review-round-1.md F8 aria-disabled, still focusable). */
   let paused = false;
   const today = () => todayIso(now());
@@ -127,15 +132,21 @@ export async function createPage({
     if (!addButton) return;
     if (paused || running !== null) addButton.setAttribute('aria-disabled', 'true');
     else addButton.removeAttribute('aria-disabled');
-    if (paused) addButton.setAttribute('aria-describedby', 'add-paused');
+    // review-round-2.md G8: while a lookup runs, the "Looking up ..." line (#result) describes it too.
+    const ids = [...(paused ? ['add-paused'] : []), ...(running !== null ? ['result'] : [])];
+    if (ids.length) addButton.setAttribute('aria-describedby', ids.join(' '));
     else addButton.removeAttribute('aria-describedby');
     const note = $('add-paused');
     if (note) note.hidden = !paused;
   }
 
-  /** review-round-1.md F9: Read-only on add keeps only the form message area of "Check and add". */
+  /**
+   * review-round-1.md F9: Read-only on add keeps only the form message area of "Check and add"; review-round-2.md G8
+   * hides its heading with the form.
+   */
   function hideForm() {
-    for (const id of ['barcode-line', 'retry-lookup', 'check-fields', 'name', 'date', 'add-button', 'cancel', 'dup-note', 'add-paused']) {
+    readOnlyAdd = true;
+    for (const id of ['check-h', 'barcode-line', 'retry-lookup', 'check-fields', 'name', 'date', 'add-button', 'cancel', 'dup-note', 'add-paused']) {
       const node = $(id);
       if (node) node.hidden = true;
     }
@@ -146,8 +157,13 @@ export async function createPage({
     nameInput.value = '';
     dateInput.value = '';
     clearFieldErrors(doc, ADD_FIELDS);
-    if (formAlert) formAlert.textContent = '';
+    clearAlert();
     updateDuplicate();
+  }
+
+  /** review-round-2.md G3: the form alert never contradicts the counter (the Read-only on add text stays). */
+  function clearAlert() {
+    if (formAlert && !readOnlyAdd) formAlert.textContent = '';
   }
 
   /**
@@ -187,7 +203,9 @@ export async function createPage({
     items = body.items;
     const hh = body.household ?? {};
     plan = hh.plan === 'household' ? 'household' : 'free';
+    const before = itemCount;
     itemCount = Number.isInteger(hh.itemCount) ? hh.itemCount : items.length;
+    if (itemCount !== before) clearAlert(); // review-round-2.md G3: the counter changed
     drawCounter();
     if (!check.hidden) updateDuplicate();
     return true;
@@ -206,15 +224,18 @@ export async function createPage({
    * @param {'typed'|'camera'} source
    */
   async function runLookup(digits, source, { fromRetry = false } = {}) {
+    // review-round-2.md G2: a running lookup for other digits is replaced; its answer is ignored (lookupSeq).
     const mine = ++lookupSeq;
     running = digits;
     if (undoAlert) undoAlert.textContent = '';
     const same = current.digits === digits;
     if (!same) clearCheck(); // Rule 124: different digits clear Name and Expiry date at the start (F1 keeps that)
+    else clearAlert(); // review-round-2.md G3: a new lookup clears the form alert
     current = { digits, source };
     // review-round-1.md F1: an open "Check and add" stays open (aria-busy result, Add item aria-disabled); the
     // focused "Try the lookup again" is never hidden.
     show({ phase: 'looking_up', digits, keepRetry: fromRetry && same && retryLookup !== null && !retryLookup.hidden });
+    resultIntoView(); // review-round-2.md G6
     // The CSRF token for the POST (Rule 55). review-round-1.md F5: GET /api/me failed (network) -> ask again here,
     // and if it still fails, end in Lookup failed instead of staying on "Looking up".
     let me = await meLoaded;
@@ -270,14 +291,30 @@ export async function createPage({
 
   /** "Look up" and Enter in the field (ux.md J25). */
   function onLookUp() {
-    if (running !== null) return; // Rule 124: a press while a lookup runs is ignored
     const typed = checkTyped(barcode.value);
     if (!typed.ok) {
-      show({ phase: 'field_error', fieldError: typed.message }); // F1: an open Check and add stays open
+      // review-round-2.md G1: digits other than the open section's close and clear it (and drop its lookup), so
+      // "Add item" can never add a product the person moved away from; the same digits keep it (F1).
+      if (!check.hidden && typed.digits !== current.digits) closeCheck();
+      show({ phase: 'field_error', fieldError: typed.message });
       return;
     }
+    if (running === typed.digits) return; // review-round-2.md G2: the same digits while running: ignored
     clearBarcodeError(doc);
     runLookup(typed.digits, 'typed');
+  }
+
+  /** Close "Check and add" and forget its lookup, values and Barcode line (Cancel, review-round-2.md G1). */
+  function closeCheck() {
+    dropLookup();
+    clearCheck();
+    $('barcode-line').textContent = '';
+    check.hidden = true;
+    if (retryLookup) retryLookup.hidden = true;
+    result.textContent = '';
+    result.removeAttribute('aria-busy');
+    lookUp.className = scanView({ phase: 'cancelled' }).lookUpClass;
+    current = { digits: null, source: current.source };
   }
 
   lookUp.addEventListener('click', onLookUp);
@@ -288,16 +325,13 @@ export async function createPage({
   });
   if (retryLookup) {
     retryLookup.addEventListener('click', () => {
-      if (running !== null || !current.digits) return;
+      if (!current.digits || running === current.digits) return; // G2: the same digits while running: ignored
       runLookup(current.digits, current.source, { fromRetry: true });
     });
   }
   $('cancel').addEventListener('click', () => {
-    dropLookup();
-    clearCheck();
-    $('barcode-line').textContent = '';
     const source = current.source;
-    current = { digits: null, source };
+    closeCheck();
     show({ phase: 'cancelled', source });
   });
 
@@ -388,9 +422,10 @@ export async function createPage({
     const focusInToast = toast.contains(doc.activeElement);
     const seqAtPress = lookupSeq;
     let newer = newerWork();
+    // LEAD decision (F3), review-round-2.md G5: focus moves FIRST (Expiry date of a newer open Check and add, else
+    // Barcode number), then the toast hides and the DELETE goes; focus is never on body while it runs.
+    if (focusInToast) (check.hidden ? barcode : dateInput).focus();
     hideToast();
-    // LEAD decision (F3): the clicked Undo goes with the toast; focus never falls to body.
-    if (newer && focusInToast) (check.hidden ? barcode : dateInput).focus();
     const { item, sent } = entry;
     const gen = leaveGen;
     let r;
@@ -408,6 +443,7 @@ export async function createPage({
     }
     items = items.filter((i) => i.id !== item.id);
     if (r.status === 204) itemCount = Math.max(0, itemCount - 1);
+    clearAlert(); // review-round-2.md G3: Undo succeeded
     drawCounter();
     // F3: a newer lookup or form (then, or started while the DELETE ran) is left alone; only Undone is announced.
     newer = newer || lookupSeq !== seqAtPress || newerWork();
@@ -435,7 +471,11 @@ export async function createPage({
     doc.addEventListener('pointermove', () => undo.activity());
     doc.addEventListener('keydown', (e) => {
       undo.activity();
-      if (isUndoKey(e) && undo.pending && !isTextField(doc.activeElement)) {
+      // review-round-2.md G4: also in the EMPTY Barcode number field (where Added puts focus); other text fields and a
+      // non-empty Barcode number keep the browser's text undo (change-1 Rule 73).
+      const active = doc.activeElement;
+      const takes = !isTextField(active) || (active === barcode && barcode.value === '');
+      if (isUndoKey(e) && undo.pending && takes) {
         e.preventDefault();
         onUndo();
       }
@@ -542,6 +582,15 @@ export async function createPage({
     const box = cameraMsg.getBoundingClientRect();
     if (box.top >= 0 && box.bottom <= height) return;
     cameraMsg.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'instant' : 'smooth' });
+  }
+
+  /**
+   * review-round-2.md G6: when a lookup starts, bring #result ("Looking up ...") into view with the least scroll
+   * (instant under prefers-reduced-motion). Focus is not touched.
+   */
+  function resultIntoView() {
+    if (typeof result.scrollIntoView !== 'function') return;
+    result.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'instant' : 'smooth' });
   }
 
   /**

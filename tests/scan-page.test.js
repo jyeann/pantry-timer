@@ -1703,9 +1703,10 @@ test('G2: Look up with DIFFERENT digits while a lookup runs replaces it; the old
 
 test('G3: the form alert is cleared by a successful Undo, by a poll that changes the counter and by a new lookup (same digits too)', async () => {
   let count = 29;
+  let version = 1;
   const h = harness({
     BarcodeDetector: nativeDetector([]), now: () => NOW,
-    respond: server({ list: () => listBody({ itemCount: count }), lookupAnswers: [FOUND, FOUND, FOUND], adds: [(b) => created(b, 30), fail(403, 'limit_items'), fail(403, 'limit_items')] }),
+    respond: server({ list: () => listBody({ itemCount: count, version }), lookupAnswers: [FOUND, FOUND, FOUND], adds: [(b) => created(b, 30), fail(403, 'limit_items'), fail(403, 'limit_items')] }),
   });
   await h.done;
   await typeAndEnter(h, '5449000000996');
@@ -1724,7 +1725,9 @@ test('G3: the form alert is cleared by a successful Undo, by a poll that changes
   // a poll that changes the counter clears it; one that leaves it alone does not
   await submitAdd(h, plus(4));
   assert.equal(h.$('form-alert').textContent, `${LIMIT_TEXT} Upgrade to Household`);
+  h.doc.visibilityState = 'visible';
   count = 30;
+  version = 10;
   await h.timers.advance(30000);
   await settle();
   assert.equal(h.$('form-alert').textContent, `${LIMIT_TEXT} Upgrade to Household`, 'counter unchanged (30): alert kept');
@@ -1737,13 +1740,15 @@ test('G3: the form alert is cleared by a successful Undo, by a poll that changes
 
 test('G3: the Read-only on add text is not cleared by a poll', async () => {
   let count = 1;
-  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ itemCount: count }), lookupAnswers: [FOUND], adds: [fail(403, 'read_only')] }) });
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ itemCount: count, version: count }), lookupAnswers: [FOUND], adds: [fail(403, 'read_only')] }) });
   await h.done;
   await typeAndEnter(h, '5449000000996');
   await submitAdd(h, plus(3));
+  h.doc.visibilityState = 'visible';
   count = 2;
   await h.timers.advance(30000);
   await settle();
+  assert.equal(h.$('counter').textContent, '2 of 30 items (Free plan)', 'the poll ran');
   assert.equal(h.$('form-alert').textContent, RO_TEXT);
 });
 
@@ -1777,30 +1782,88 @@ test('G4: Ctrl+Z / Cmd+Z in the EMPTY Barcode number field undoes (preventDefaul
 });
 
 test('G5: Undo from the toast moves focus first (Barcode number, or Expiry date with a newer Check and add), then hides the toast and sends the DELETE', async () => {
-  const seen = [];
-  const watch = (h) => {
-    const orig = h.doc.activeElement;
-    void orig;
-  };
-  void watch;
   for (const newer of [false, true]) {
     let atDelete = null;
-    const h = harness({
+    const srv = server({ lookupAnswers: [FOUND, MINTS], adds: [(b) => created(b, 1, 77)] });
+    let h = null;
+    h = harness({
       BarcodeDetector: nativeDetector([]), now: () => NOW,
       respond: (method, p, body) => {
-        if (method === 'DELETE') atDelete = { focus: h.doc.activeElement, toastHidden: h.$('toast').hidden };
-        return server({ lookupAnswers: [FOUND, MINTS], adds: [(b) => created(b, 1, 77)] })(method, p, body);
+        if (method === 'DELETE') atDelete = { focus: h.doc.activeElement.id, toastHidden: h.$('toast').hidden };
+        return srv(method, p, body);
       },
     });
-    // the server() closure above is rebuilt per call; give it stable queues
-    const srv = server({ lookupAnswers: [FOUND, MINTS], adds: [(b) => created(b, 1, 77)] });
-    h.requests.length = 0;
-    const realRespond = srv;
-    h.respondWith = realRespond;
-    seen.push(h);
-    void realRespond;
     await h.done;
-    void atDelete;
+    await typeAndEnter(h, '5449000000996');
+    await submitAdd(h, plus(3));
+    if (newer) await typeAndEnter(h, '96385074');
+    let focusWhenHidden = null;
+    const toast = h.$('toast');
+    const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(toast), 'hidden');
+    Object.defineProperty(toast, 'hidden', {
+      get() { return desc.get.call(this); },
+      set(v) { if (v && focusWhenHidden === null) focusWhenHidden = h.doc.activeElement.id; desc.set.call(this, v); },
+      configurable: true,
+    });
+    h.$('undo').focus(); // keyboard: Enter or Space on the focused button fires click
+    h.$('undo').click();
+    const want = newer ? 'date' : 'barcode';
+    assert.equal(focusWhenHidden, want, 'focus moved before the toast hid');
+    assert.deepEqual(atDelete, { focus: want, toastHidden: true });
+    await settle();
+    assert.equal(h.$('status').textContent, 'Undone. Coca-Cola Original is not in your list.');
+    assert.equal(h.doc.activeElement, h.$('date'), 'Undone (refill or newer form): Expiry date');
+    assert.equal(h.$('name').value, newer ? 'Mints' : 'Coca-Cola Original');
   }
-  assert.ok(seen.length === 2);
+});
+
+test('G6: a lookup start (typed, "Try the lookup again", camera) scrolls #result into view (block nearest; instant when reduced) without moving focus', async () => {
+  for (const reduced of [false, true]) {
+    const behavior = reduced ? 'instant' : 'smooth';
+    const h = harness({ BarcodeDetector: nativeDetector(['96385074']), reduced, now: () => NOW, respond: server({ lookupAnswers: [failedOnce, FOUND, MINTS] }) });
+    await h.done;
+    const result = h.$('result');
+    result.scrolls = [];
+    result.scrollIntoView = (o) => { result.scrolls.push(o); };
+    h.$('barcode').focus();
+    await typeAndEnter(h, '5449000000996');
+    assert.deepEqual(result.scrolls, [{ block: 'nearest', behavior }]);
+    h.$('retry-lookup').focus();
+    h.$('retry-lookup').click();
+    await settle();
+    assert.equal(result.scrolls.length, 2);
+    assert.deepEqual(result.scrolls[1], { block: 'nearest', behavior });
+    h.$('camera-button').click();
+    await settle();
+    await h.timers.advance(250);
+    await settle();
+    assert.equal(result.scrolls.length, 3, 'camera read');
+    await typeAndEnter(h, '1234567');
+    assert.equal(result.scrolls.length, 3, 'a field error starts no lookup');
+  }
+});
+
+test('G8: while a lookup runs "Add item" is described by #result (with add-paused when offline); afterwards the description goes', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND, () => d.promise] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  assert.equal(h.$('add-button').getAttribute('aria-describedby'), null);
+  await typeAndEnter(h, '96385074');
+  assert.equal(h.$('add-button').getAttribute('aria-describedby'), 'result');
+  h.$('offline').hidden = true;
+  d.resolve(MINTS);
+  await settle();
+  assert.equal(h.$('add-button').getAttribute('aria-describedby'), null);
+
+  const e = deferred();
+  const k = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND, () => e.promise], adds: [new Error('offline')] }) });
+  await k.done;
+  await typeAndEnter(k, '5449000000996');
+  await submitAdd(k, plus(3)); // offline: adding paused
+  assert.equal(k.$('add-button').getAttribute('aria-describedby'), 'add-paused');
+  await typeAndEnter(k, '96385074');
+  assert.equal(k.$('add-button').getAttribute('aria-describedby'), 'add-paused result');
+  e.resolve(MINTS);
+  await settle();
 });

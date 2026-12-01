@@ -48,6 +48,8 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | R9 fix round 1 (builder) | general-purpose agent as builder, opus [phase:build][class:coding] | 277.7k |
 | a11y re-check | resumed a11y reviewer | 250.0k (cumulative) |
 | QA walk (first-time customer, read no tests) | general-purpose agent [phase:qa][class:judgement] | 183.5k |
+| R10 fix round 2 (builder) | general-purpose agent as builder, opus [phase:build][class:coding] | 183.1k |
+| round-2 test authors (A1, A2, HE; cumulative incl. earlier work) | resumed authors | A1 292.3k, A2 353.9k, HE 379.8k |
 | ux amend for B | general-purpose agent acting as ux-designer, opus [phase:ux][class:judgement] | 150.4k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
@@ -219,3 +221,7 @@ Next: targeted a11y re-check of H1, H2, M1-M5; first-time-user QA walk (an agent
 a11y re-check at 36bfafe: H1, H2, M1-M5, L1, L4, L8 all FIXED, none regressed; 76 axe runs (38 states x light/dark) 0 violations; 0 CRITICAL / 0 HIGH open. New: N1 MEDIUM (keyboard Undo drops focus to body while the DELETE runs), N2-N5 LOW.
 QA walk (an agent that read no tests, clicked from the entry page, looked at every screenshot): verdict 'yes, with reservations': nobody gets stuck or loses data; 12 defects: #1 MEDIUM (after a mistyped number the previous product's Check and add stays and Add item adds the OLD product), #2 MEDIUM (a new number pressed while a lookup runs is silently ignored), #3 MEDIUM (plan-limit error stays after Undo frees a slot), #4 MEDIUM (announced 'Press Ctrl+Z' does nothing where focus lands), #5-#12 LOW/LOW-MEDIUM (see review-round-2.md). Not tested by QA: real webcams/phones/iOS Safari/Firefox, live Open Food Facts, PT_LOOKUP=off, rate limits, screen readers beyond live-region text.
 Triage and binding amendments G1-G8: review-round-2.md. Fix round 2 of at most 3. Deferred with reasons: QA #6, #8, #10, #11, #12, a11y N3.
+
+## Fix round 2 built and verified (2026-12-01)
+Builder R10 (183.1k) built G1-G8 against the authors' red tests (nothing still red, no test judged wrong). LEAD re-ran: npm test 1082 tests, 1081 pass, 0 fail, 1 skipped; coverage lines 99.67, branches 96.50, functions 97.76; frozen clean; no 'dependencies'; npm run test:acceptance 185/185 (change-1 94 + change-2 91); hidden suite 262 tests, 261 pass, 0 fail, 1 skipped (F14, unobservable), identical on two runs.
+Builder decisions accepted: the Read-only-on-add text is never cleared by G3 (it is the only content left in that state); G1 closes only an OPEN section (a validation failure with no section open leaves a running first lookup alone); G5 moves focus first on every press of Undo from the toast (then Undone moves it to Expiry date when nothing newer exists: two focus moves on a slow network, accepted); G6 always calls scrollIntoView nearest (no-op when already visible).

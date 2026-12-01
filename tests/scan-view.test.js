@@ -223,7 +223,8 @@ test('Read-only on add: read-only text in the form message area, nothing announc
   assert.equal(v.startHidden, true);
   assert.equal(v.readOnlyShown, false, 'the text is in the form message area, not a second copy above');
   assert.equal(v.checkOpen, true, 'the form message area is inside Check and add');
-  assert.equal(v.result, null, 'the result line is left as it was');
+  // AMEND review-round-2.md G8: was "the result line is left as it was" (null).
+  assert.equal(v.result, '', 'review-round-2.md G8: #result is cleared');
   assert.equal(v.retryShown, false);
 });
 

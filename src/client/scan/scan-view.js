@@ -137,7 +137,7 @@ export function scanView(s) {
       break;
     case 'read_only_add':
       // ux.md state Read-only on add: the text in the form message area (role=alert), no #status write (Rule 122).
-      result = null; // the result line is left as it is
+      result = ''; // review-round-2.md G8: the result line is cleared
       alert = ITEMS.readOnly;
       scanHidden = true;
       focus = 'title';
