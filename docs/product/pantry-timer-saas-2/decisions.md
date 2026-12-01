@@ -87,3 +87,10 @@ The owner said: "switching this project to dark run." Per ADR-0008 of claude-set
 |---|---|---|---|---|---|
 | Run mode | attended / dark run | dark run, GitHub still used for the existing tickets and the spec issue | owner's instruction | owner | two-way |
 | Page count | 21 (as written in design.md and the spec) / 20 | 20 HTML pages; the "21" counted app.css by mistake | `ls public` | LEAD | two-way |
+
+## Build phase notes (dark run)
+| Decision | Options | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|---|
+| Where the approved demo and the real page differ in words | change the real copy / keep the real copy | keep the real copy; the demo's different wording (for example "Create your account", the lede under the sign-up heading, "Export any time" on the Household plan, the terms and privacy body text, the "What you get" heading) is the demo's invention | the spec says copy is unchanged and `tests/copy.test.js` pins it | LEAD | two-way |
+| Header frame | one shared script / markup on each page | markup on each page (the frame script has only notices and the account menu); the gradient mark is a decorative span | how the product is built | builder, LEAD agreed | two-way |
+| Ticket #7 | - | done: 12 public pages restyled; tests 664 pass, 86 journeys pass, 5 look tests pass | verified by LEAD | LEAD | two-way |
