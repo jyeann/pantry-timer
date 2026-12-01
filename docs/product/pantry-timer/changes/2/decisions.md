@@ -60,3 +60,9 @@ brief.md and ux.md written by an agent (journeys J24-J38, checks AC-J24..AC-J38,
 
 ## Look (2026-12-01)
 Three layouts of /app/scan rendered (screens/, 12 screenshots, 375 and 1280, light and dark). Agent recommends C 'single sheet'; LEAD viewed C at 375 light and agrees it reads clearly. Agent-reported checks (not re-run by LEAD): no horizontal scroll at 320/375/1280, no external requests, controls >= 44 px, lowest contrast 11.91 (dark duplicate note) and 6.61 (privacy line, light). Owner page: design-approved-page.md. Gate: design-approved NOT set; waiting for the owner.
+
+## Owner decision at the design gate (typed by the owner, 2026-12-01)
+- Layout: option B, "number first" (typed number is the primary path, camera second). Owner's words: "I choose option b, and the button fix is approved. but follow uiux design".
+- Button fix approved: while "Check and add" is open, the "Start camera" and "Look up" buttons show as outline (secondary) buttons so "Add item" is the one filled primary action.
+- "Follow uiux design": read as: the screen must follow ux.md (amended for B), not the mock's improvisations. LEAD amends ux.md for B (heading order, "above"/"below" wording, DOM and focus order) and re-renders B; every string change is flagged for the owner.
+- Gate status: the `design-approved` label is NOT yet on issue #2. Only the owner adds it. Strings, the visible-or-announced question and the other open questions are still awaiting the owner.
