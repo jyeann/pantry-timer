@@ -33,3 +33,18 @@ Look: A
 | Pages source | invent / `pantry-timer/changes/1/ux.md` | copy and states taken from changes/1 ux.md; where it gave none I wrote short copy and marked it in the page | no new product behaviour | LEAD | two-way |
 | Delete-account section | red / heavy border and icon | thick near-black border, icon and heading | rule 3: no red for state | LEAD; open for the director | two-way |
 | Members table | table at 600 px and up, cards below | as in ux.md J11, wrapped in a keyboard-scrollable region so large text does not scroll the page | WCAG 1.4.10 data-table exception | LEAD | two-way |
+
+## Phases 3 and 4a (2026-12-01)
+Spec issue: #1
+Look: A
+design-approved label: added by the owner on jyeann/pantry-timer#1.
+
+| Decision | Options | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|---|
+| Run kind | rebuild / re-skin the existing product | re-skin: class names, one stylesheet, one script; behaviour and copy untouched | the brief says the new work is the look; 26 journey tests pin the behaviour | LEAD | one-way |
+| Stack | `node` (proven) / `vitest-stryker` (experimental) / CSS framework on `node` | `node` (proven), no new runtime dependency | product already runs on it; nothing here needs a bundler | LEAD | two-way |
+| Colour scheme | light only / design dark first | light only, dark half of AC-J21 amended | no dark tokens exist or were approved; ADR 0003 | LEAD proposes, owner decides at spec-approved | one-way |
+| Font | self-host Inter / system fonts / licence Camera | self-host Inter (open licence), `font-src` own origin; ADR 0002 | the approved pages are drawn in Inter; security header changes | LEAD proposes, owner decides at spec-approved | one-way |
+| Tokens in the product | hand-copied values / generated from token files | generated and checked; ADR 0001 | stops drift | LEAD | two-way |
+| Weaker gate | none available | `verify.js`, mutation, test-quality, replicates and type check not run | not installed here; same as change 1 | LEAD; owner sees it on the page | two-way |
+| architect agent | run / LEAD writes design.md | LEAD wrote it | `architect` not registered here | LEAD | two-way |
