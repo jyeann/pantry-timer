@@ -1,6 +1,8 @@
 // One copy source (design.md Rule 38): visible strings and API messages, verbatim from ux.md and design.md.
 // Pure: no DOM, no clock. Later tickets add their strings here.
 
+import { NAME_ERROR, DATE_ERROR } from '../items.js';
+
 export const SERVER_ERROR = 'Something went wrong on the server. Nothing was changed. Try again.';
 
 const SIGNIN_RATE_LIMITED = 'Too many sign-in attempts. Wait 1 minute and try again.';
@@ -29,6 +31,11 @@ const ERROR_MESSAGES = Object.freeze({
   too_long: 'Password must be 1,024 characters or fewer.',
   invalid: 'Enter an email address like name@example.com.',
   required: 'Tick the box to agree to the draft Terms and Privacy notice.',
+  item_removed: 'This item was removed by another member. Your changes were not saved.',
+  limit_items: 'Your Free plan holds 30 items. Remove one, or upgrade to Household for unlimited items.',
+  limit_fair_use: 'Your household has reached 1,000 items, the fair-use limit. Remove some to add more.',
+  read_only: 'You can view this list. Only the owner can add while the household is on Free.',
+  no_household: (params) => `You are no longer a member of ${params && typeof params.name === 'string' ? params.name : 'your household'}.`,
 });
 
 /** Context-specific messages for a shared code (design.md API: sign-in has its own 429 text). */
@@ -56,6 +63,8 @@ const FIELD_MESSAGES = Object.freeze({
   password: Object.freeze({ too_short: tooShort, too_long: ERROR_MESSAGES.too_long }),
   terms: Object.freeze({ required: ERROR_MESSAGES.required }),
   confirm: Object.freeze({ password_mismatch: ERROR_MESSAGES.password_mismatch }),
+  name: Object.freeze({ required: NAME_ERROR }),
+  expiry: Object.freeze({ invalid: DATE_ERROR }),
 });
 
 /**
@@ -195,3 +204,32 @@ export const LEGAL_DRAFT_BANNER = 'Draft, not approved. This text is a placehold
 
 /** Sign-in notice for a signed-out visitor sent from a session page (ux.md J4.2, design.md Rule 62). */
 export const SIGNIN_REQUIRED_NOTICE = 'Sign in to see your household list.';
+
+/** /app list, add, edit, remove and Undo (ux.md J6a, J6b, J7, J12, Copy, "Base strings kept verbatim"; design.md Rules 72 to 75, 77). */
+export const ITEMS = Object.freeze({
+  added: (name, phrase, suffix = '') => `Added ${name}, ${phrase}.${suffix}`,
+  saved: (name, phrase) => `Saved ${name}, ${phrase}.`,
+  removedToast: (name) => `Removed ${name}.`,
+  removedStatus: (name) => `Removed ${name}. Press Ctrl+Z to undo.`,
+  restored: (name) => `Restored ${name}.`,
+  undo: 'Undo',
+  addedBy: (label) => `Added by ${label ?? 'a former member'}`,
+  expiryDate: (formatted) => `Expiry date: ${formatted}`,
+  edit: 'Edit',
+  remove: 'Remove',
+  editLabel: (name) => `Edit ${name}`,
+  removeLabel: (name) => `Remove ${name}`,
+  save: 'Save',
+  cancel: 'Cancel',
+  name: 'Name',
+  expiryLabel: 'Expiry date',
+  expired: 'Expired',
+  eatFirst: 'Eat first',
+  loading: 'Loading your list...',
+  saveFailed: (name) => `${name} was not saved. Check your connection and press Try again.`,
+  readOnly: ERROR_MESSAGES.read_only,
+  itemRemoved: ERROR_MESSAGES.item_removed,
+  upgradeLink: 'Upgrade to Household',
+  backToList: 'Back to your list',
+  notFound: ERROR_MESSAGES.not_found,
+});

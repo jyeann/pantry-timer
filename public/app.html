@@ -26,11 +26,18 @@
 <div class="field"><label for="date">Expiry date</label><input id="date" type="date"><p id="date-error" class="field-error" hidden>Choose an expiry date.</p></div>
 <div class="field"><button class="add" type="submit">Add item</button></div>
 </div>
+<p id="add-error" class="err" hidden></p>
+<div id="add-alert" role="alert" class="alert"></div>
 </form>
-<section aria-labelledby="lh">
+<p id="read-only" class="notice" hidden>You can view this list. Only the owner can add while the household is on Free.</p>
+<section id="list-section" aria-labelledby="lh">
 <h2 id="lh">What to eat first</h2>
-<p id="empty" class="empty">Nothing here yet. Add an item above with its expiry date to see what to eat first.</p>
+<div id="skeleton" class="skeleton" hidden><p>Loading your list...</p><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>
+<p id="empty" class="empty" hidden>Nothing here yet. Add an item above with its expiry date to see what to eat first.</p>
+<p id="list-message" class="warn" hidden></p>
+<div id="list-alert" role="alert" class="alert"></div>
 <ul id="list" role="list" hidden></ul>
+<div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn" type="button">Undo</button></div>
 </section>
 <p id="note" class="note">Your list is saved on this Pantry Timer server and shared with your household.</p>
 </main>

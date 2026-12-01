@@ -48,6 +48,11 @@ ul.list,#list{list-style:none;margin:0;padding:0}
 .actions{display:flex;gap:.5rem}
 .toast{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin:1rem 0;padding:.5rem .5rem .5rem 1rem;border:2px solid var(--marker);border-radius:8px;background:var(--field)}
 .toast p{margin:0}
+.alert:empty{display:none}
+.alert{margin:.5rem 0;font-weight:700;padding-left:.5rem;border-left:4px solid var(--marker)}
+.skeleton p{margin:0 0 .5rem;color:var(--pencil)}
+.sk-row{height:4.5rem;margin:.5rem 0;border-radius:8px;background:var(--line)}
+#list li.editing .actions{margin-top:.25rem}
 .note,.sync{color:var(--pencil);font-size:14px;margin:.5rem 0}
 .empty{color:var(--pencil);padding:1.5rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0}
 footer{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;padding-top:1rem;padding-bottom:1rem;font-size:14px}

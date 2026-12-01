@@ -1,9 +1,20 @@
-// /app shell (ux.md J2.3, J4.1, J6a; design.md Rules 62, 70). The list, add, edit and Undo arrive with
-// T8 to T10; until then the counter shows the empty household a new account starts with.
+// /app list page (ux.md J2.3, J4.6, J6a, J6b, J7; design.md Rules 62, 68, 70 to 75, 77, 78, 103).
+// Wires the API, the list view, the Undo timer and the drafts. Text reaches the DOM through textContent only.
 import { createApi } from '../api.js';
 import { readNotice, dropNoticeParam, writeStatus, mountAccountMenu } from '../frame.js';
-import { counterText } from '../../shared/plans.js';
+import { setFieldError, clearFieldErrors } from '../forms.js';
+import { renderList, buildEditRow, findButton, rowPhrase, insertItem } from '../list-view.js';
+import { createUndo, isTextField, isUndoKey } from '../undo.js';
+import { saveDrafts, takeDrafts, sessionEndedPath } from '../drafts.js';
+import { todayIso, resetDateFormatters } from '../../dates.js';
+import { validateInput, focusAfterRemove, NAME_ERROR, DATE_ERROR } from '../../items.js';
+import { counterText, limitSuffix } from '../../shared/plans.js';
 import { memberLabel } from '../../shared/people.js';
+import { ITEMS, errorMessage } from '../../shared/copy.js';
+
+const SKELETON_DELAY_MS = 300; // Rule 77
+const ADD_FIELDS = ['name', 'date'];
+const EDIT_FIELDS = ['edit-name', 'edit-date'];
 
 export async function createPage({
   doc = document,
@@ -11,37 +22,354 @@ export async function createPage({
   navigate = (p) => doc.location.assign(p),
   location = doc.location,
   history = globalThis.history,
+  timers = globalThis,
+  now = () => new Date(),
+  storage = globalThis.sessionStorage,
+  win = globalThis,
 } = {}) {
-  doc.getElementById('add-form').addEventListener('submit', (e) => e.preventDefault());
-  const r = await api.loadMe();
-  if (r.status === 401) { navigate('/signin?next=%2Fapp'); return; }
-  if (r.status !== 200) return;
-  const { user, household } = r.body;
-  if (!household) { navigate('/no-household'); return; }
+  const $ = (id) => doc.getElementById(id);
+  const form = $('add-form');
+  const nameInput = $('name');
+  const dateInput = $('date');
+  const addError = $('add-error');
+  const addAlert = $('add-alert');
+  const list = $('list');
+  const section = $('list-section');
+  const skeleton = $('skeleton');
+  const listMessage = $('list-message');
+  const listAlert = $('list-alert');
+  const toast = $('toast');
+  const status = $('status');
+  const h1 = $('household');
 
-  const h1 = doc.getElementById('household');
+  let ready = false;
+  /** Adds run one after another so ids keep the order they were typed in (base Rule 10). */
+  let addQueue = Promise.resolve();
+  let items = [];
+  let sortedIds = [];
+  let plan = 'free';
+  let readOnly = false;
+  let windowDays = 3;
+  /** @type {null | ReturnType<typeof buildEditRow> & {id: number}} */
+  let editing = null;
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!ready) return;
+    const raw = { name: nameInput.value, date: dateInput.value };
+    addQueue = addQueue.then(() => onAdd(raw));
+  });
+
+  // Rule 77: the skeleton appears only when data is slow.
+  const skeletonTimer = timers.setTimeout(() => {
+    skeleton.hidden = false;
+    section.setAttribute('aria-busy', 'true');
+  }, SKELETON_DELAY_MS);
+  const loaded = () => {
+    timers.clearTimeout(skeletonTimer);
+    skeleton.hidden = true;
+    section.removeAttribute('aria-busy');
+  };
+
+  const me = await api.loadMe();
+  if (me.status === 401) { navigate('/signin?next=%2Fapp'); return; }
+  if (me.status !== 200) return;
+  const { user, household } = me.body;
+  if (!household) { navigate('/no-household'); return; }
+  windowDays = user.effectiveEatFirstDays;
   h1.textContent = household.name;
-  doc.getElementById('counter').textContent = counterText(household.plan, 0);
+
+  const listed = await api.request('GET', '/api/items');
+  loaded();
+  if (listed.status === 401) { navigate('/signin?next=%2Fapp'); return; }
+  if (listed.status === 403) { navigate('/no-household'); return; }
+  if (listed.status !== 200) return;
+  items = listed.body.items;
+  plan = listed.body.household.plan;
+  readOnly = listed.body.household.readOnly;
+  form.hidden = readOnly;
+  $('read-only').hidden = !readOnly;
+
+  const announce = (text) => writeStatus(status, text);
+  const today = () => todayIso(now());
+  function draw() {
+    sortedIds = renderList(list, items, { today: today(), windowDays, readOnly, editing });
+    $('counter').textContent = counterText(plan, items.length);
+  }
+  function focusTarget(target) {
+    const b = target.kind === 'remove' ? findButton(list, 'remove', target.id) : null;
+    (b ?? nameInput).focus();
+  }
+
+  // ---------- session ended (Rule 78) ----------
+  function sessionEnded() {
+    saveDrafts(storage, {
+      add: { name: nameInput.value, date: dateInput.value },
+      edit: editing ? { id: editing.id, name: editing.name.value, date: editing.date.value } : null,
+    });
+    navigate(sessionEndedPath('/app'));
+  }
+
+  // ---------- add (Rule 72) ----------
+  function showAddError(code) {
+    addError.textContent = errorMessage(code);
+    if (code === 'limit_items') {
+      const a = doc.createElement('a');
+      a.setAttribute('href', '/settings/plan');
+      a.textContent = ITEMS.upgradeLink;
+      addError.append(' ', a);
+    }
+    addError.hidden = false;
+    form.setAttribute('aria-describedby', 'add-error');
+    announce(errorMessage(code));
+  }
+  function clearAddMessages() {
+    addError.hidden = true;
+    addError.textContent = '';
+    form.removeAttribute('aria-describedby');
+    addAlert.textContent = '';
+  }
+  function showFieldProblems(ids, fields, nameErr, dateErr) {
+    clearFieldErrors(doc, ids);
+    if (nameErr) setFieldError(doc, ids[0], fields?.name?.message ?? NAME_ERROR);
+    if (dateErr) setFieldError(doc, ids[1], fields?.expiry?.message ?? DATE_ERROR);
+    $(nameErr ? ids[0] : ids[1]).focus();
+  }
+
+  /** @param {{name: string, date: string}} raw the field values when Add was pressed */
+  async function onAdd(raw) {
+    clearAddMessages();
+    const v = validateInput(raw.name, raw.date);
+    if (!v.ok) { showFieldProblems(ADD_FIELDS, null, v.errors.name, v.errors.date); return; }
+    clearFieldErrors(doc, ADD_FIELDS);
+    let r;
+    try {
+      r = await api.request('POST', '/api/items', { name: v.name, expiry: v.expiry });
+    } catch {
+      r = { status: 0, body: null };
+    }
+    const code = r.body && r.body.error ? r.body.error.code : null;
+    if (r.status === 201) {
+      const { item, itemCount } = r.body;
+      items = insertItem(items, item);
+      draw();
+      // Clear only what was sent: values typed while the request ran are kept.
+      const untouched = nameInput.value === raw.name && dateInput.value === raw.date;
+      if (untouched) {
+        nameInput.value = '';
+        dateInput.value = '';
+      }
+      announce(ITEMS.added(item.name, rowPhrase(item.expiry, today(), windowDays), limitSuffix(plan, itemCount)));
+      if (untouched) nameInput.focus();
+    } else if (r.status === 401) {
+      sessionEnded();
+    } else if (r.status === 400 && r.body?.error?.fields) {
+      const f = r.body.error.fields;
+      showFieldProblems(ADD_FIELDS, f, Boolean(f.name), Boolean(f.expiry));
+    } else if (r.status === 403 && code === 'no_household') {
+      navigate('/no-household');
+    } else if (r.status === 403 && code) {
+      showAddError(code);
+      nameInput.focus();
+    } else {
+      addAlert.textContent = ITEMS.saveFailed(v.name); // Rule 77
+    }
+  }
+  for (const [input, id] of [[nameInput, 'name'], [dateInput, 'date']]) {
+    input.addEventListener('input', () => { if (input.value !== '') clearFieldErrors(doc, [id]); });
+  }
+
+  // ---------- remove and Undo (Rule 73, Rule 103) ----------
+  const showToast = (name) => {
+    $('toast-text').textContent = ITEMS.removedToast(name);
+    toast.hidden = false;
+  };
+  const hideToast = () => { toast.hidden = true; };
+
+  async function sendDelete(item, keepalive) {
+    let r;
+    try {
+      r = await api.request('DELETE', `/api/items/${item.id}`, undefined, {}, { keepalive });
+    } catch {
+      r = { status: 0, body: null };
+    }
+    if (keepalive || r.status === 204 || r.status === 404) return;
+    if (r.status === 401) { sessionEnded(); return; }
+    if (r.status === 403 && r.body?.error?.code === 'no_household') { navigate('/no-household'); return; }
+    // Not removed on the server: show the row again (Rule 77 save failed).
+    items = insertItem(items, item);
+    draw();
+    listAlert.textContent = ITEMS.saveFailed(item.name);
+  }
+
+  const undo = createUndo({
+    timers,
+    onCommit: (entry, how) => {
+      hideToast();
+      sendDelete(entry.item, how === 'flush');
+    },
+  });
+
+  function onRemove(id) {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
+    const target = focusAfterRemove(sortedIds, id);
+    undo.start({ item });
+    items = items.filter((i) => i.id !== id);
+    listAlert.textContent = '';
+    draw();
+    showToast(item.name);
+    announce(ITEMS.removedStatus(item.name));
+    focusTarget(target);
+  }
+
+  function onUndo() {
+    const entry = undo.undo();
+    if (!entry) return;
+    hideToast();
+    items = insertItem(items, entry.item);
+    draw();
+    announce(ITEMS.restored(entry.item.name));
+    (findButton(list, 'remove', entry.item.id) ?? nameInput).focus();
+  }
+
+  $('undo').addEventListener('click', onUndo);
+  toast.addEventListener('focusin', () => undo.pause('focus'));
+  toast.addEventListener('focusout', (e) => { if (!toast.contains(e.relatedTarget)) undo.resume('focus'); });
+  toast.addEventListener('pointerenter', () => undo.pause('hover'));
+  toast.addEventListener('pointerleave', () => undo.resume('hover'));
+  doc.addEventListener('pointermove', () => undo.activity());
+  doc.addEventListener('keydown', (e) => {
+    undo.activity();
+    if (isUndoKey(e) && undo.pending && !isTextField(doc.activeElement)) {
+      e.preventDefault();
+      onUndo();
+    }
+  });
+  win.addEventListener('pagehide', () => { undo.flush(); });
+
+  // ---------- edit (Rule 74) ----------
+  function openEdit(id, values) {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
+    editing = { id, ...buildEditRow(doc, item, values) };
+    const current = editing;
+    current.form.addEventListener('submit', (e) => { e.preventDefault(); onSave(current); });
+    current.cancel.addEventListener('click', () => closeEdit(current));
+    current.form.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeEdit(current); }
+    });
+    draw();
+    current.name.focus();
+  }
+
+  function closeEdit(current) {
+    if (editing !== current) return;
+    editing = null;
+    draw();
+    (findButton(list, 'edit', current.id) ?? nameInput).focus();
+  }
+
+  async function onSave(current) {
+    if (editing !== current) return;
+    current.error.textContent = '';
+    current.error.hidden = true;
+    const v = validateInput(current.name.value, current.date.value);
+    if (!v.ok) { showFieldProblems(EDIT_FIELDS, null, v.errors.name, v.errors.date); return; }
+    clearFieldErrors(doc, EDIT_FIELDS);
+    let r;
+    try {
+      r = await api.request('PATCH', `/api/items/${current.id}`, { name: v.name, expiry: v.expiry });
+    } catch {
+      r = { status: 0, body: null };
+    }
+    if (editing !== current) return;
+    const code = r.body && r.body.error ? r.body.error.code : null;
+    if (r.status === 200) {
+      const { item } = r.body;
+      items = insertItem(items, item);
+      editing = null;
+      draw();
+      announce(ITEMS.saved(item.name, rowPhrase(item.expiry, today(), windowDays)));
+      (findButton(list, 'edit', item.id) ?? nameInput).focus();
+    } else if (r.status === 401) {
+      sessionEnded();
+    } else if (r.status === 400 && r.body?.error?.fields) {
+      const f = r.body.error.fields;
+      showFieldProblems(EDIT_FIELDS, f, Boolean(f.name), Boolean(f.expiry));
+    } else if (r.status === 410 || r.status === 404) {
+      // J7.4: visible text, then the row disappears.
+      const target = focusAfterRemove(sortedIds, current.id);
+      items = items.filter((i) => i.id !== current.id);
+      editing = null;
+      draw();
+      listMessage.textContent = ITEMS.itemRemoved;
+      listMessage.hidden = false;
+      announce(ITEMS.itemRemoved);
+      focusTarget(target);
+    } else if (r.status === 403 && code === 'no_household') {
+      navigate('/no-household');
+    } else {
+      current.error.textContent = r.status === 403 && code ? errorMessage(code) : ITEMS.saveFailed(v.name);
+      current.error.hidden = false;
+    }
+  }
+
+  list.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('button') : null;
+    if (!b || !list.contains(b) || !b.hasAttribute('data-id')) return;
+    const id = Number(b.getAttribute('data-id'));
+    listMessage.hidden = true;
+    if (b.classList.contains('remove')) onRemove(id);
+    else if (b.classList.contains('edit')) openEdit(id);
+  });
+
+  // Base Rule 23: a fresh today when the tab becomes visible again.
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.visibilityState !== 'visible') return;
+    const active = doc.activeElement;
+    const kind = active && active.matches?.('#list button.remove') ? 'remove' : active && active.matches?.('#list button.edit') ? 'edit' : null;
+    const id = kind ? Number(active.getAttribute('data-id')) : null;
+    resetDateFormatters();
+    draw();
+    if (kind) findButton(list, kind, id)?.focus();
+  });
+
+  // ---------- frame, notices, drafts ----------
   mountAccountMenu({
     doc,
-    container: doc.getElementById('account'),
+    container: $('account'),
     label: memberLabel(user),
     onSignOut: async () => {
+      undo.flush();
       try { await api.request('DELETE', '/api/session'); } catch { /* signed out locally either way */ }
       navigate('/signin?notice=signed-out');
     },
   });
 
+  draw();
+  ready = true;
+
   const notice = readNotice(location.search, { household: household.name });
   if (notice) {
-    const banner = doc.getElementById('welcome');
-    doc.getElementById('welcome-text').textContent = notice.text;
+    const banner = $('welcome');
+    $('welcome-text').textContent = notice.text;
     banner.hidden = false;
-    doc.getElementById('welcome-close').addEventListener('click', () => { banner.hidden = true; h1.focus(); });
-    writeStatus(doc.getElementById('status'), notice.text);
+    $('welcome-close').addEventListener('click', () => { banner.hidden = true; h1.focus(); });
+    announce(notice.text);
     dropNoticeParam(location, history);
   }
-  h1.focus();
+
+  const drafts = takeDrafts(storage);
+  if (drafts && drafts.add) {
+    nameInput.value = drafts.add.name;
+    dateInput.value = drafts.add.date;
+  }
+  if (drafts && drafts.edit && !readOnly && items.some((i) => i.id === drafts.edit.id)) {
+    openEdit(drafts.edit.id, { name: drafts.edit.name, date: drafts.edit.date });
+  } else {
+    h1.focus();
+  }
 }
 
 createPage();

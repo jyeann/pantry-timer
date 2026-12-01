@@ -14,19 +14,22 @@ export function createApi({ fetchImpl = (...args) => globalThis.fetch(...args) }
    * @param {string} path root-relative, e.g. /api/me
    * @param {unknown} [body] sent as JSON when given
    * @param {Record<string, string>} [headers]
+   * @param {{keepalive?: boolean}} [options] keepalive: the request may outlive the page (pagehide, Rule 103)
    * @returns {Promise<{status: number, ok: boolean, body: any, headers: Headers}>}
    */
-  async function request(method, path, body, headers = {}) {
+  async function request(method, path, body, headers = {}, { keepalive = false } = {}) {
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) throw new TypeError('same-origin paths only');
     const h = { Accept: 'application/json', ...headers };
     if (WRITE.has(method) && csrfToken) h['X-CSRF-Token'] = csrfToken;
     if (body !== undefined) h['Content-Type'] = 'application/json';
-    const res = await fetchImpl(path, {
+    const init = {
       method,
       headers: h,
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'same-origin',
-    });
+    };
+    if (keepalive) init.keepalive = true;
+    const res = await fetchImpl(path, init);
     const text = await res.text();
     let data = null;
     if (text) {

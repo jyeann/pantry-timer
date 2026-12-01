@@ -41,10 +41,11 @@ export const NOT_FOUND = Object.freeze({ page: 'not-found', route: null, status:
 
 /**
  * @param {string} pathname
- * @param {{session: {householdId: number | null} | null, hasPage: (name: string) => boolean, dev?: boolean}} ctx
+ * @param {{session: {householdId: number | null} | null, hasPage: (name: string) => boolean, dev?: boolean,
+ *   itemIsLive?: (id: string) => boolean}} ctx itemIsLive: is this /app/items/:id a live item of the viewer's household
  * @returns {{page: string, route: string | null, status: number} | {redirect: string, route: string, status: number}}
  */
-export function resolvePage(pathname, { session, hasPage, dev = false }) {
+export function resolvePage(pathname, { session, hasPage, dev = false, itemIsLive = () => false }) {
   if (Object.hasOwn(REDIRECTS, pathname)) return { redirect: REDIRECTS[pathname], route: pathname, status: 303 };
   const entry = PAGES.find((p) => matchPattern(p.pattern, pathname));
   if (!entry) return { ...NOT_FOUND };
@@ -54,5 +55,10 @@ export function resolvePage(pathname, { session, hasPage, dev = false }) {
   }
   if (entry.member && session.householdId === null) return { redirect: '/no-household', route: entry.pattern, status: 303 };
   if (!hasPage(entry.page)) return { ...NOT_FOUND };
+  if (entry.page === 'app-item') {
+    // Rule 62, J12: own item -> /app; a foreign or unknown id gets the same not-found shell.
+    if (itemIsLive(pathname.split('/')[3])) return { redirect: '/app', route: entry.pattern, status: 303 };
+    return { page: entry.page, route: entry.pattern, status: 404 };
+  }
   return { page: entry.page, route: entry.pattern, status: 200 };
 }

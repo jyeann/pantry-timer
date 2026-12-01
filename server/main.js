@@ -23,6 +23,8 @@ import { createSessionStore } from './auth/sessions.js';
 import { createTokenStore } from './auth/tokens.js';
 import { createOutbox } from './mail/outbox.js';
 import { createAccountService } from './services/account.js';
+import { createItemService } from './services/items.js';
+import { registerItemRoutes } from './http/item-routes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAX_URL_LENGTH = 2048;
@@ -78,14 +80,16 @@ export async function startServer(options = {}) {
   const tokens = createTokenStore({ db, clock });
   const outbox = createOutbox({ path: config.outboxPath, clock });
   const account = createAccountService({ db, clock, sessions, tokens, outbox, production, log });
+  const items = createItemService({ db, clock });
 
   const router = createRouter();
   registerAccountRoutes(router, { account, production });
+  registerItemRoutes(router, { items });
   if (config.devRoutes) registerDevRoutes(router, { outbox });
   if (config.testRoutes) registerTestRoutes(router, { clock, db });
 
   const ctx = {
-    config, clock, db, log, router, statics, production, port: 0, origin: '', sessions, account, outbox,
+    config, clock, db, log, router, statics, production, port: 0, origin: '', sessions, account, items, outbox,
     pageHooks: { beforePage: null },
   };
 
@@ -176,7 +180,12 @@ function handlePage(ctx, req, res, url, state) {
   const session = sessionFrom(ctx, req, res, tokenFrom(ctx, req));
   if (session) state.userId = session.userId;
   const pageSession = session ? { householdId: ctx.account.householdIdOf(session.userId) } : null;
-  const r = resolvePage(pathname, { session: pageSession, hasPage: (n) => ctx.statics.pages.has(n), dev: ctx.config.devRoutes });
+  const r = resolvePage(pathname, {
+    session: pageSession,
+    hasPage: (n) => ctx.statics.pages.has(n),
+    dev: ctx.config.devRoutes,
+    itemIsLive: (id) => ctx.items.isLive(session.userId, id),
+  });
   state.route = r.route ?? '(not-found)';
   if (ctx.pageHooks.beforePage) ctx.pageHooks.beforePage(pathname);
   if ('redirect' in r) sendRedirect(res, r.redirect, r.status);

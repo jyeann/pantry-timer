@@ -116,3 +116,11 @@ LEAD verified: npm test 348/348; acceptance J1, J2, J3, J5: 6/6. Hidden HA suite
 Builder decisions kept: focus goes to h1 only on /app (Rule 80 vs AC-J1.5 conflict: the AC wins); reset revokes all sessions and issues none (Rule 53 vs reset API: API and ux.md win); terms error field named fields.terms; top-level code of a 400 with fields = first field's code.
 NEW copy needing a human: generic 429 text, over-1,024-character password text, sign-in countdown text, reset email body, welcome-banner 'Close', outbox labels To:/Subject:.
 Running token total (harness-reported): about 2.2M of the 4M cap.
+
+## Build run 3 (T8-T11) - builder tdd-guide, 237.6k tokens
+LEAD verified: npm test 404/404; acceptance J1-J7 + J12: 21/21; hidden items/isolation/pure-module suites: 26/27 (the failure is the members and invites routes: run 4).
+Bug the builder found and fixed: an add pressed while a POST was still running was dropped and the 201 cleared what was typed since; adds now queue.
+Builder decisions kept: a soft-deleted item is 'not found' (404, same as unknown id); PATCH checks id (404/410) before validation; 404 on Save treated like 410 (J7.4 text); during a pending Undo the counter shows visible rows but the server still counts the item (an add at exactly 30 fails until the DELETE is sent); a 401 on the deferred DELETE saves drafts and goes to sign-in; 400 field codes: name required, expiry invalid.
+NEW copy needing a human: 'You are no longer a member of your household.' (fallback).
+Not done yet: poll, announcer, 'Updated...' line, offline banner (T22), Free-limit warnings (T14).
+Running token total: about 2.44M of the 4M cap.

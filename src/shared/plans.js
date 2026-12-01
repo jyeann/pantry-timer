@@ -25,6 +25,25 @@ export function effectiveWindow(plan, stored) {
   return plan === 'household' ? stored : FREE_WINDOW;
 }
 
+/**
+ * Rule 67: may `adding` items join `count` live items on `plan`?
+ * @param {{plan: 'free' | 'household', count: number, adding: number}} p
+ * @returns {{ok: true} | {ok: false, code: 'limit_items' | 'limit_fair_use', room: number}}
+ */
+export function addCheck({ plan, count, adding }) {
+  const limit = PLANS[plan].items;
+  if (count + adding <= limit) return { ok: true };
+  return { ok: false, code: plan === 'household' ? 'limit_fair_use' : 'limit_items', room: Math.max(0, limit - count) };
+}
+
+/** Rules 70, 72: the add announcement suffix for the count after the add; '' when none applies. */
+export function limitSuffix(plan, countAfterAdd) {
+  if (plan !== 'free') return '';
+  if (countAfterAdd === PLANS.free.items) return ' You have reached 30 of 30.';
+  if (countAfterAdd >= 25 && countAfterAdd < PLANS.free.items) return ` ${PLANS.free.items - countAfterAdd} left on Free.`;
+  return '';
+}
+
 /** Rule 70 counter line. */
 export function counterText(plan, count) {
   return plan === 'household' ? `${plural(count, 'item')} (Household, up to 1,000)` : `${count} of 30 items (Free plan)`;
