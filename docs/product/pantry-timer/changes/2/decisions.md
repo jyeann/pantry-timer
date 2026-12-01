@@ -71,3 +71,17 @@ Three layouts of /app/scan rendered (screens/, 12 screenshots, 375 and 1280, lig
 ## Layout B amendment (2026-12-01)
 ux.md amended for B, mock and 4 screenshots re-rendered, design-approved-page.md rewritten as the final B page. LEAD viewed the B screens and cropped the Found state: Look up and Start camera are outline, Add item is the only filled button (button fix confirmed).
 Two UI decisions the agent ADDED beyond what the owner approved, flagged for the owner: Rule S1 (Start/Stop camera is always a full-width outline button with a 2 px blue border) and Rule S2 (when the camera starts the page scrolls just enough to show the whole preview). 6 of the 30 strings changed ('below' becomes 'above' in 5, headings swapped). Process finding: .gitignore excluded *.png, so the first gate comment pointed at screenshots the owner could not open on GitHub; fixed by force-adding the screenshots (3.7 MB) in this commit. Agent-reported mock checks (scroll, outside requests, 44 px, contrast) not re-run by LEAD. Unverified: phone keyboard covering the denied message (open question 13), real phones.
+
+## Owner answers to the design-gate questions (typed by the owner, 2026-12-01)
+Owner's words: "use the defaults, approve S1 and S2".
+| # | Question | Answer (default) | Door |
+|---|---|---|---|
+| 1 | 'Camera on. Point it at a barcode.' | announced to screen readers only, not shown on screen | two-way |
+| 2 | 'Open Food Facts' in the credit line | plain text, not a link | two-way |
+| 3 | Duplicates | match by NAME; warn, never block; the barcode is not stored with items | two-way |
+| 4 | Pale-yellow duplicate note | keep | two-way |
+| 5 | Intro wording | keep 'Scan a product's barcode or type its number. We fill in the name; you add the expiry date.' | two-way |
+| 6 | Choices made for the owner | accepted: stay on the scan page after an add; a full Free list hides both scan sections; a read-only member's lookup is refused by the server (403) | two-way |
+| 7 | Rule S1 (camera button always full-width outline, 2 px blue) and Rule S2 (page scrolls to show the whole camera picture on start) | APPROVED | two-way |
+| - | Layout B, the button fix, the 6 changed strings (headings swapped, 'below' to 'above' in 5) and the other 24 strings | taken as approved by 'use the defaults'; wording stays a draft until the owner reads the final build |  |
+Gate: the `design-approved` label is still NOT on issue #2 (checked 2026-12-01). Only the owner adds it. Nothing past the look step starts until it is there.
