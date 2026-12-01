@@ -35,6 +35,8 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | tests A2 | test author | 288.0k |
 | tests HD | test author (hidden) | 288.6k |
 | tests HE | test author (hidden) | 266.0k |
+| hidden-test independent check | general-purpose agent, opus [phase:plan][class:judgement] | 318.9k |
+| hidden-test fixes HD / HE | resumed authors | 322.9k / 297.4k (cumulative per agent differences not separated) |
 | ux amend for B | general-purpose agent acting as ux-designer, opus [phase:ux][class:judgement] | 150.4k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
@@ -139,3 +141,7 @@ Spec findings from the authors, decided by LEAD:
 - Rule 109 vs ux: tabs/newlines removed by \p{Cc} before whitespace collapse (design.md 325-326) and Rule 104 strips all whitespace in a typed number. Taken as the spec as written; the tab case is not asserted.
 - Open numbers the spec leaves unspecified (Retry-After rounding, coolingFor unit, which reason wins) are not asserted.
 Independent hidden-test check (fresh agent) requested before R2; findings go back to HD/HE authors.
+
+## Independent check of the hidden tests and fixes (2026-12-01)
+A fresh read-only agent checked HD and HE against the spec (no implementation read). Findings: H1 HIGH wrong assertion (10 HD tests could never pass), H2 HIGH size-cap tests too weak (security), M1-M7 and L1-L8. Verdict then: not safe to hand to builders. Fixes applied by the HD and HE authors (resumed); one disagreement accepted: H2(b) 'Content-Length 100, 1 MB sent' cannot give failed/size because Node's fetch delivers exactly the 100 declared bytes (author measured it), so the test accepts failed/size, json or network. LEAD decided M7: design.md Rule 124 AMEND (stale lookup answers are ignored). LEAD re-ran after the fixes: npm run test:holdout 209 tests, 62 pass, 147 fail (HD 137: 9 green, 128 red; HE 72: 53 green, 19 red; the red ones are missing behaviour per the authors' per-test reasons, not independently re-derived by LEAD for every test); LEAD checked the H1 fix directly (every copy of the digits is stripped). Not covered by any hidden test (left to builder unit tests and the QA walk): Rule 116 ms on monotonic clock, Rule 128 README/CHANGELOG lines.
+Hidden-test caveat: the spec leaves some values open (error code of a 400 with fields, Retry-After rounding, coolingFor unit); the tests do not assert them, and HE's stub uses code 'invalid' + fields.barcode for a 400.
