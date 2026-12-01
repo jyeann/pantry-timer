@@ -98,3 +98,10 @@ Size: XL as one PR (agent suggests 4 tickets). Door: two-way for code; the vendo
 
 ## Spec step (2026-12-01)
 spec-approved-page.md written by LEAD (seven sections, the real choices with alternatives, what we are unsure about, who judges each layer, five owner questions). Gate: `spec-approved` is NOT set; only the owner adds it. Nothing past this point (plan, tests, build) starts before it. Honesty notes carried into the page: phones cannot use the camera in this build (127.0.0.1 only); live-stream decoding under the real CSP is unproven; the provider rate limit is unpublished.
+
+## Switch to dark run for change 2 (typed by the owner, 2026-12-01)
+Owner's words: "change to dark run, go ahead with the plan".
+- Scope: change 2 (CR-A, issue #2) only. Change 3 (payments) stays ATTENDED and blocked: payments, secrets, spend, legal, user data and deploy are hard limits and are never decided in a dark run.
+- Gates `spec-approved` and `accepted` are SKIPPED and logged as skipped, never approved. I add no labels and write no `verdict:` line. (`design-approved` was added by the owner earlier.)
+- The five spec questions the owner did not answer are taken at the proposed DEFAULTS, each logged here as a dark-run default, not an owner decision: (2) limits 20 per person and 40 per household per minute, upstream 1 per second with bursts of 5; (3) package.json goes to 0.3.0; (4) notices file served, no link on any page; (5) the live-camera check skips with a printed reason where ffmpeg is missing. Question (1), the legal status of the shared name cache, is a LEGAL question and stays OPEN for the owner: nothing is published, the app stays local, and PT_LOOKUP=off stops all lookups. Any real launch needs that answer.
+- Dark-run rules I keep: agents in the foreground; a test author who is not the builder writes acceptance and hidden tests first; hidden tests are never shown to builders; I re-run every suite myself; no merge, no deploy, no real secrets; at most 3 review/qa round trips; one-way items still written down with their door.
