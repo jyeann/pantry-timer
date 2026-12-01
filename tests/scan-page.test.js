@@ -104,7 +104,10 @@ function buildDoc() {
   el(doc, offline, 'p', { id: 'offline-text' });
   el(doc, offline, 'button', { id: 'retry', text: 'Try again' });
   el(doc, b, 'h1', { id: 'title', tabindex: '-1' });
+  el(doc, b, 'p', { id: 'counter' });
+  el(doc, b, 'p', { id: 'limit-warning', hidden: true });
   el(doc, b, 'p', { id: 'read-only', hidden: true });
+  el(doc, b, 'p', { id: 'limit-reached', hidden: true });
   const typed = el(doc, b, 'section', { id: 'typed' });
   el(doc, typed, 'input', { id: 'barcode', 'aria-describedby': 'barcode-hint' });
   el(doc, typed, 'p', { id: 'barcode-hint' });
@@ -122,6 +125,7 @@ function buildDoc() {
   const form = el(doc, check, 'form', { id: 'check-form' });
   el(doc, form, 'input', { id: 'name' });
   el(doc, form, 'p', { id: 'name-error', hidden: true });
+  el(doc, form, 'p', { id: 'dup-note', hidden: true });
   el(doc, form, 'input', { id: 'date' });
   el(doc, form, 'p', { id: 'date-error', hidden: true });
   el(doc, form, 'button', { id: 'add-button', class: 'add', text: 'Add item' });
@@ -137,7 +141,7 @@ function fakeStream() {
   return { tracks, getTracks: () => tracks };
 }
 
-function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200, respond } = {}) {
+function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200, respond, now, eatFirstDays } = {}) {
   const doc = buildDoc();
   const timers = fakeTimers();
   const requests = [];
@@ -145,7 +149,7 @@ function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200, re
   const streams = [];
   let gumCalls = 0;
   const api = {
-    loadMe: async () => ({ status: meStatus, body: { csrfToken: 't', user: { displayName: 'Ana', email: 'a@test.local' }, household: { id: 1 } } }),
+    loadMe: async () => ({ status: meStatus, body: { csrfToken: 't', user: { displayName: 'Ana', email: 'a@test.local', ...(eatFirstDays ? { effectiveEatFirstDays: eatFirstDays } : {}) }, household: { id: 1 } } }),
     request: async (method, p, body) => {
       requests.push({ method, path: p, body });
       if (respond) return respond(method, p, body);
@@ -161,7 +165,7 @@ function harness({ gum, BarcodeDetector, mediaDevices = true, meStatus = 200, re
   const winListeners = {};
   const win = { BarcodeDetector, addEventListener(type, fn) { (winListeners[type] ??= []).push(fn); } };
   win.fire = (type, e = {}) => { for (const fn of winListeners[type] ?? []) fn(e); };
-  const done = createPage({ doc, api, navigate: (p) => went.push(p), timers, win, nav });
+  const done = createPage({ doc, api, navigate: (p) => went.push(p), timers, win, nav, ...(now ? { now } : {}) });
   return { doc, win, timers, requests, went, streams, done, get gumCalls() { return gumCalls; }, $: (id) => doc.getElementById(id) };
 }
 
@@ -179,7 +183,8 @@ test('on arrival: focus on the h1, no camera call, no decoder script', async () 
   assert.equal(h.doc.activeElement, h.$('title'));
   assert.equal(h.gumCalls, 0);
   assert.equal(h.doc.head.children.length, 0);
-  assert.deepEqual(h.requests, []);
+  // Rule 124 (T12): the list for plan, read-only and duplicates is the only request on arrival; no lookup.
+  assert.deepEqual(h.requests.map((r) => `${r.method} ${r.path}`), ['GET /api/items']);
 });
 
 test('Start camera -> Scanning -> a valid read stops every track and sends exactly the digits once', async () => {
@@ -195,7 +200,7 @@ test('Start camera -> Scanning -> a valid read stops every track and sends exact
   assert.deepEqual(h.streams[0].tracks.map((t) => t.readyState), ['ended']);
   assert.equal(h.$('preview').hidden, true);
   assert.equal(h.$('camera-button').textContent, 'Start camera');
-  assert.deepEqual(h.requests, [{ method: 'POST', path: '/api/lookup', body: { barcode: '5449000000996' } }]);
+  assert.deepEqual(h.requests.filter((r) => r.path !== '/api/items'), [{ method: 'POST', path: '/api/lookup', body: { barcode: '5449000000996' } }]);
   assert.equal(h.$('barcode-line').textContent, 'Barcode: 5449000000996');
   assert.equal(h.$('check').hidden, false);
   assert.equal(h.$('result').getAttribute('aria-busy'), null);
@@ -594,4 +599,346 @@ test('public/app-scan.html: field error slot, "Check and add" controls in ux.md 
   assert.ok(html.includes(`<p id="read-only" class="notice" hidden>${errorMessage('read_only')}</p>`));
   assert.ok(html.indexOf('<div id="offline" class="banner" role="alert" hidden>') < html.indexOf('<h1 id="title"'));
   assert.doesNotMatch(html, /tabindex="[1-9]/, 'no positive tabindex (Rule 123)');
+});
+
+// ---------- ticket T12: Check and add (ux.md J29, J33 to J35, states Added, Limit, Read-only; design.md Rules 122 to 124) ----------
+
+const NOW = new Date('2026-12-01T12:00:00');
+const plus = (n) => { const d = new Date(2026, 11, 1 + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const LIMIT_TEXT = 'Your Free plan holds 30 items. Remove one, or upgrade to Household for unlimited items.';
+const FAIR_TEXT = 'Your household has reached 1,000 items, the fair-use limit. Remove some to add more.';
+const RO_TEXT = 'You can view this list. Only the owner can add while the household is on Free.';
+const FOUND_ANNOUNCED = 'Found Coca-Cola Original. Check the name, then enter the expiry date.';
+
+/** GET /api/items body (change-1 design.md API). */
+function listBody({ items = [], plan = 'free', readOnly = false, itemCount = items.length, version = 1 } = {}) {
+  return { items, version, household: { plan, readOnly, itemCount } };
+}
+
+/**
+ * A small server: GET /api/items answers from `list` (a function so a test can change it), POST /api/lookup from
+ * `lookupAnswers` in order, POST /api/items from `adds` in order (a function per call, a value, or an Error to reject).
+ */
+function server({ list = () => listBody(), lookupAnswers = [], adds = [] } = {}) {
+  const take = (q, args) => {
+    const a = q.shift();
+    if (a instanceof Error) throw a;
+    return typeof a === 'function' ? a(...args) : a;
+  };
+  return (method, p, body) => {
+    if (method === 'GET' && p === '/api/items') return ok(list());
+    if (p === '/api/lookup') return take(lookupAnswers, [body]);
+    if (method === 'POST' && p === '/api/items') return take(adds, [body]);
+    return fail(404, 'not_found');
+  };
+}
+const created = (body, itemCount, id = 77) => ({ status: 201, ok: true, body: { item: { id, name: body.name, expiry: body.expiry, addedBy: 'Ana' }, itemCount, version: 2 } });
+const addCalls = (h) => h.requests.filter((r) => r.method === 'POST' && r.path === '/api/items');
+
+async function submitAdd(h, date) {
+  if (date !== undefined) h.$('date').value = date;
+  h.$('check-form').dispatch('submit');
+  await settle();
+}
+
+test('on open: GET /api/items after /api/me; the plan counter and the J13 warning as on /app', async () => {
+  const items = Array.from({ length: 29 }, (_, i) => ({ id: i + 1, name: `Item ${i + 1}`, expiry: plus(5) }));
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ items }) }) });
+  await h.done;
+  assert.deepEqual(h.requests.map((r) => `${r.method} ${r.path}`), ['GET /api/items']);
+  assert.equal(h.$('counter').textContent, '29 of 30 items (Free plan)');
+  assert.equal(h.$('limit-warning').textContent, '1 left on Free. Upgrade for unlimited items.');
+  assert.equal(h.$('limit-warning').hidden, false);
+  assert.equal(h.$('typed').hidden, false);
+  assert.equal(h.$('camera').hidden, false);
+  assert.equal(h.doc.activeElement, h.$('title'));
+  const k = harness({ BarcodeDetector: nativeDetector([]), respond: server({ list: () => listBody({ plan: 'household', itemCount: 999 }) }) });
+  await k.done;
+  assert.equal(k.$('counter').textContent, '999 items (Household, up to 1,000)');
+  assert.equal(k.$('limit-warning').hidden, true);
+});
+
+test('Limit reached on open (Free, 30): J13 message with the link "Upgrade to Household", both scan sections hidden, focus h1, nothing announced', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: server({ list: () => listBody({ itemCount: 30 }) }) });
+  await h.done;
+  const msg = h.$('limit-reached');
+  assert.equal(msg.hidden, false);
+  assert.equal(msg.textContent, `${LIMIT_TEXT} Upgrade to Household`);
+  const link = msg.children.find((c) => c.tagName === 'A');
+  assert.equal(link.getAttribute('href'), '/settings/plan');
+  assert.equal(link.textContent, 'Upgrade to Household');
+  assert.equal(h.$('typed').hidden, true);
+  assert.equal(h.$('camera').hidden, true);
+  assert.equal(h.$('check').hidden, true);
+  assert.equal(h.$('read-only').hidden, true);
+  assert.equal(h.doc.activeElement, h.$('title'));
+  assert.equal(h.$('status').textContent, '');
+  assert.equal(h.$('counter').textContent, '30 of 30 items (Free plan)');
+});
+
+test('Limit reached on open at the 1,000 fair-use cap: the change-1 fair-use text, no link, scan sections hidden', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: server({ list: () => listBody({ plan: 'household', itemCount: 1000 }) }) });
+  await h.done;
+  assert.equal(h.$('limit-reached').textContent, FAIR_TEXT);
+  assert.equal(h.$('limit-reached').children.filter((c) => c.tagName === 'A').length, 0);
+  assert.equal(h.$('typed').hidden, true);
+  assert.equal(h.$('camera').hidden, true);
+});
+
+test('Read-only on open: the read-only text; typed, camera and check sections hidden; focus h1; nothing announced', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), respond: server({ list: () => listBody({ readOnly: true, itemCount: 3 }) }) });
+  await h.done;
+  assert.equal(h.$('read-only').hidden, false);
+  assert.equal(h.$('typed').hidden, true);
+  assert.equal(h.$('camera').hidden, true);
+  assert.equal(h.$('check').hidden, true);
+  assert.equal(h.$('limit-reached').hidden, true);
+  assert.equal(h.doc.activeElement, h.$('title'));
+  assert.equal(h.$('status').textContent, '');
+});
+
+test('GET /api/items on open: 401 -> sign-in with the session-ended notice; 403 no_household -> /no-household', async () => {
+  const a = harness({ BarcodeDetector: nativeDetector([]), respond: (m, p) => (p === '/api/items' ? fail(401, 'session_ended') : fail(404, 'x')) });
+  await a.done;
+  assert.deepEqual(a.went, ['/signin?next=%2Fapp%2Fscan&notice=session-ended']);
+  const b = harness({ BarcodeDetector: nativeDetector([]), respond: (m, p) => (p === '/api/items' ? fail(403, 'no_household') : fail(404, 'x')) });
+  await b.done;
+  assert.deepEqual(b.went, ['/no-household']);
+});
+
+test('Duplicate (J33): note under Name with the exact text, in aria-describedby, not aria-invalid; Found announcement gets the suffix', async () => {
+  const items = [{ id: 1, name: 'Coca-Cola Original', expiry: plus(3) }];
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ items }), lookupAnswers: [FOUND] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  const note = 'Already in your list: Coca-Cola Original, 3 days left. Adding it again makes a second entry.';
+  assert.equal(h.$('dup-note').textContent, note);
+  assert.equal(h.$('dup-note').hidden, false);
+  assert.deepEqual(h.$('name').getAttribute('aria-describedby').split(' '), ['dup-note']);
+  assert.equal(h.$('name').getAttribute('aria-invalid'), null);
+  assert.equal(h.$('status').textContent, `${FOUND_ANNOUNCED} It is already in your list.`);
+  assert.equal(h.$('result').textContent, 'Found: Coca-Cola Original. Check the name, then enter the expiry date.');
+  assert.equal(h.doc.activeElement, h.$('date'));
+  // each input of Name: no match hides it; trimmed, case-insensitive match shows it again with the list item's name
+  h.$('name').value = 'Cola';
+  h.$('name').dispatch('input');
+  assert.equal(h.$('dup-note').hidden, true);
+  assert.equal(h.$('dup-note').textContent, '');
+  assert.equal(h.$('name').getAttribute('aria-describedby'), null);
+  h.$('name').value = '  coca-cola ORIGINAL  ';
+  h.$('name').dispatch('input');
+  assert.equal(h.$('dup-note').textContent, note);
+  assert.equal(h.$('name').getAttribute('aria-describedby'), 'dup-note');
+});
+
+test('Duplicate: the note and a field error share aria-describedby; the note never blocks Add item', async () => {
+  const items = [{ id: 1, name: 'Coca-Cola Original', expiry: plus(3) }];
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ items }), lookupAnswers: [FOUND], adds: [(b) => created(b, 2)] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, '');
+  assert.equal(h.$('date-error').hidden, false);
+  assert.equal(h.$('name').getAttribute('aria-describedby'), 'dup-note');
+  await submitAdd(h, plus(7));
+  assert.deepEqual(addCalls(h).map((r) => r.body), [{ name: 'Coca-Cola Original', expiry: plus(7) }]);
+  assert.equal(h.$('status').textContent, 'Added Coca-Cola Original, 7 days left. Press Ctrl+Z to undo.');
+  assert.equal(h.$('dup-note').hidden, true, 'cleared with Check and add');
+});
+
+test('Duplicate list stays fresh: a poll brings in another member\'s item and a typed name then matches it', async () => {
+  let items = [];
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ items }), lookupAnswers: [ok({ result: 'unknown', barcode: '8000000000002' })] }) });
+  await h.done;
+  items = [{ id: 5, name: 'Beans', expiry: plus(4) }];
+  h.doc.visibilityState = 'visible';
+  await h.timers.advance(10_000);
+  await settle();
+  await typeAndEnter(h, '8000000000002');
+  h.$('name').value = 'beans';
+  h.$('name').dispatch('input');
+  assert.equal(h.$('dup-note').textContent, 'Already in your list: Beans, 4 days left. Adding it again makes a second entry.');
+  assert.equal(h.$('counter').textContent, '1 of 30 items (Free plan)');
+});
+
+test('Add item without a date or a name: the change-1 field errors, focus the first invalid field, nothing sent', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('name').value = 'Cola';
+  await submitAdd(h, '');
+  assert.equal(h.$('date-error').textContent, 'Choose an expiry date.');
+  assert.equal(h.$('date').getAttribute('aria-invalid'), 'true');
+  assert.equal(h.doc.activeElement, h.$('date'));
+  h.$('name').value = '';
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('name-error').textContent, 'Enter a name for the item.');
+  assert.equal(h.$('date-error').hidden, true);
+  assert.equal(h.doc.activeElement, h.$('name'));
+  assert.equal(addCalls(h).length, 0);
+  assert.equal(h.$('status').textContent, FOUND_ANNOUNCED, 'field errors are not announced');
+  h.$('name').value = 'C';
+  h.$('name').dispatch('input');
+  assert.equal(h.$('name-error').hidden, true, 'an edit clears the field error as on /app');
+});
+
+test('Added (typed): announcement exactly per ux.md, Check and add hidden and cleared, Barcode number cleared and focused, Look up filled, counter updated', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [(b) => created(b, 1)] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('name').value = 'Cola';
+  await submitAdd(h, plus(3));
+  assert.deepEqual(addCalls(h).map((r) => r.body), [{ name: 'Cola', expiry: plus(3) }]);
+  assert.equal(h.$('status').textContent, 'Added Cola, 3 days left. Press Ctrl+Z to undo.');
+  assert.equal(h.$('check').hidden, true);
+  assert.equal(h.$('name').value, '');
+  assert.equal(h.$('date').value, '');
+  assert.equal(h.$('barcode-line').textContent, '');
+  assert.equal(h.$('result').textContent, '');
+  assert.equal(h.$('barcode').value, '');
+  assert.equal(h.doc.activeElement, h.$('barcode'));
+  assert.equal(h.$('lookup').className, 'add');
+  assert.equal(h.$('form-alert').textContent, '');
+  assert.equal(h.$('counter').textContent, '1 of 30 items (Free plan)');
+  // the next lookup of the same digits starts from an empty form
+  h.requests.length = 0;
+});
+
+test('Added at 30 on Free: the J13 suffix comes before " Press Ctrl+Z to undo."; at 26 the countdown suffix', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ itemCount: 29 }), lookupAnswers: [FOUND, FOUND], adds: [(b) => created(b, 30)] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('status').textContent, 'Added Coca-Cola Original, 3 days left. You have reached 30 of 30. Press Ctrl+Z to undo.');
+  assert.equal(h.$('counter').textContent, '30 of 30 items (Free plan)');
+  const k = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [(b) => created(b, 26)] }) });
+  await k.done;
+  await typeAndEnter(k, '5449000000996');
+  await submitAdd(k, plus(3));
+  assert.equal(k.$('status').textContent, 'Added Coca-Cola Original, 3 days left. 4 left on Free. Press Ctrl+Z to undo.');
+});
+
+test('Added after a camera read: focus "Start camera"; the camera is stopped (Rule 120)', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector(['5449000000996']), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [(b) => created(b, 1)] }) });
+  await h.done;
+  h.$('camera-button').click();
+  await settle();
+  await h.timers.advance(250);
+  await settle();
+  assert.equal(h.$('name').value, 'Coca-Cola Original');
+  // the person starts the camera again while Check and add is open, then adds
+  h.$('camera-button').click();
+  await settle();
+  assert.equal(h.$('camera-button').textContent, 'Stop camera');
+  await submitAdd(h, plus(3));
+  assert.equal(h.doc.activeElement, h.$('camera-button'));
+  assert.equal(h.$('camera-button').textContent, 'Start camera');
+  assert.ok(h.streams.every((s) => s.tracks.every((t) => t.readyState === 'ended')));
+  assert.equal(h.$('check').hidden, true);
+});
+
+test('Limit hit on add (403 limit_items): J13 message with the link in the form message area, no status write, focus Name, nothing added', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ list: () => listBody({ itemCount: 29 }), lookupAnswers: [FOUND], adds: [fail(403, 'limit_items')] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  const alert = h.$('form-alert');
+  assert.equal(alert.textContent, `${LIMIT_TEXT} Upgrade to Household`);
+  assert.equal(alert.children.find((c) => c.tagName === 'A').getAttribute('href'), '/settings/plan');
+  assert.equal(h.$('status').textContent, FOUND_ANNOUNCED, 'Rule 122: the alert is the only announcement');
+  assert.equal(h.doc.activeElement, h.$('name'));
+  assert.equal(h.$('check').hidden, false);
+  assert.equal(h.$('name').value, 'Coca-Cola Original', 'typed values kept');
+  assert.equal(h.$('typed').hidden, false);
+});
+
+test('Limit hit on add (403 limit_fair_use): the change-1 fair-use text, no link, focus Name', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [fail(403, 'limit_fair_use')] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('form-alert').textContent, FAIR_TEXT);
+  assert.equal(h.doc.activeElement, h.$('name'));
+  // the next Add attempt clears the old message first
+  await submitAdd(h, '');
+  assert.equal(h.$('form-alert').textContent, '');
+});
+
+test('Read-only on add (403 read_only): text in the form message area, camera stopped, scan sections hidden, focus h1, no status write', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [fail(403, 'read_only')] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  h.$('camera-button').click();
+  await settle();
+  assert.equal(h.$('camera-button').textContent, 'Stop camera');
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('form-alert').textContent, RO_TEXT);
+  assert.equal(h.streams[0].tracks[0].readyState, 'ended');
+  assert.equal(h.$('typed').hidden, true);
+  assert.equal(h.$('camera').hidden, true);
+  assert.equal(h.$('read-only').hidden, true, 'one copy of the text, in the form message area');
+  assert.equal(h.doc.activeElement, h.$('title'));
+  assert.equal(h.$('status').textContent, 'Camera on. Point it at a barcode.', 'the add wrote nothing to #status');
+});
+
+test('Add outcomes: 401 -> session-ended sign-in (no drafts); 403 no_household -> /no-household', async () => {
+  const a = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [fail(401, 'session_ended')] }) });
+  await a.done;
+  await typeAndEnter(a, '5449000000996');
+  await submitAdd(a, plus(3));
+  assert.deepEqual(a.went, ['/signin?next=%2Fapp%2Fscan&notice=session-ended']);
+  const b = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [fail(403, 'no_household')] }) });
+  await b.done;
+  await typeAndEnter(b, '5449000000996');
+  await submitAdd(b, plus(3));
+  assert.deepEqual(b.went, ['/no-household']);
+});
+
+test('Add outcomes: server field errors, save failed text, another 403 code via the shared message table', async () => {
+  const fields = { status: 400, ok: false, body: { error: { code: 'invalid', message: 'x', fields: { expiry: { code: 'invalid', message: 'Choose an expiry date.' } } } } };
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [fields, fail(500, 'server_error'), fail(403, 'csrf_failed')] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('date-error').textContent, 'Choose an expiry date.');
+  assert.equal(h.doc.activeElement, h.$('date'));
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('form-alert').textContent, 'Coca-Cola Original was not saved. Check your connection and press Try again.');
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('form-alert').textContent, errorMessage('csrf_failed'));
+  assert.equal(h.doc.activeElement, h.$('name'));
+  assert.equal(h.$('check').hidden, false);
+});
+
+test('Add offline (fetch rejects): offline banner and "Adding is paused", typed values kept, nothing announced', async () => {
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [new TypeError('Failed to fetch')] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  assert.equal(h.$('offline').hidden, false);
+  assert.equal(h.$('add-paused').hidden, false);
+  assert.equal(h.$('add-button').disabled, true);
+  assert.equal(h.$('name').value, 'Coca-Cola Original');
+  assert.equal(h.$('date').value, plus(3));
+  assert.equal(h.$('status').textContent, FOUND_ANNOUNCED);
+});
+
+test('a second Add item press while the first add runs is ignored (one POST)', async () => {
+  const d = deferred();
+  const h = harness({ BarcodeDetector: nativeDetector([]), now: () => NOW, respond: server({ lookupAnswers: [FOUND], adds: [() => d.promise] }) });
+  await h.done;
+  await typeAndEnter(h, '5449000000996');
+  await submitAdd(h, plus(3));
+  await submitAdd(h, plus(3));
+  assert.equal(addCalls(h).length, 1);
+  d.resolve(created({ name: 'Coca-Cola Original', expiry: plus(3) }, 1));
+  await settle();
+  assert.equal(h.$('status').textContent, 'Added Coca-Cola Original, 3 days left. Press Ctrl+Z to undo.');
+});
+
+test('public/app-scan.html: #limit-reached after the read-only text and #dup-note under Name (Rule 124)', () => {
+  const html = page('app-scan');
+  assert.ok(html.indexOf('<p id="read-only"') < html.indexOf('<p id="limit-reached" class="notice" hidden></p>'));
+  assert.ok(html.indexOf('<p id="limit-reached"') < html.indexOf('<section id="typed"'));
+  assert.ok(html.indexOf('<input id="name"') < html.indexOf('<p id="dup-note" class="hint" hidden></p>'));
+  assert.ok(html.indexOf('<p id="dup-note"') < html.indexOf('<label for="date">'));
 });

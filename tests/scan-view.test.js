@@ -157,3 +157,72 @@ test('S1 invariant: Look up is filled exactly when Check and add is hidden', () 
 test('an unknown phase throws (no silent default)', () => {
   assert.throws(() => scanView({ phase: 'nope' }), /unknown scan phase/);
 });
+
+// ---------- ticket T12: Check and add helpers (design.md Interfaces findDuplicate, Rule 124; ux.md J33, J34, J35, Added) ----------
+
+import { findDuplicate, openState } from '../src/client/scan/scan-view.js';
+
+const LIST = [
+  { id: 1, name: 'Milk', expiry: '2026-12-03' },
+  { id: 2, name: 'Coca-Cola Original', expiry: '2026-12-04' },
+  { id: 3, name: 'coca-cola original', expiry: '2026-12-09' },
+];
+
+test('findDuplicate: trimmed, case-insensitive match via normaliseName; the first list item that matches', () => {
+  assert.equal(findDuplicate(LIST, 'Coca-Cola Original'), LIST[1]);
+  assert.equal(findDuplicate(LIST, '  coca-cola ORIGINAL  '), LIST[1]);
+  assert.equal(findDuplicate(LIST, 'Coca-Cola Original\u0007'), LIST[1], 'controls removed as normaliseName does');
+  assert.equal(findDuplicate(LIST, 'milk'), LIST[0]);
+});
+
+test('findDuplicate: no match, an empty or blank name, or a missing list give null', () => {
+  assert.equal(findDuplicate(LIST, 'Cola'), null);
+  assert.equal(findDuplicate(LIST, ''), null);
+  assert.equal(findDuplicate(LIST, '   '), null);
+  assert.equal(findDuplicate([], 'Milk'), null);
+  assert.equal(findDuplicate(undefined, 'Milk'), null);
+  assert.equal(findDuplicate([{ id: 9, name: '', expiry: '2026-12-01' }], ''), null);
+});
+
+test('openState: Limit reached on open at Free >= 30 or any plan >= 1,000; Read-only on open wins; else open', () => {
+  assert.equal(openState({ plan: 'free', itemCount: 29, readOnly: false }), 'open');
+  assert.equal(openState({ plan: 'free', itemCount: 30, readOnly: false }), 'limit_items');
+  assert.equal(openState({ plan: 'free', itemCount: 31, readOnly: false }), 'limit_items');
+  assert.equal(openState({ plan: 'household', itemCount: 999, readOnly: false }), 'open');
+  assert.equal(openState({ plan: 'household', itemCount: 1000, readOnly: false }), 'limit_fair_use');
+  assert.equal(openState({ plan: 'free', itemCount: 1000, readOnly: false }), 'limit_items');
+  assert.equal(openState({ plan: 'free', itemCount: 30, readOnly: true }), 'read_only');
+  assert.equal(openState({ plan: 'free', itemCount: 0, readOnly: true }), 'read_only');
+});
+
+test('Added: the ux.md announcement with the limit suffix and " Press Ctrl+Z to undo.", Check and add closed, Look up filled', () => {
+  const v = scanView({ phase: 'added', name: 'Cola', phrase: '3 days left', suffix: '', source: 'typed' });
+  assert.equal(v.announce, 'Added Cola, 3 days left. Press Ctrl+Z to undo.');
+  assert.equal(v.checkOpen, false);
+  assert.equal(v.lookUpClass, 'add');
+  assert.equal(v.result, '');
+  assert.equal(v.focus, 'barcode');
+  assert.equal(v.alert, null);
+  const w = scanView({ phase: 'added', name: 'Coca-Cola Original', phrase: '3 days left', suffix: ' You have reached 30 of 30.', source: 'typed' });
+  assert.equal(w.announce, 'Added Coca-Cola Original, 3 days left. You have reached 30 of 30. Press Ctrl+Z to undo.');
+});
+
+test('Added: focus "Start camera" when the code came from the camera, else "Barcode number" (and Barcode number when no camera)', () => {
+  assert.equal(scanView({ phase: 'added', name: 'A', phrase: 'p', source: 'camera' }).focus, 'camera-button');
+  assert.equal(scanView({ phase: 'added', name: 'A', phrase: 'p', source: 'typed' }).focus, 'barcode');
+  assert.equal(scanView({ phase: 'added', name: 'A', phrase: 'p', source: 'camera', cameraSupported: false }).focus, 'barcode');
+});
+
+test('Read-only on add: read-only text in the form message area, nothing announced, typed and camera hidden, focus h1', () => {
+  const v = scanView({ phase: 'read_only_add', digits: D });
+  assert.equal(v.alert, 'You can view this list. Only the owner can add while the household is on Free.');
+  assert.equal(v.announce, null);
+  assert.equal(v.focus, 'title');
+  assert.equal(v.typedHidden, true);
+  assert.equal(v.cameraHidden, true);
+  assert.equal(v.startHidden, true);
+  assert.equal(v.readOnlyShown, false, 'the text is in the form message area, not a second copy above');
+  assert.equal(v.checkOpen, true, 'the form message area is inside Check and add');
+  assert.equal(v.result, null, 'the result line is left as it was');
+  assert.equal(v.retryShown, false);
+});

@@ -1,30 +1,35 @@
 // /app/scan (change 2 ux.md Screen /app/scan, J24 to J32; design.md Rules 104, 106, 119 to 124, 127).
 // Typed path and camera path end in the same lookup flow (lookup-client.js); scan-view.js decides texts,
-// announcement, focus and Rule S1 looks; this module applies them. "Add item" itself comes with ticket T12, Undo
-// with T14. Text reaches the DOM through textContent only.
+// announcement, focus and Rule S1 looks; this module applies them. "Add item" (ticket T12) goes through the shared
+// submitItem (add-item.js, ADR-0016); Undo after add comes with T14. Text reaches the DOM through textContent only.
 import { createApi } from '../api.js';
 import { mountAccountMenu, writeStatus } from '../frame.js';
 import { sessionEndedPath } from '../drafts.js';
 import { createPoller } from '../poll.js';
-import { clearFieldErrors } from '../forms.js';
+import { setFieldError, clearFieldErrors } from '../forms.js';
+import { submitItem } from '../add-item.js';
+import { rowPhrase } from '../list-view.js';
 import { memberLabel } from '../../shared/people.js';
-import { SCAN, SYNC } from '../../shared/copy.js';
-import { normaliseName } from '../../items.js';
+import { SCAN, SYNC, ITEMS, errorMessage } from '../../shared/copy.js';
+import { counterText, limitSuffix, limitWarning } from '../../shared/plans.js';
+import { todayIso } from '../../dates.js';
+import { normaliseName, NAME_ERROR, DATE_ERROR } from '../../items.js';
 import { createCamera } from '../scan/camera.js';
 import { pickDetector, loadVendored } from '../scan/detector.js';
 import { createScanLoop } from '../scan/scan-loop.js';
 import { checkTyped, problemMessage, showBarcodeError, clearBarcodeError } from '../scan/barcode-field.js';
 import { lookupBarcode } from '../scan/lookup-client.js';
-import { scanView } from '../scan/scan-view.js';
+import { scanView, findDuplicate, openState } from '../scan/scan-view.js';
 
 const SELF = '/app/scan';
+const ADD_FIELDS = ['name', 'date'];
 
 export async function createPage({
   doc = document,
   api = createApi(),
   navigate = (p) => doc.location.assign(p),
   timers = globalThis,
-  now = () => new Date(), // part of the page signature (design.md Testability); used by tickets T12 and T14
+  now = () => new Date(), // today for the day phrases (duplicate note, Added); T14 adds the Undo timer
   win = globalThis,
   nav = globalThis.navigator,
 } = {}) {
@@ -41,6 +46,8 @@ export async function createPage({
   const nameInput = $('name');
   const dateInput = $('date');
   const retryLookup = $('retry-lookup');
+  const formAlert = $('form-alert');
+  const dupNote = $('dup-note');
 
   const camera = createCamera({ nav, video });
   /** null | 'starting' | 'scanning' */
@@ -58,13 +65,23 @@ export async function createPage({
   let current = { digits: null, source: 'typed' };
   let left = false;
 
+  // ---------- list state for Check and add (Rule 124): from GET /api/items on open and every poll ----------
+  let items = [];
+  let plan = 'free';
+  let itemCount = 0;
+  let knownVersion = 0;
+  let windowDays = 3;
+  /** True while an Add item request runs; a second press is ignored. */
+  let adding = false;
+  const today = () => todayIso(now());
+
   const announce = (text) => writeStatus(status, text);
   const setButton = (text) => { button.textContent = text; };
 
   /** Apply a scanView result (texts, classes, sections, announcement, focus). */
   function show(state) {
     const v = scanView({ cameraOn: mode === 'scanning', cameraSupported: camera.supported, source: current.source, ...state });
-    result.textContent = v.result;
+    if (v.result !== null) result.textContent = v.result;
     if (v.busy) result.setAttribute('aria-busy', 'true');
     else result.removeAttribute('aria-busy');
     lookUp.className = v.lookUpClass;
@@ -72,11 +89,11 @@ export async function createPage({
     check.hidden = !v.checkOpen;
     if (v.checkOpen) $('barcode-line').textContent = v.barcodeLine;
     if (retryLookup) retryLookup.hidden = !v.retryShown;
-    if (v.readOnlyShown) {
-      $('read-only').hidden = false;
-      $('typed').hidden = true;
-      $('camera').hidden = true;
-    }
+    if (v.readOnlyShown) $('read-only').hidden = false;
+    // Hiding is one-way: once read-only, nothing on this page brings the scan sections back (reload to recheck).
+    if (v.typedHidden) $('typed').hidden = true;
+    if (v.cameraHidden) $('camera').hidden = true;
+    if (v.alert !== null && formAlert) formAlert.textContent = v.alert;
     if (v.fieldError !== null) showBarcodeError(doc, v.fieldError);
     if (v.announce !== null) announce(v.announce);
     if (v.focus) $(v.focus)?.focus();
@@ -86,9 +103,52 @@ export async function createPage({
   function clearCheck() {
     nameInput.value = '';
     dateInput.value = '';
-    clearFieldErrors(doc, ['name', 'date']);
-    const alert = $('form-alert');
-    if (alert) alert.textContent = '';
+    clearFieldErrors(doc, ADD_FIELDS);
+    if (formAlert) formAlert.textContent = '';
+    updateDuplicate();
+  }
+
+  /**
+   * ux.md J33: compare Name with the list; on a match show row 25 under Name and add it to Name's description (a hint:
+   * no aria-invalid, Add item stays available). Returns the matching item or null.
+   */
+  function updateDuplicate() {
+    if (!dupNote) return null;
+    const dup = findDuplicate(items, nameInput.value);
+    const ids = (nameInput.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== 'dup-note');
+    if (dup) {
+      dupNote.textContent = SCAN.duplicateNote(dup.name, rowPhrase(dup.expiry, today(), windowDays));
+      dupNote.hidden = false;
+      ids.unshift('dup-note');
+    } else {
+      dupNote.textContent = '';
+      dupNote.hidden = true;
+    }
+    if (ids.length) nameInput.setAttribute('aria-describedby', ids.join(' '));
+    else nameInput.removeAttribute('aria-describedby');
+    return dup;
+  }
+
+  /** Plan counter and the J13 warning, as on /app (change-1 Rule 70). */
+  function drawCounter() {
+    $('counter').textContent = counterText(plan, itemCount);
+    const warning = limitWarning(plan, itemCount);
+    $('limit-warning').textContent = warning;
+    $('limit-warning').hidden = warning === '';
+  }
+
+  /** Take a GET /api/items body (on open and on each poll); an answer older than this tab's last add is ignored. */
+  function applyList(body) {
+    if (!body || !Array.isArray(body.items)) return false;
+    if (Number.isInteger(body.version) && body.version < knownVersion) return false;
+    if (Number.isInteger(body.version)) knownVersion = body.version;
+    items = body.items;
+    const hh = body.household ?? {};
+    plan = hh.plan === 'household' ? 'household' : 'free';
+    itemCount = Number.isInteger(hh.itemCount) ? hh.itemCount : items.length;
+    drawCounter();
+    if (!check.hidden) updateDuplicate();
+    return true;
   }
 
   /** Forget any running lookup: its answer will change nothing (Rule 124 AMEND). */
@@ -118,13 +178,16 @@ export async function createPage({
       case 'found': {
         // ux.md J31: fill Name only if it is still empty; the Found line shows either way.
         if (nameInput.value.trim() === '') nameInput.value = normaliseName(out.name);
-        show({ phase: 'found', digits, name: out.name });
+        // ux.md J33.1 / J33.3: compared after the lookup fills Name; a match adds the suffix to the announcement.
+        const dup = updateDuplicate();
+        show({ phase: 'found', digits, name: out.name, duplicate: Boolean(dup) });
         return;
       }
       case 'unknown':
       case 'failed':
       case 'offline':
       case 'rate_limited':
+        updateDuplicate(); // the same digits keep a typed Name (J31)
         show({ phase: out.kind, digits });
         return;
       case 'invalid':
@@ -177,8 +240,106 @@ export async function createPage({
     current = { digits: null, source };
     show({ phase: 'cancelled', source });
   });
-  // "Add item" is ticket T12; the form must never submit natively (CSP form-action 'none').
-  $('check-form').addEventListener('submit', (e) => { e.preventDefault(); });
+
+  // ---------- Check and add: Add item (Rule 124; ux.md J29, J34, J35, states Added, Limit hit, Read-only on add) ----------
+
+  function showFieldProblems(fields, nameErr, dateErr) {
+    clearFieldErrors(doc, ADD_FIELDS);
+    if (nameErr) setFieldError(doc, 'name', fields?.name?.message ?? NAME_ERROR);
+    if (dateErr) setFieldError(doc, 'date', fields?.expiry?.message ?? DATE_ERROR);
+    $(nameErr ? 'name' : 'date').focus();
+  }
+
+  /**
+   * The 403 message by the shared table into `box`; limit_items gets the link "Upgrade to Household" as on /app
+   * (change-1 J13.2). The message sits in its own span so its text stands alone next to the link.
+   */
+  function writeRefusal(box, code) {
+    if (code !== 'limit_items') { box.textContent = errorMessage(code); return; }
+    const span = doc.createElement('span');
+    span.textContent = errorMessage(code);
+    const a = doc.createElement('a');
+    a.setAttribute('href', '/settings/plan');
+    a.textContent = ITEMS.upgradeLink;
+    box.replaceChildren(span, ' ', a);
+  }
+
+  /** ux.md state Added: Check and add hidden and cleared, the announcement, focus where the code came from. */
+  function onAdded(out) {
+    const { item } = out;
+    itemCount = out.itemCount;
+    if (Number.isInteger(out.version)) knownVersion = Math.max(knownVersion, out.version);
+    items = [...items.filter((i) => i.id !== item.id), item];
+    drawCounter();
+    if (mode !== null) stopCamera(); // Rule 120: Added stops the camera
+    const source = current.source;
+    dropLookup();
+    clearCheck();
+    $('barcode-line').textContent = '';
+    current = { digits: null, source };
+    const v = { phase: 'added', name: item.name, phrase: rowPhrase(item.expiry, today(), windowDays), suffix: limitSuffix(plan, itemCount), source };
+    if (scanView({ ...v, cameraSupported: camera.supported }).focus === 'barcode') {
+      barcode.value = '';
+      clearBarcodeError(doc);
+    }
+    show(v);
+    // Ticket T14 seam: the Undo toast and its timer start here from `out.item` and `out.sent` (design.md Rule 125).
+  }
+
+  async function onAdd() {
+    if (adding) return;
+    adding = true;
+    formAlert.textContent = '';
+    clearFieldErrors(doc, ADD_FIELDS);
+    let out;
+    try {
+      out = await submitItem({ api, raw: { name: nameInput.value, date: dateInput.value } });
+    } finally {
+      adding = false;
+    }
+    if (left) return;
+    if (out.kind === 'invalid') { showFieldProblems(null, out.errors.name, out.errors.date); return; }
+    if (out.kind === 'offline') { poller.reportOffline(); return; } // banner, adding paused, typed values kept
+    poller.reportOnline();
+    switch (out.kind) {
+      case 'added':
+        onAdded(out);
+        return;
+      case 'session':
+        navigate(sessionEndedPath(SELF)); // Rule 124: no drafts are kept for this page
+        return;
+      case 'no_household':
+        navigate('/no-household');
+        return;
+      case 'fields':
+        showFieldProblems(out.fields, Boolean(out.fields.name), Boolean(out.fields.expiry));
+        return;
+      case 'refused':
+        if (out.code === 'read_only') {
+          // ux.md Read-only on add (Conflict C13): camera stopped, scan sections hidden, focus h1, no #status write.
+          stopCamera();
+          dropLookup();
+          show({ phase: 'read_only_add', digits: current.digits ?? '', source: current.source });
+          return;
+        }
+        writeRefusal(formAlert, out.code); // Limit hit on add (and any other 403 code, as /app shows it)
+        nameInput.focus();
+        return;
+      default:
+        formAlert.textContent = ITEMS.saveFailed(out.name); // change-1 Rule 77 save failed
+    }
+  }
+
+  // The form must never submit natively (CSP form-action 'none').
+  $('check-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    onAdd();
+  });
+  nameInput.addEventListener('input', () => {
+    if (nameInput.value !== '') clearFieldErrors(doc, ['name']);
+    updateDuplicate(); // ux.md J33.1 "on each edit of Name"
+  });
+  dateInput.addEventListener('input', () => { if (dateInput.value !== '') clearFieldErrors(doc, ['date']); });
 
   // ---------- camera (Rules 119 to 121) ----------
 
@@ -290,7 +451,8 @@ export async function createPage({
     } catch {
       return false;
     }
-    if (r.status === 401) navigate(sessionEndedPath(SELF));
+    if (r.status === 200) applyList(r.body);
+    else if (r.status === 401) navigate(sessionEndedPath(SELF));
     else if (r.status === 403 && r.body?.error?.code === 'no_household') navigate('/no-household');
     return true;
   }
@@ -327,6 +489,7 @@ export async function createPage({
   if (me.status !== 200) return;
   const { user, household } = me.body;
   if (!household) { navigate('/no-household'); return; }
+  if (user && Number.isInteger(user.effectiveEatFirstDays)) windowDays = user.effectiveEatFirstDays;
   mountAccountMenu({
     doc,
     container: $('account'),
@@ -336,6 +499,37 @@ export async function createPage({
       navigate('/signin?notice=signed-out');
     },
   });
+
+  // Rule 124: plan, readOnly, itemCount and the items (for duplicates) on open.
+  let listed = null;
+  try {
+    listed = await api.request('GET', '/api/items');
+  } catch {
+    poller.reportOffline();
+  }
+  if (listed && listed.status === 401) { navigate(sessionEndedPath(SELF)); return; }
+  if (listed && listed.status === 403 && listed.body?.error?.code === 'no_household') { navigate('/no-household'); return; }
+  if (listed && listed.status === 200 && applyList(listed.body)) {
+    const hh = listed.body.household ?? {};
+    const state = openState({ plan, itemCount, readOnly: hh.readOnly === true });
+    if (state === 'read_only') {
+      // ux.md Read-only on open: the read-only text; typed, camera and check sections hidden; focus h1.
+      $('read-only').hidden = false;
+      $('typed').hidden = true;
+      $('camera').hidden = true;
+      check.hidden = true;
+      h1.focus();
+    } else if (state !== 'open') {
+      // ux.md Limit reached on open: the J13 message (+ "Upgrade to Household" on Free); both scan sections hidden.
+      const msg = $('limit-reached');
+      writeRefusal(msg, state);
+      msg.hidden = false;
+      $('typed').hidden = true;
+      $('camera').hidden = true;
+      check.hidden = true;
+      h1.focus();
+    }
+  }
   poller.start();
 }
 
