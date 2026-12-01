@@ -158,3 +158,12 @@ Running token total: about 3.32M of the 4M cap.
 ## Review and QA round (change 1)
 Tokens: security-reviewer 131.5k, spec-reviewer 62.2k, QA walker 93.5k = 287k. Running total about 3.61M of the 4M cap. See reviews.md for the triage.
 AMEND: changes/1/ux.md - appended 'Navigation and confirmation': account menu links to the four settings pages, 'Back to the list' on every settings page, confirmation dialog for 'Make <name> owner', absolute invite URL. Reason: the independent QA walk found these unreachable or unsafe; scripted tests visited the URLs directly. LEAD, dark run (two-way).
+
+## Release, retro and totals
+Release: doc-updater (haiku) rewrote README.md and CHANGELOG.md (0.2.0) after the spec reviewer found the README still described the base product. LEAD cold-checked: a clean copy of the committed files, npm ci (0 vulnerabilities), node scripts/serve.js as the README says: / 200, /signup 200, /app signed out 303; /dev/api/outbox answers 200 in development mode, as the README warns.
+Fix round after QA: test author wrote ac-j24 first (3 tests RED for the right reasons), builder implemented the account menu, 'Back to the list', the Make-owner confirmation dialog and the absolute invite URL (58k). One older test (ac-j11 'Make Sam owner') contradicted the amendment and was updated by the test author:
+AMEND: acceptance/change-1/ac-j11-members-remove-leave.test.js - 'Make Sam owner' test now expects the alertdialog and confirms it. Reason: ux.md amendment (QA finding); the old test said 'no dialog is listed'. By the test author.
+Gate skipped (dark run): accepted. SKIPPED, NOT APPROVED. The owner has not used the result.
+Final LEAD-verified state: unit 640/640, coverage 99.7/96.8/98.2, acceptance 70/70, hidden 259/259, cold README start OK.
+Tokens (harness-reported, cumulative per agent): discover 36k; ux 93k (+ one unreported fix round); look 87k; design 185k; plan and tests 1,342k (planner 84k, helpers 90k, A1 159k, A2 132k, A3 130k, HA 169k, HB 143k, HC 210k, hidden-test checker 225k); build 1,572k (runs 1 to 6, 190k 257k 238k 238k 277k 215k 100k and a 58k fix round); review and QA 287k; release 42k; retro 33k. TOTAL about 3.7M of the 4M cap.
+Not done (budget): code-standards, a11y and performance reviewers; a second independent QA walk after the fix round; the joined-notice announcement fix; low QA findings (members table squeeze, tape above the name, email as display name, Reminders 'On' on Free, duplicate TEST MODE text, reminder email content); security items 7 to 10 in reviews.md.
