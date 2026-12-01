@@ -11,11 +11,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startApp, newPage, expect, TEST_OPTS, PASSWORD, signUpFromEntry, toScan, outboxLink, setClock, apiSignin, nameField,
-  fakeCamera, nativeDetector, allStopped, LOOKUP_PATH,
+  fakeCamera, nativeDetector, allStopped, LOOKUP_PATH, apiSignup, upgrade, dateField, addButton,
 } from './helpers.js';
 import {
   typedFound, addOnScan, shown, alertWith, backToList, scanLink, barcodeField, startCameraButton, stopCameraButton,
-  scanH1, openMenuItem, joinThroughInvite, READ_ONLY_MSG, attribution, checkHeading,
+  scanH1, openMenuItem, joinThroughInvite, READ_ONLY_MSG, attribution, checkHeading, signInFromEntry, cancelButton,
+  expectNoAxeViolations,
 } from './a2-extra.js';
 
 const NAME = 'Coca-Cola Original'; // ux.md setup table 5449000000996
@@ -100,4 +101,39 @@ test('a member already on the scan page when the household drops to Free gets Re
   const direct = await samApi.post(LOOKUP_PATH, { barcode: '5449000000996' });
   assert.equal(direct.status, 403); // design.md API "read_only 403"
   assert.equal(direct.body.error.code, 'read_only');
+});
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md), new checks ----------
+
+test('F9: Read-only on add hides Name, Expiry date, Add item and Cancel, keeps only the alert, focuses the h1, and has no axe violations', TEST_OPTS, async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  // Setup through the API (this check is about the page after the refusal, not the downgrade UI); same session note as above.
+  const ana = await apiSignup(app, { email: 'ana-f9@test.local', displayName: 'Ana' });
+  await upgrade(ana);
+  assert.equal((await ana.post('/api/household/invites', { email: 'sam-f9@test.local' })).status, 201);
+  const href = await outboxLink(app, null, undefined, { kind: 'invite', to: 'sam-f9@test.local' });
+  const code = decodeURIComponent(new URL(href, app.origin).pathname.split('/').pop());
+  await setClock(app, { advanceMs: DAY_MS });
+  await apiSignup(app, { email: 'sam-f9@test.local', displayName: 'Sam', invite: code });
+
+  const S = await newPage(app);
+  const sam = S.page;
+  await signInFromEntry(sam, 'sam-f9@test.local');
+  await toScan(sam);
+  await typedFound(sam, '5449000000996', NAME);
+  assert.equal((await ana.post('/api/billing/cancel')).status, 200);
+  assert.equal((await ana.post('/dev/api/clock/advance-to-plan-end')).status, 200);
+
+  const res = await addOnScan(sam, 3);
+  assert.equal(res.status(), 403);
+  await expect(alertWith(sam, READ_ONLY_MSG)).toBeVisible(); // ux.md state "Read-only on add"
+  await expect(scanH1(sam)).toBeFocused(); // review-round-1.md F9 "focus h1"
+  // review-round-1.md F9 "Name, Expiry date, Add item and Cancel are hidden; only the alert text stays".
+  await expect(nameField(sam)).toBeHidden();
+  await expect(dateField(sam)).toBeHidden();
+  await expect(addButton(sam)).toBeHidden();
+  await expect(cancelButton(sam)).toBeHidden();
+  await expectNoAxeViolations(sam, 'Read-only on add'); // review round 1: axe on the new state (ux.md AC-J38 tags)
+  await S.close();
 });

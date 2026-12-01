@@ -4,9 +4,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startApp, expect, TEST_OPTS, fakeCamera, allStopped, lookupRequests, nameField, statusRegion, WASM_PATH,
+  cameraCalls, trackStates,
 } from './helpers.js';
 import {
-  openScan, barcodeField, startCameraButton, shownText, statusLog,
+  openScan, barcodeField, startCameraButton, stopCameraButton, cameraPreview, shownText, statusLog,
+  waitVendoredDecoderReady,
 } from './a1-extra.js';
 
 const CODE = '5449000000996'; // ux.md AC-J27
@@ -92,5 +94,39 @@ test('AC-J27: the .wasm aborted: "The scanner could not load. Type the barcode n
   await startCameraButton(page).click();
   await expect.poll(() => lookupRequests(t).length, { timeout: DECODE_TIMEOUT, message: 'design.md Rule 119: the retried decoder loads and reads the code' }).toBe(1);
   await expect(shownText(page, FOUND_SHOWN)).toBeVisible(); // ux.md:79
+  await t.close();
+});
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md F2) ----------
+
+test('F2: while the decoder loads with the stream on, the button reads "Stop camera"; pressing it stops every track, announces "Camera off.", and releasing the wasm later does not start scanning', TEST_OPTS, async () => {
+  const t = await openScan(app, 'ana-j27-f2', { setup: (page) => fakeCamera(page, CODE) }); // a readable code: any late scan would send a lookup
+  const { page } = t;
+  const gate = await holdWasm(page);
+  await startCameraButton(page).click();
+  await expect.poll(() => gate.held.length, { message: 'the .wasm was requested' }).toBeGreaterThan(0);
+  await expect.poll(() => trackStates(page), { message: 'the stream is on' }).toEqual(['live']);
+  await expect(shownText(page, READY)).toBeVisible(); // ux.md:69 still loading
+  await expect(stopCameraButton(page)).toBeVisible(); // review-round-1.md F2 "the button already reads Stop camera"
+  await expect(stopCameraButton(page)).toBeFocused(); // ux.md:36 same element, focus stays on it
+  await expect(cameraPreview(page)).toBeVisible(); // F2 "(preview shown)"
+
+  await stopCameraButton(page).click(); // F2 "pressing it stops the camera"
+  await expect.poll(() => allStopped(page), { message: 'review-round-1.md F2: every track ended' }).toBe(true);
+  await expect.poll(() => statusLog(page)).toContain('Camera off.'); // F2 "("Camera off." announced)"; ux.md row 12
+  await expect(startCameraButton(page)).toBeFocused(); // ux.md:72
+  const logAtStop = (await statusLog(page)).length;
+
+  const wasmDone = page.waitForResponse((r) => new URL(r.url()).pathname === WASM_PATH, { timeout: DECODE_TIMEOUT });
+  await gate.release(); // F2 "does not later start scanning"
+  await (await wasmDone).finished();
+  await waitVendoredDecoderReady(page); // the shared zxing module is compiled, so the page's pending wait has settled
+  await page.clock.runFor(2000); // ten scan-loop periods (design.md Rule 121, 200 ms) on the page clock
+  assert.equal(lookupRequests(t).length, 0, 'review-round-1.md F2: no scan after the stop, so no lookup');
+  assert.equal(await cameraCalls(page), 1, 'F2: the camera was not asked again');
+  assert.equal(await allStopped(page), true, 'F2: tracks stay ended');
+  await expect(startCameraButton(page)).toBeVisible();
+  const later = (await statusLog(page)).slice(logAtStop);
+  assert.ok(!later.includes('Camera on. Point it at a barcode.'), `F2: Scanning is not announced after the stop (later: ${JSON.stringify(later)})`);
   await t.close();
 });

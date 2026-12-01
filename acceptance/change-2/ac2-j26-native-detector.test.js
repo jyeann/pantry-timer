@@ -4,11 +4,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startApp, expect, TEST_OPTS, fakeCamera, nativeDetector, allStopped, trackStates, lookupRequests, nameField,
-  dateField, WASM_PATH, PONYFILL_PATH,
+  dateField, WASM_PATH, PONYFILL_PATH, cameraCalls,
 } from './helpers.js';
 import {
   openScan, startCameraButton, stopCameraButton, cameraPreview, shownText, statusLog, observeCamera, observeDetector,
-  cameraConstraints, detectorFormats, detectCalls, releaseCamera,
+  cameraConstraints, detectorFormats, detectCalls, releaseCamera, hangingNativeDetector,
 } from './a1-extra.js';
 
 const CODE = '5449000000996'; // ux.md AC-J26
@@ -107,5 +107,25 @@ test('J26.3: a read with a wrong check digit is ignored and scanning continues; 
   await expect(cameraPreview(page)).toBeHidden(); // ux.md:72 "preview hidden"
   await expect.poll(() => statusLog(page)).toContain(CAMERA_OFF); // ux.md:72 announced "Camera off."
   assert.equal(await allStopped(page), true, 'ux.md J37 "Stop camera" stops all tracks');
+  await t.close();
+});
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md F13) ----------
+
+test('F13: a native getSupportedFormats() that never answers is raced against the 20 s load timeout, then the vendored decoder or Decoder failed takes over', TEST_OPTS, async () => {
+  const t = await openScan(app, 'ana-j26-f13', {
+    setup: async (page) => {
+      await hangingNativeDetector(page);
+      await fakeCamera(page, CODE);
+    },
+  });
+  const { page } = t;
+  await startCameraButton(page).click();
+  await expect.poll(() => cameraCalls(page), { message: 'the camera was asked' }).toBe(1);
+  await page.clock.runFor(20000); // review-round-1.md F13 "the same 20 s load timeout" (design.md Rule 119), page clock
+  const decoderFailed = shownText(page, 'The scanner could not load. Type the barcode number above.'); // ux.md:76, row 16
+  // F13 "then falls back to the vendored decoder or Decoder failed": either is accepted, never stuck.
+  await expect.poll(async () => decoderRequests(t).length > 0 || (await decoderFailed.count()) > 0,
+    { timeout: 30000, message: 'review-round-1.md F13: after 20 s the page used the vendored decoder or showed Decoder failed' }).toBe(true);
   await t.close();
 });

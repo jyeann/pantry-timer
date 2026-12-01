@@ -240,3 +240,75 @@ export async function fullyInViewport(page, locator) {
   if (!box || box.height === 0) return false;
   return box.y >= 0 && box.x >= 0 && box.y + box.height <= vp.height + 0.5 && box.x + box.width <= vp.width + 0.5;
 }
+
+// ---------- review round 1 additions (docs/product/pantry-timer/changes/2/review-round-1.md F1, F2, F7, F10, F13) ----------
+
+/**
+ * Hold every request matching `pattern` (page.route glob) until release(); release continues them in order and
+ * removes the route. Used to keep a lookup running (review-round-1.md F1) or the wasm loading (F2).
+ */
+export async function holdRoute(page, pattern) {
+  const held = [];
+  await page.route(pattern, (route) => { held.push(route); });
+  return {
+    held,
+    async release() {
+      for (const r of held.splice(0)) await r.continue();
+      await page.unroute(pattern);
+    },
+  };
+}
+
+/** ux.md:40 `<p id="result">` (the result line that gets aria-busy while a lookup runs; review-round-1.md F1). */
+export const resultLine = (page) => page.locator('#result');
+
+/**
+ * window.BarcodeDetector whose getSupportedFormats() never settles (review-round-1.md F13: it must be raced against
+ * the 20 s load timeout). detect() resolves [] and is never expected to be reached through this detector.
+ */
+export function hangingNativeDetector(page) {
+  return page.addInitScript(() => {
+    class BarcodeDetector {
+      constructor(options) { this.formats = options && options.formats; }
+      static getSupportedFormats() { return new Promise(() => {}); }
+      async detect() { return []; }
+    }
+    window.BarcodeDetector = BarcodeDetector;
+  });
+}
+
+/**
+ * Waits until the vendored zxing module is compiled, through the ponyfill's own global (design.md Rule 119 names
+ * `BarcodeDetectionAPI`; "one detect() on a 1x1 ImageData does the same" as prepare). Same module instance as the
+ * page's, so after this resolves the page's own readiness promise has resolved too. Returns false when the global
+ * is missing (the ponyfill script never loaded).
+ */
+export function waitVendoredDecoderReady(page) {
+  return page.evaluate(async () => {
+    const api = window.BarcodeDetectionAPI;
+    if (!api || typeof api.BarcodeDetector !== 'function') return false;
+    try { await new api.BarcodeDetector({ formats: ['ean_13'] }).detect(new ImageData(1, 1)); } catch { /* readiness only */ }
+    return true;
+  });
+}
+
+/**
+ * The decorative aiming frame (ux.md:38, review-round-1.md F7): `aria-hidden="true"` elements in main, after the h2
+ * "Or use the camera", whose box overlaps the visible `<video aria-label="Camera preview">`. For each, the
+ * animation-name of it and of every descendant.
+ */
+export function aimingFrames(page) {
+  return page.evaluate(() => {
+    const video = document.querySelector('video[aria-label="Camera preview"]');
+    const heading = [...document.querySelectorAll('h2')].find((h) => h.textContent.trim() === 'Or use the camera');
+    if (!video || !heading) return { video: Boolean(video), heading: Boolean(heading), frames: [] };
+    const v = video.getBoundingClientRect();
+    const overlaps = (r) => r.width > 0 && r.height > 0 && r.left < v.right && r.right > v.left && r.top < v.bottom && r.bottom > v.top;
+    const frames = [...document.querySelectorAll('main [aria-hidden="true"]')]
+      .filter((el) => el !== video && !el.contains(video))
+      .filter((el) => heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .filter((el) => overlaps(el.getBoundingClientRect()))
+      .map((el) => ({ tag: el.tagName, animations: [el, ...el.querySelectorAll('*')].map((n) => getComputedStyle(n).animationName) }));
+    return { video: true, heading: true, frames };
+  });
+}

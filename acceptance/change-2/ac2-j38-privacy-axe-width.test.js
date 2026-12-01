@@ -11,8 +11,9 @@ import {
 } from './helpers.js';
 import {
   typedFound, addOnScan, shown, barcodeField, lookUpButton, startCameraButton, stopCameraButton, undoButton,
-  attribution, foundVisible, LIMIT_MSG,
+  attribution, foundVisible, LIMIT_MSG, OFFLINE_BANNER, ADDING_PAUSED, checkHeading,
 } from './a2-extra.js';
+import { dateField, addButton, plusDays, requestsMatching } from './helpers.js';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag22aa']; // ux.md AC-J38
 const PHONE = { width: 375, height: 812 }; // ux.md AC-J38
@@ -209,4 +210,44 @@ test('at 320x640 and 375x812 Found does not scroll sideways', TEST_OPTS, async (
     assert.ok(found.scrollWidth <= found.innerWidth, `Found at ${viewport.width}: scrollWidth ${found.scrollWidth} > ${found.innerWidth}`); // ux.md AC-J38
     await t.close();
   }
+});
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md), new checks ----------
+
+/** Found, Expiry date filled, then the server becomes unreachable and the 10 s poll notices (change-1 Rule 76/77, ux.md "Our server down"). */
+async function offlineWithCheckOpen(t, email) {
+  const { page } = t;
+  await signUpFromEntry(page, email, 'Of');
+  await toScan(page);
+  await typedFound(page, '5449000000996', NAME);
+  await dateField(page).fill(plusDays(3));
+  await page.route('/api/**', (r) => r.abort()); // change-1 AC-J21.6 (these aborts are not counted by the guard)
+  await page.clock.runFor(10000); // one poll interval (design.md Rule 124 "createPoller (10 s ...)")
+  await expect(page.getByRole('alert').filter({ hasText: OFFLINE_BANNER })).toBeVisible(); // ux.md state "Our server down"
+  await expect(checkHeading(page)).toBeVisible();
+}
+
+test('F8: offline, "Add item" stays focusable, is aria-disabled, is described by "Adding is paused...", and a click sends nothing', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await offlineWithCheckOpen(t, 'of-j38h@test.local');
+  await expect(addButton(page)).toHaveAttribute('aria-disabled', 'true'); // review-round-1.md F8
+  await expect(addButton(page)).toBeEnabled(); // F8 "keeps focusability" (aria-disabled, not the disabled attribute)
+  await addButton(page).focus();
+  await expect(addButton(page)).toBeFocused();
+  await expect(addButton(page)).toHaveAccessibleDescription(new RegExp(ADDING_PAUSED.replace(/\./g, '\\.'))); // F8 "in its aria-describedby"
+  const before = requestsMatching(t, 'POST', /^\/api\/items$/).length;
+  await addButton(page).click();
+  await page.keyboard.press('Enter');
+  await expect(addButton(page)).toBeFocused();
+  assert.equal(requestsMatching(t, 'POST', /^\/api\/items$/).length, before, 'F8 "click does nothing": no POST /api/items');
+  await expect(statusRegion(page)).not.toContainText('Added');
+  await t.close();
+});
+
+test('axe: Offline with Check and add open has no violations in light and dark', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  await offlineWithCheckOpen(t, 'of-j38i@test.local');
+  await expectNoAxeViolations(t.page, 'Offline with Check and add open'); // review round 1 new state; ux.md AC-J38 tags
+  await t.close();
 });

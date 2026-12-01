@@ -4,10 +4,12 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  startApp, expect, TEST_OPTS, nameField, dateField, addButton, statusRegion, requestsMatching,
+  startApp, expect, TEST_OPTS, nameField, dateField, addButton, statusRegion, requestsMatching, plusDays,
+  newPage, signUpFromEntry, toScan, LOOKUP_PATH,
 } from './helpers.js';
 import {
-  openScan, retryLookupButton, checkHeading, shownText, typeNumber, fillDate, filledButtonsInMain,
+  openScan, retryLookupButton, checkHeading, shownText, typeNumber, fillDate, filledButtonsInMain, holdRoute,
+  resultLine, recordStatus,
 } from './a1-extra.js';
 
 /** ux.md:81, row 23. */
@@ -110,5 +112,72 @@ test('J31 "Try the lookup again" after a name was typed: the typed name stays an
   await retryLookupButton(page).click(); // ux.md J31
   await expect(shownText(page, foundShown('Retry soup'))).toBeVisible(); // ux.md J31 "shows the Found line"
   await expect(nameField(page)).toHaveValue('My soup'); // ux.md J31 "leaves the typed name"
+  await t.close();
+});
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md) ----------
+
+test('F1: during "Try the lookup again" the "Check and add" section stays, the typed Name and date stay, focus stays on the retry button, #result is aria-busy, "Add item" is aria-disabled but still reachable by Tab', TEST_OPTS, async () => {
+  app = await startApp();
+  const code = '2000000000039'; // a valid GTIN (design.md Rule 104) not in the fixture table
+  app.fixture.answer(code, json500);
+  const t = await openScan(app, 'ana-j31-f1-retry');
+  const { page } = t;
+  await typeNumber(page, code);
+  await expect(shownText(page, failedText(code))).toBeVisible(); // ux.md:81
+  await nameField(page).fill('My soup');
+  await fillDate(page, 2);
+  app.fixture.answer(code, productAnswer(code, 'Retry soup'));
+  const lookup = await holdRoute(page, `**${LOOKUP_PATH}`); // keep the retry running (browser side, no server timeout)
+
+  await retryLookupButton(page).click();
+  await expect.poll(() => lookup.held.length, { message: 'the retry sent a lookup' }).toBe(1);
+  // review-round-1.md F1 (replaces ux.md:41 and ux.md:56 for an open section): not hidden, focus stays, aria-busy.
+  await expect(checkHeading(page)).toBeVisible();
+  await expect(retryLookupButton(page)).toBeVisible(); // F1 "Never hide the focused element"
+  await expect(retryLookupButton(page)).toBeFocused(); // F1 "focus stays where it is"
+  await expect(resultLine(page)).toHaveAttribute('aria-busy', 'true'); // F1 "#result gets aria-busy"; ux.md:40
+  await expect(nameField(page)).toHaveValue('My soup'); // F1 + ux.md J31: same digits, typed Name kept
+  await expect(dateField(page)).toHaveValue(plusDays(2)); // F1: same digits, nothing cleared
+  await expect(addButton(page)).toHaveAttribute('aria-disabled', 'true'); // F1 "Add item is disabled ... (aria-disabled"
+  await expect(addButton(page)).not.toHaveAttribute('disabled'); // F1 "still focusable"
+  await page.keyboard.press('Tab'); // ux.md:48 tab order: "Try the lookup again", "Name", "Expiry date", "Add item"
+  await expect(nameField(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dateField(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(addButton(page)).toBeFocused(); // F1 "still focusable": not skipped
+  await page.keyboard.press('Enter'); // a disabled Add item does nothing
+  assert.equal(requestsMatching(t, 'POST', /^\/api\/items$/).length, 0, 'review-round-1.md F1: Add item is disabled while the lookup runs');
+
+  await lookup.release();
+  await expect(shownText(page, foundShown('Retry soup'))).toBeVisible(); // ux.md J31 "shows the Found line"
+  await expect(nameField(page)).toHaveValue('My soup'); // ux.md J31 "leaves the typed name"
+  await expect(addButton(page)).not.toHaveAttribute('aria-disabled', 'true'); // F1: only "while the lookup runs"
+  await expect(resultLine(page)).not.toHaveAttribute('aria-busy', 'true');
+  await t.close();
+});
+
+test('F5: when GET /api/me fails, a typed Look up is not stuck on "Looking up": the failed text and "Try the lookup again" show; after the route is restored the retry finds', TEST_OPTS, async () => {
+  app = await startApp();
+  const t = await newPage(app);
+  const { page } = t;
+  await recordStatus(page);
+  await signUpFromEntry(page, `ana-j31-f5-${process.pid}@test.local`);
+  // review-round-1.md F5 "If GET /api/me fails (network)": only the scan page's /api/me is refused, from here on.
+  const meFails = (route) => (route.request().method() === 'GET' ? route.abort() : route.fallback());
+  await page.route('**/api/me', meFails);
+  await toScan(page);
+
+  await typeNumber(page, '5449000000996');
+  await expect(retryLookupButton(page)).toBeVisible(); // review-round-1.md F5 "Try the lookup again"
+  await expect(shownText(page, failedText('5449000000996'))).toBeVisible(); // ux.md:83 offline = "the Lookup failed text"
+  await expect(resultLine(page)).not.toHaveAttribute('aria-busy', 'true'); // F5 "running is reset"
+  await expect(page.getByText('Looking up 5449000000996...', { exact: true })).toHaveCount(0); // F5 "never stuck"; ux.md row 19
+
+  await page.unroute('**/api/me', meFails);
+  await retryLookupButton(page).click();
+  await expect(shownText(page, foundShown('Coca-Cola Original'))).toBeVisible(); // ux.md:79; ux.md:238 fixture
+  await expect(nameField(page)).toHaveValue('Coca-Cola Original');
   await t.close();
 });

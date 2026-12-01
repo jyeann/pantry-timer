@@ -70,7 +70,7 @@ test('AC-J24 layout B: "Type the number" before "Or use the camera", the field b
   await expect(barcodeField(page)).toHaveAttribute('autocomplete', 'off');
   await expect(barcodeField(page)).toHaveAttribute('maxlength', '20');
   await expect(barcodeField(page)).toHaveAccessibleDescription(/The 8, 12 or 13 digits under the stripes\. Spaces are fine\./);
-  // ux.md:41 "Check and add" hidden until a lookup ends.
+  // ux.md:41 "Check and add" hidden until a lookup ends (still true before the first lookup: review-round-1.md F1 "It stays hidden while idle ... and before the first lookup").
   await expect(page.getByRole('heading', { name: 'Check and add', exact: true })).toHaveCount(0);
   await t.close();
 });

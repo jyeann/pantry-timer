@@ -112,3 +112,39 @@ test('(d) an add while the camera is on ends every track (ux.md J37 "Added")', T
   await expect(scanLink(page)).toBeVisible();
   await t.close();
 });
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md), new checks ----------
+
+test('F6: the skip link and a ctrl-click on "Back to the list" do not stop the camera; a plain click still does', TEST_OPTS, async () => {
+  const t = await newPage(app);
+  const { page } = t;
+  await fakeCamera(page, null);
+  await nativeDetector(page, null);
+  await signUpFromEntry(page, 'f6-j37@test.local', 'Fe');
+  await toScan(page);
+  await startScanning(page);
+  const live = async () => (await trackStates(page)).at(-1) === 'live';
+
+  // review-round-1.md F6 "ignores fragment-only links (#main, skip link)": activate it with the keyboard.
+  const skip = page.getByRole('link', { name: 'Skip to main content', exact: true }); // change-1 ux.md J1.1 skip link
+  await skip.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await live(), true, 'F6: the skip link does not stop the camera');
+  await expect(stopCameraButton(page)).toBeVisible();
+
+  // review-round-1.md F6 "modified clicks (ctrl/meta/shift/alt ...)": ctrl-click opens a new tab and leaves this page.
+  const popup = t.context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+  await backToList(page).click({ modifiers: ['Control'] });
+  const opened = await popup;
+  assert.equal(await live(), true, 'F6: a ctrl-click on a link does not stop the camera');
+  await expect(stopCameraButton(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/scan$/);
+  if (opened) await opened.close();
+  assert.equal(await cameraCalls(page), 1);
+
+  // A plain click still stops it before the page is left (ux.md J37, AC-J37a).
+  await backToList(page).click();
+  await expect(page).toHaveURL(/\/app$/);
+  assert.equal(await allStoppedAtLeave(page), true);
+  await t.close();
+});

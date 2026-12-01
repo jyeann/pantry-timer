@@ -8,7 +8,7 @@ import {
 } from './helpers.js';
 import {
   openScan, barcodeField, startCameraButton, stopCameraButton, cameraPreview, shownText, statusLog, typeNumber,
-  fullyInViewport,
+  fullyInViewport, isBefore, aimingFrames,
 } from './a1-extra.js';
 
 // ux.md copy rows 13-15 (ux.md:197-199), CHANGED for B ("above").
@@ -101,5 +101,58 @@ test('AC-J28 30 s hint: blank image, after 30 s "No barcode found yet..." shows 
   await expect.poll(() => statusLog(page)).toContain(CAMERA_OFF); // ux.md AC-J28 "Camera off."
   assert.equal(await allStopped(page), true, 'ux.md AC-J28 allStopped()');
   await expect(startCameraButton(page)).toBeFocused(); // ux.md:72
+  await t.close();
+});
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md F7, F10) ----------
+
+const PRIVACY = 'The camera picture stays on this device. Only the barcode number is sent to Pantry Timer.'; // ux.md:190 row 6
+/** ux.md:38 the preview element (present while hidden; DOM order only). */
+const previewElement = (page) => page.locator('video[aria-label="Camera preview"]');
+
+test('F10: after Denied the camera message follows the camera button (before the privacy line and the preview); at 375x812 it is inside the viewport while focus stays on "Barcode number"', TEST_OPTS, async () => {
+  const t = await openScan(app, 'ana-j28-f10-denied', { viewport: PHONE, setup: (page) => denyCamera(page) });
+  const { page } = t;
+  await startCameraButton(page).click();
+  const message = shownText(page, DENIED);
+  await expect(message).toBeVisible(); // ux.md:73
+  // review-round-1.md F10 "#camera-msg moves in the DOM to directly after the camera button (before the privacy line and the preview)".
+  assert.ok(await isBefore(startCameraButton(page), message), 'F10: message after the camera button');
+  assert.ok(await isBefore(message, shownText(page, PRIVACY)), 'F10: message before the privacy line');
+  assert.ok(await isBefore(message, previewElement(page)), 'F10: message before the preview');
+  await expect(barcodeField(page)).toBeFocused(); // ux.md:73; F10 "WITHOUT moving focus"
+  await expect.poll(() => fullyInViewport(page, message), { message: 'review-round-1.md F10: the Denied message is inside the 375x812 viewport' }).toBe(true);
+  await expect(barcodeField(page)).toBeFocused();
+  await t.close();
+});
+
+test('F10: at 375x812 the 30 s hint is scrolled into view while scanning, focus stays on "Stop camera"', TEST_OPTS, async () => {
+  const t = await openScan(app, 'ana-j28-f10-hint', {
+    viewport: PHONE,
+    setup: async (page) => { await nativeDetector(page, null); await fakeCamera(page, null); }, // ux.md:249, :247 blank image
+  });
+  const { page } = t;
+  await startCameraButton(page).click();
+  await expect(stopCameraButton(page)).toBeVisible();
+  await page.clock.runFor(30000); // ux.md:71
+  const hint = shownText(page, NOTHING_READ);
+  await expect(hint).toBeVisible();
+  await expect.poll(() => fullyInViewport(page, hint), { message: 'review-round-1.md F10: the 30 s hint is inside the viewport' }).toBe(true);
+  await expect(stopCameraButton(page)).toBeFocused(); // F10 "WITHOUT moving focus"; ux.md:71 "stays"
+  await t.close();
+});
+
+test('F7: an aria-hidden aiming frame lies over the preview in the camera section; its moving line animates, and nothing in it animates under prefers-reduced-motion', TEST_OPTS, async () => {
+  const t = await openScan(app, 'ana-j28-f7', { setup: async (page) => { await nativeDetector(page, null); await fakeCamera(page, null); } });
+  const { page } = t;
+  await startCameraButton(page).click();
+  await expect(stopCameraButton(page)).toBeVisible();
+  await expect(cameraPreview(page)).toBeVisible();
+  const normal = await aimingFrames(page);
+  assert.ok(normal.frames.length >= 1, `review-round-1.md F7 / ux.md:38: an aria-hidden aiming frame over the preview (found ${JSON.stringify(normal)})`);
+  assert.ok(normal.frames.some((f) => f.animations.some((a) => a !== 'none')), 'review-round-1.md F7 "moving line" (approved B mock) animates by default');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(async () => (await aimingFrames(page)).frames.every((f) => f.animations.every((a) => a === 'none')),
+    { message: 'review-round-1.md F7 / ux.md:38: "moving line off under prefers-reduced-motion"' }).toBe(true);
   await t.close();
 });

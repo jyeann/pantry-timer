@@ -3,11 +3,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startApp, expect, TEST_OPTS, nameField, dateField, addButton, statusRegion, requestsMatching, plusDays,
-  fakeCamera, nativeDetector,
+  fakeCamera, nativeDetector, LOOKUP_PATH,
 } from './helpers.js';
 import {
   openScan, barcodeField, lookUpButton, startCameraButton, cancelButton, backLink, checkHeading, shownText, listRow,
-  typeNumber, fillDate, filledButtonsInMain, expectFilled, expectOutline,
+  typeNumber, fillDate, filledButtonsInMain, expectFilled, expectOutline, holdRoute, resultLine,
 } from './a1-extra.js';
 
 const CODE = '5449000000996'; // ux.md AC-J29
@@ -124,5 +124,42 @@ test('J29.1: a product name longer than 100 characters is cut to 100', TEST_OPTS
   // trimmed, 100 code points: "Mixed up name " + 86 "x".
   await expect(nameField(page)).toHaveValue(`Mixed up name ${'x'.repeat(86)}`); // ux.md J29.1 "cut to 100 characters"
   await expect(nameField(page)).toHaveAttribute('maxlength', '100'); // design.md Rule 124
+  await t.close();
+});
+
+// ---------- review round 1 (docs/product/pantry-timer/changes/2/review-round-1.md F1) ----------
+
+test('F1: a new lookup with different digits while "Check and add" is open keeps the section shown, clears Name and Expiry date at start, keeps focus on "Barcode number" and disables "Add item" until it ends', TEST_OPTS, async () => {
+  const t = await openScan(app, 'ana-j29-f1-new');
+  const { page } = t;
+  await typedFound(page);
+  await fillDate(page, 3);
+  const lookup = await holdRoute(page, `**${LOOKUP_PATH}`);
+  await typeNumber(page, '8000000000002'); // ux.md:241 Unknown
+  await expect.poll(() => lookup.held.length, { message: 'the new lookup was sent' }).toBe(1);
+  await expect(checkHeading(page)).toBeVisible(); // review-round-1.md F1 (replaces ux.md:41 / ux.md:56 for an open section)
+  await expect(barcodeField(page)).toBeFocused(); // F1 "focus stays where it is"
+  await expect(nameField(page)).toHaveValue(''); // F1 "different digits still clears Name and Expiry date when it starts"
+  await expect(dateField(page)).toHaveValue('');
+  await expect(resultLine(page)).toHaveAttribute('aria-busy', 'true'); // F1; ux.md:40
+  await expect(addButton(page)).toHaveAttribute('aria-disabled', 'true'); // F1
+  await expect(addButton(page)).toBeVisible();
+  await lookup.release();
+  await expect(shownText(page, 'No product name found for 8000000000002. Type the name, then enter the expiry date.')).toBeVisible(); // ux.md:80
+  await expect(nameField(page)).toBeFocused(); // ux.md:80
+  await expect(addButton(page)).not.toHaveAttribute('aria-disabled', 'true');
+  await t.close();
+});
+
+test('F1: a field error while "Check and add" is open does not hide the section', TEST_OPTS, async () => {
+  const t = await openScan(app, 'ana-j29-f1-err');
+  const { page } = t;
+  await typedFound(page);
+  await typeNumber(page, '1234567'); // ux.md AC-J25.2
+  await expect(shownText(page, 'A barcode number has 8, 12 or 13 digits. Yours has 7.')).toBeVisible(); // ux.md:109
+  await expect(barcodeField(page)).toBeFocused(); // ux.md:111
+  await expect(checkHeading(page)).toBeVisible(); // review-round-1.md F1 "NOT hidden by ... field error"
+  await expect(nameField(page)).toBeVisible();
+  await expect(addButton(page)).toBeVisible();
   await t.close();
 });
