@@ -17,18 +17,29 @@
 </header>
 <main id="main" tabindex="-1">
 <div id="welcome" class="banner closable" hidden><p id="welcome-text"></p><button id="welcome-close" class="btn-quiet" type="button">Close</button></div>
+<div id="offline" class="banner" role="alert" hidden><p id="offline-text"></p><button id="retry" class="btn-quiet" type="button">Try again</button></div>
 <h1 id="household" tabindex="-1">Your list</h1>
 <p id="counter" class="counter"></p>
 <p id="limit-warning" class="warn" hidden></p>
 <p id="extra-members" class="notice" hidden></p>
 <p id="invite-invalid" class="warn" hidden></p>
+<section id="import-panel" class="import-panel" aria-labelledby="import-h" hidden>
+<h2 id="import-h">Bring your saved list?</h2>
+<p id="import-body"></p>
+<p id="import-limit" hidden></p>
+<p id="import-actions" class="actions"><button id="import-go" class="btn" type="button">Import</button><button id="import-plans" class="btn-quiet" type="button" hidden>See plans</button><button id="import-later" class="btn-quiet" type="button">Not now</button></p>
+<p id="import-done" class="notice" tabindex="-1" hidden></p>
+<button id="import-remove" class="btn-quiet" type="button" hidden>Remove the copy in this browser</button>
+<div id="import-alert" role="alert" class="alert"></div>
+</section>
 <form id="add-form" aria-labelledby="fh" novalidate>
 <h2 id="fh">Add an item</h2>
 <div class="row">
 <div class="field"><label for="name">Name</label><input id="name" maxlength="100" placeholder="e.g. Milk" autocomplete="off"><p id="name-error" class="field-error" hidden>Enter a name for the item.</p></div>
 <div class="field"><label for="date">Expiry date</label><input id="date" type="date"><p id="date-error" class="field-error" hidden>Choose an expiry date.</p></div>
-<div class="field"><button class="add" type="submit">Add item</button></div>
+<div class="field"><button id="add-button" class="add" type="submit">Add item</button></div>
 </div>
+<p id="add-paused" class="notice" hidden>Adding is paused until the server is back.</p>
 <p id="add-error" class="err" hidden></p>
 <div id="add-alert" role="alert" class="alert"></div>
 </form>
@@ -43,6 +54,7 @@
 <div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn" type="button">Undo</button></div>
 </section>
 <p id="note" class="note">Your list is saved on this Pantry Timer server and shared with your household.</p>
+<p id="sync-line" class="sync-line"></p>
 </main>
 <footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
 <div role="status" id="status" class="sr"></div>

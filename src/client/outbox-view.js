@@ -1,7 +1,7 @@
 // Dev outbox rendering (design.md Rules 90, 96; Security notes "XSS"): every value as text; an href only for the
 // allowed root-relative patterns, anything else stays plain text.
 import { OUTBOX_LINK_RE } from '../shared/paths.js';
-import { OUTBOX_PAGE, DEV_CLOCK, errorMessage } from '../shared/copy.js';
+import { OUTBOX_PAGE, DEV_CLOCK, SETTINGS, SERVER_ERROR, errorMessage } from '../shared/copy.js';
 
 export const safeOutboxLink = (href) => typeof href === 'string' && OUTBOX_LINK_RE.test(href);
 
@@ -56,4 +56,9 @@ export function advanceResultText(r) {
   if (r.status === 200 && r.body && typeof r.body.now === 'string') return DEV_CLOCK.advanced(r.body.now);
   const code = r.body && r.body.error ? r.body.error.code : 'server_error';
   return errorMessage(code, undefined, 'dev');
+}
+
+/** Rule 89: "Reminder job ran: N emails written." or the generic server error. */
+export function reminderResultText(r) {
+  return r.status === 200 && r.body && Number.isInteger(r.body.emailsWritten) ? SETTINGS.jobRan(r.body.emailsWritten) : SERVER_ERROR;
 }

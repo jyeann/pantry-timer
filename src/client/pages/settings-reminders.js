@@ -1,0 +1,50 @@
+// /settings/reminders (ux.md J16, J17.1; design.md Rules 87, 89). Text through textContent only.
+import { createApi } from '../api.js';
+import { mountAccountMenu } from '../frame.js';
+import { renderSwitch, showText } from '../settings-view.js';
+import { memberLabel } from '../../shared/people.js';
+import { SETTINGS, errorMessage } from '../../shared/copy.js';
+
+const SELF = '/settings/reminders';
+
+export async function createPage({ doc = document, api = createApi(), navigate = (p) => doc.location.assign(p) } = {}) {
+  const $ = (id) => doc.getElementById(id);
+  const error = $('error');
+  const me = await api.loadMe();
+  if (me.status === 401) { navigate(`/signin?next=${encodeURIComponent(SELF)}`); return; }
+  if (me.status !== 200) { error.textContent = errorMessage('server_error'); return; }
+  const { user, household } = me.body;
+  const sw = $('switch');
+  const state = $('switch-state');
+  let on = user.remindersOn;
+  renderSwitch(sw, state, on);
+  $('sent-at').textContent = SETTINGS.sentAt(user.timeZone);
+  if (!household || household.plan !== 'household') $('locked').hidden = false;
+
+  mountAccountMenu({
+    doc,
+    container: $('account'),
+    label: memberLabel(user),
+    onSignOut: async () => {
+      try { await api.request('DELETE', '/api/session'); } catch { /* signed out locally either way */ }
+      navigate('/signin?notice=signed-out');
+    },
+  });
+
+  sw.addEventListener('click', async () => {
+    error.textContent = '';
+    showText($('saved'), '');
+    let r;
+    try { r = await api.request('PATCH', '/api/me', { remindersOn: !on }); } catch { r = { status: 0, body: null }; }
+    if (r.status === 200) {
+      on = r.body.user.remindersOn;
+      renderSwitch(sw, state, on);
+      showText($('saved'), SETTINGS.saved);
+      return;
+    }
+    if (r.status === 401) { navigate(`/signin?next=${encodeURIComponent(SELF)}&notice=session-ended`); return; }
+    error.textContent = errorMessage(r.body && r.body.error ? r.body.error.code : 'server_error', undefined, 'reminders');
+  });
+}
+
+createPage();

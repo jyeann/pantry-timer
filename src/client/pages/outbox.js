@@ -1,6 +1,6 @@
-// /dev/outbox (ux.md Screens, J15.3; design.md Rules 63, 90, 96). A later ticket adds "Run reminder job now".
+// /dev/outbox (ux.md Screens, J15.3, J16; design.md Rules 63, 89, 90, 96).
 import { createApi } from '../api.js';
-import { renderOutbox, advanceResultText } from '../outbox-view.js';
+import { renderOutbox, advanceResultText, reminderResultText } from '../outbox-view.js';
 
 export function createPage({ doc = document, api = createApi() } = {}) {
   const els = { list: doc.getElementById('messages'), empty: doc.getElementById('empty') };
@@ -25,6 +25,14 @@ export function createPage({ doc = document, api = createApi() } = {}) {
     result.hidden = false;
     const status = doc.getElementById('status');
     if (status) status.textContent = result.textContent;
+  });
+  // Rule 89: forced run; the result line is visible text (the status region would repeat it).
+  doc.getElementById('remind').addEventListener('click', async () => {
+    let r;
+    try { r = await api.request('POST', '/dev/api/reminders/run'); } catch { r = { status: 0, body: null }; }
+    result.textContent = reminderResultText(r);
+    result.hidden = false;
+    await load();
   });
   return load();
 }

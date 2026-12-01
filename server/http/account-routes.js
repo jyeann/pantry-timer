@@ -7,7 +7,7 @@ import { sessionCookie, clearSessionCookie } from './cookies.js';
  * @param {ReturnType<import('./router.js').createRouter>} router
  * @param {{account: ReturnType<typeof import('../services/account.js').createAccountService>, production: boolean}} deps
  */
-export function registerAccountRoutes(router, { account, production }) {
+export function registerAccountRoutes(router, { account, settings = null, production }) {
   const withCookie = (token) => ({ 'Set-Cookie': sessionCookie(token, { production }) });
 
   router.add('POST', '/api/users', async ({ body, ip, token }) => {
@@ -31,6 +31,27 @@ export function registerAccountRoutes(router, { account, production }) {
     if (!me) throw new HttpError(401, 'session_ended');
     return { status: 200, body: me };
   }, { auth: 'session' });
+
+  if (settings) {
+    router.add('PATCH', '/api/me', ({ body, session }) => {
+      settings.update(session.userId, body);
+      return { status: 200, body: account.me(session) };
+    }, { auth: 'csrf' });
+
+    router.add('POST', '/api/me/password', async ({ body, session, token, res }) => {
+      const s = await settings.changePassword(session.userId, body, token);
+      res.writeHead(204, withCookie(s.token));
+      res.end();
+    }, { auth: 'csrf' });
+
+    router.add('DELETE', '/api/me', async ({ body, session, res }) => {
+      await settings.deleteAccount(session.userId, body);
+      res.writeHead(204, { 'Set-Cookie': clearSessionCookie({ production }) });
+      res.end();
+    }, { auth: 'csrf' });
+
+    router.add('POST', '/api/reminders/off', ({ body, ip }) => ({ status: 200, body: settings.remindersOff(body, { ip }) }));
+  }
 
   router.add('POST', '/api/password/forgot', ({ body, ip }) => {
     account.forgot(body, { ip });

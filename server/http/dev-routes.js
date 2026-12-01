@@ -9,7 +9,7 @@ import { sessionCookie } from './cookies.js';
  *   billing?: ReturnType<typeof import('../services/billing.js').createBillingService>,
  *   sessions?: ReturnType<typeof import('../auth/sessions.js').createSessionStore>, production?: boolean}} deps
  */
-export function registerDevRoutes(router, { outbox, billing, sessions, production = false }) {
+export function registerDevRoutes(router, { outbox, billing, sessions, reminders = null, production = false }) {
   router.add('GET', '/dev/api/outbox', () => ({ status: 200, body: { messages: outbox.list() } }));
 
   router.add('POST', '/dev/api/outbox/clear', ({ res }) => {
@@ -17,6 +17,9 @@ export function registerDevRoutes(router, { outbox, billing, sessions, productio
     res.writeHead(204);
     res.end();
   });
+
+  // Rule 89 forced run: no 08:00 gate, no dedupe.
+  if (reminders) router.add('POST', '/dev/api/reminders/run', () => ({ status: 200, body: reminders.run({ scheduled: false }) }));
 
   if (!billing || !sessions) return;
 

@@ -59,6 +59,10 @@ const ERROR_MESSAGES = Object.freeze({
     : `The name you typed does not match ${param(params, 'household')}.`),
   owner_must_transfer: 'Make another member owner before leaving.',
   only_member: 'Delete account to remove this household.',
+  window_range: 'Choose a number from 1 to 7.',
+  wrong_password: 'Current password is not right.',
+  // NEW copy (design.md API import errors have no text), needs a human.
+  invalid_items: 'The list saved in this browser could not be read, so there is nothing to import.',
 });
 
 function param(params, key) {
@@ -71,6 +75,12 @@ const CONTEXT_MESSAGES = Object.freeze({
   dev: Object.freeze({ no_subscription: NO_PLAN_END }),
   // NEW copy (design.md API marks member and invite writes owner-only without text), needs a human.
   household: Object.freeze({ owner_only: 'Only the owner can change members and invites.' }),
+  eatWindow: Object.freeze({ plan_required: 'Changing this needs the Household plan.' }),
+  reminders: Object.freeze({ plan_required: 'Email reminders need the Household plan.' }),
+  // NEW copy (design.md Open question 10: invalid unsubscribe token), needs a human.
+  unsubscribe: Object.freeze({ token_invalid: 'This link to turn off reminders is not valid. Turn reminders off in Settings instead.' }),
+  // NEW copy (design.md Open question 10: 429 text outside sign-in), needs a human.
+  delete: Object.freeze({ rate_limited: 'Too many attempts. Wait 10 minutes and try again.' }),
 });
 
 /**
@@ -375,4 +385,87 @@ export const INVITE_MAIL = Object.freeze({
   subject: (household) => `You are invited to ${household} on Pantry Timer`,
   text: (owner, household) => `${owner} invited you to ${household} on Pantry Timer. Open the link to join. It works once and expires in 7 days.`,
   link: 'Open the invite',
+});
+
+/** "Added by a former member" label for exports and lists (design.md Rules 44, 91). */
+export const FORMER_MEMBER = 'a former member';
+
+/** Import panel (ux.md J8; design.md Rule 79). */
+export const IMPORT = Object.freeze({
+  heading: 'Bring your saved list?',
+  body: (n, household) => `This browser has ${plural(n, 'item')} from the earlier Pantry Timer. Add them to ${household}?`,
+  overLimit: (have, fit, n) => `Your Free plan holds 30 items. You have ${have}; only ${fit} of these ${n} fit. Import the first ${fit} by date, or upgrade to Household.`,
+  importButton: (n) => `Import ${plural(n, 'item')}`,
+  notNow: 'Not now',
+  seePlans: 'See plans',
+  done: (n) => `Imported ${plural(n, 'item')}.`,
+  removeCopy: 'Remove the copy in this browser',
+  unreadable: 'The list saved in this browser could not be read, so there is nothing to import.',
+  // NEW copy (ux.md J8 has no text for these states), needs a human.
+  removed: 'The copy in this browser was removed.',
+  settingsButton: 'Import list from this browser',
+});
+
+/** Sync line, banner and announcements (ux.md J9, Screens "Server down / offline"; design.md Rules 76, 77). */
+export const SYNC = Object.freeze({
+  updatedNow: 'Updated just now',
+  updatedAgo: (min) => `Updated ${min} min ago`,
+  offline: "Can't reach the Pantry Timer server. Your last changes may not be saved. We'll keep trying.",
+  stillOffline: "Still can't reach the server. Press Try again.",
+  tryAgain: 'Try again',
+  addingPaused: 'Adding is paused until the server is back.',
+  // syncSummary wording is NEW copy (design.md Open question 10) except the ux.md J9 example form.
+  added: (n, by) => `${plural(n, 'item')} added${by ? ` by ${by}` : ''}`,
+  removed: (n) => `${plural(n, 'item')} removed`,
+  changed: (n) => `${plural(n, 'item')} changed`,
+  sentence: (parts) => `List updated: ${parts.join(', ')}.`,
+});
+
+/** /settings/account, /settings/reminders, /reminders/off, dev reminder run (ux.md J16 to J20; design.md Rules 69, 89). */
+export const SETTINGS = Object.freeze({
+  saved: 'Saved.',
+  save: 'Save',
+  displayName: 'Display name',
+  windowLabel: "Mark items 'Eat first' when this many days are left or fewer",
+  windowSaved: (n) => `Saved. Items with ${n} days or fewer now show Eat first.`,
+  windowLocked: 'Changing this needs the Household plan.',
+  exportHeading: 'Export your household list',
+  downloadCsv: 'Download CSV',
+  downloadJson: 'Download JSON',
+  switchLabel: 'Email me a daily list of what to eat first',
+  on: 'On',
+  off: 'Off',
+  sentAt: (zone) => `Sent at 08:00 your time (${zone}).`,
+  remindersLocked: 'Email reminders need the Household plan.',
+  remindersOffFor: (email) => `Reminders are off for ${email}. You can turn them back on in Settings.`,
+  turnOff: 'Turn off these reminders',
+  runJob: 'Run reminder job now',
+  jobRan: (n) => `Reminder job ran: ${plural(n, 'email')} written.`,
+  deleteHeading: 'Delete account',
+  deleteText: 'This deletes your account and sign-in. If you are the only member, the household and all its items are deleted too. Otherwise the longest-standing member becomes owner. This cannot be undone. Download an export first if you want a copy.',
+  confirmEmail: 'Type your email to confirm',
+  currentPassword: 'Current password',
+  newPassword: 'New password',
+  deleteButton: 'Delete my account',
+  // NEW copy (ux.md lists the sections without headings or button names), needs a human.
+  accountHeading: 'Account',
+  windowHeading: 'Eat-first window',
+  pageTitle: 'Account settings',
+  remindersTitle: 'Email reminders',
+  passwordHeading: 'Change password',
+  changePassword: 'Change password',
+  passwordChanged: 'Password changed.',
+  importHeading: 'Import',
+  remindersHeading: 'Email reminders',
+  // NEW copy (ux.md J17.2 page title), needs a human.
+  offTitle: 'Reminders',
+  working: 'Turning reminders off...',
+});
+
+/** Reminder email (design.md Rule 90; ux.md J16). */
+export const REMINDER_MAIL = Object.freeze({
+  subject: (n) => `Eat first today: ${plural(n, 'item')}`,
+  // NEW copy (ux.md J16 gives only the item lines), needs a human.
+  intro: 'These items are within your Eat first window today:',
+  link: 'Turn off these reminders',
 });

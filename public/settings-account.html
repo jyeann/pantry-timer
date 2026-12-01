@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account settings · Pantry Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/src/client/pages/settings-account.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+<!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
+<a class="word" href="/">Pantry Timer</a>
+<nav aria-label="Main" id="account"></nav>
+</header>
+<main id="main" tabindex="-1">
+<h1 id="title" tabindex="-1">Account settings</h1>
+<div id="error" role="alert" class="alert"></div>
+<form id="name-form" class="card" aria-labelledby="h-account" novalidate>
+<h2 id="h-account">Account</h2>
+<div class="field"><label for="display-name">Display name</label><input id="display-name" maxlength="60" autocomplete="nickname"><p id="display-name-error" class="field-error" hidden></p></div>
+<button class="btn" type="submit">Save</button>
+<p id="name-saved" class="notice" hidden></p>
+</form>
+<form id="window-form" class="card" aria-labelledby="h-window" novalidate>
+<h2 id="h-window">Eat-first window</h2>
+<div class="field"><label for="window">Mark items 'Eat first' when this many days are left or fewer</label><input id="window" type="number" min="1" max="7" step="1" inputmode="numeric"><p id="window-error" class="field-error" hidden></p></div>
+<p id="window-locked" class="notice" hidden>Changing this needs the Household plan.</p>
+<button id="window-save" class="btn" type="submit">Save</button>
+<p id="window-saved" class="notice" hidden></p>
+</form>
+<section id="import-section" class="card" aria-labelledby="h-import" hidden>
+<h2 id="h-import">Import</h2>
+<button id="import-again" class="btn-quiet" type="button">Import list from this browser</button>
+</section>
+<section id="export-section" class="card" aria-labelledby="h-export" hidden>
+<h2 id="h-export">Export your household list</h2>
+<p class="actions"><button id="export-csv" class="btn-quiet" type="button">Download CSV</button><button id="export-json" class="btn-quiet" type="button">Download JSON</button></p>
+</section>
+<form id="password-form" class="card" aria-labelledby="h-password" novalidate>
+<h2 id="h-password">Change password</h2>
+<div class="field"><label for="current-password">Current password</label><div class="pw"><input id="current-password" type="password" autocomplete="current-password"><button type="button" class="btn-quiet show" aria-pressed="false">Show password</button></div><p id="current-password-error" class="field-error" hidden></p></div>
+<div class="field"><label for="new-password">New password</label><div class="pw"><input id="new-password" type="password" autocomplete="new-password"><button type="button" class="btn-quiet show" aria-pressed="false">Show password</button></div><p id="new-password-error" class="field-error" hidden></p></div>
+<button class="btn" type="submit">Change password</button>
+<p id="password-saved" class="notice" hidden></p>
+</form>
+<section id="delete-section" class="card danger" aria-labelledby="h-delete">
+<h2 id="h-delete">Delete account</h2>
+<p>This deletes your account and sign-in. If you are the only member, the household and all its items are deleted too. Otherwise the longest-standing member becomes owner. This cannot be undone. Download an export first if you want a copy.</p>
+<form id="delete-form" novalidate>
+<div class="field"><label for="confirm-email">Type your email to confirm</label><input id="confirm-email" autocomplete="off" spellcheck="false"><p id="confirm-hint" class="hint" hidden></p><p id="confirm-email-error" class="field-error" hidden></p></div>
+<div class="field"><label for="delete-password">Current password</label><div class="pw"><input id="delete-password" type="password" autocomplete="current-password"><button type="button" class="btn-quiet show" aria-pressed="false">Show password</button></div><p id="delete-password-error" class="field-error" hidden></p></div>
+<button id="delete" class="btn danger" type="submit" aria-disabled="true">Delete my account</button>
+<div id="delete-alert" role="alert" class="alert"></div>
+</form>
+</section>
+</main>
+<footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
+<div role="status" id="status" class="sr"></div>
+</body>
+</html>

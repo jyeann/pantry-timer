@@ -16,6 +16,12 @@ export function createWindowLimiter({ clock, limit, windowMs }) {
   }
 
   return {
+    /** Seconds until `key` may try again without counting a hit; 0 when it is not blocked (Rule 57 failure limits). */
+    blockedFor(key) {
+      const now = clock.nowMs();
+      const list = recent(key, now);
+      return list.length >= limit ? Math.ceil((list[0] + windowMs - now) / 1000) : 0;
+    },
     /** @returns {{ok: boolean, retryAfterSeconds: number}} */
     hit(key) {
       const now = clock.nowMs();

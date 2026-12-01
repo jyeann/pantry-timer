@@ -7,11 +7,15 @@ import { createHouseholdRepo } from '../repos/households.js';
 import { createUserRepo } from '../repos/users.js';
 import { createAuditRepo } from '../repos/audit.js';
 import { fieldsError } from './account.js';
-import { validateInput } from '../../src/items.js';
+import { validateInput, sortItems } from '../../src/items.js';
 import { effectivePlan, addCheck, PLANS } from '../../src/shared/plans.js';
 import { memberLabel } from '../../src/shared/people.js';
 
 const ID_RE = /^[1-9]\d{0,15}$/;
+const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9-]{8,64}$/;
+const BATCH = 'SELECT count, version FROM import_batches WHERE household_id = ? AND idempotency_key = ?';
+const INSERT_BATCH = 'INSERT INTO import_batches (household_id, idempotency_key, count, created_at, version) VALUES (?, ?, ?, ?, ?)';
+export const IMPORT_MAX = 1000;
 
 /** A path id as a safe positive integer, or null (then it is "not found", Rule 41). */
 export function parseItemId(raw) {
@@ -45,6 +49,8 @@ export function createItemService({ db, clock }) {
   const households = createHouseholdRepo(db);
   const users = createUserRepo(db);
   const audit = createAuditRepo(db);
+  const batch = db.prepare(BATCH);
+  const insertBatch = db.prepare(INSERT_BATCH);
 
   /** The viewer's household context, or 403 no_household with the former name (Rules 39, 76). */
   function viewer(userId) {
@@ -101,6 +107,42 @@ export function createItemService({ db, clock }) {
       if (!m || id === null) return false;
       const row = items.find(m.householdId, id);
       return Boolean(row && !row.deletedAt);
+    },
+
+    /**
+     * POST /api/items/import (Rule 79): all or nothing, items inserted in sortItems order; a repeated
+     * Idempotency-Key returns the first result.
+     * @returns {{imported: number, version: number}}
+     */
+    importItems(userId, body, key) {
+      const v = writer(userId);
+      if (typeof key !== 'string' || !IDEMPOTENCY_KEY_RE.test(key)) throw new HttpError(400, 'idempotency_key_required');
+      const first = batch.get(v.householdId, key);
+      if (first) return { imported: first.count, version: first.version };
+      const raw = body.items;
+      if (!Array.isArray(raw) || raw.length < 1 || raw.length > IMPORT_MAX) throw new HttpError(400, 'invalid_items');
+      const valid = [];
+      for (let i = 0; i < raw.length; i += 1) {
+        const it = raw[i];
+        const r = it && typeof it === 'object' && typeof it.name === 'string' && typeof it.expiry === 'string'
+          ? validateInput(it.name, it.expiry) : { ok: false };
+        if (!r.ok) throw new HttpError(400, 'invalid_items');
+        valid.push({ id: i, name: r.name, expiry: r.expiry });
+      }
+      return transaction(db, () => {
+        const again = batch.get(v.householdId, key);
+        if (again) return { imported: again.count, version: again.version };
+        const count = items.count(v.householdId);
+        const check = addCheck({ plan: v.plan, count, adding: valid.length });
+        if (!check.ok) throw new HttpError(403, check.code, { params: { room: check.room } });
+        const at = clock.nowIso();
+        for (const it of sortItems(valid)) items.insert({ householdId: v.householdId, name: it.name, expiry: it.expiry, userId, nowIso: at });
+        households.bumpVersion(v.householdId);
+        const version = items.version(v.householdId);
+        insertBatch.run(v.householdId, key, valid.length, at, version);
+        audit.write('import.completed', { at, householdId: v.householdId, actorUserId: userId, targetType: 'household', targetId: v.householdId, detail: { count: valid.length } });
+        return { imported: valid.length, version };
+      });
     },
 
     /** POST /api/items in the Rule 67 order: membership, write permission, validation, then addCheck. */

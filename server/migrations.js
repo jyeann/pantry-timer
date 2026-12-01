@@ -157,7 +157,10 @@ CREATE INDEX audit_action_at ON audit_log (action, at);
 `;
 
 /** @type {ReadonlyArray<{version: number, sql: string}>} */
-export const MIGRATIONS = Object.freeze([{ version: 1, sql: V1 }]);
+// Migration 2: an import replay returns the first result, so the batch keeps its version (design.md API import).
+const V2 = 'ALTER TABLE import_batches ADD COLUMN version INTEGER NOT NULL DEFAULT 0;';
+
+export const MIGRATIONS = Object.freeze([{ version: 1, sql: V1 }, { version: 2, sql: V2 }]);
 
 const CREATE_VERSIONS = 'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL) STRICT';
 const SELECT_VERSIONS = 'SELECT version FROM schema_migrations';

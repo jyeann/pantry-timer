@@ -32,6 +32,10 @@ import { createBillingService } from './services/billing.js';
 import { createScheduler } from './jobs/scheduler.js';
 import { createHouseholdService } from './services/household.js';
 import { registerHouseholdRoutes } from './http/household-routes.js';
+import { createSettingsService } from './services/account-settings.js';
+import { createReminderService } from './services/reminders.js';
+import { createExportService } from './services/export.js';
+import { createUserRepo } from './repos/users.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAX_URL_LENGTH = 2048;
@@ -96,14 +100,17 @@ export async function startServer(options = {}) {
   const household = createHouseholdService({ db, clock, outbox, provider, log });
   const account = createAccountService({ db, clock, sessions, tokens, outbox, production, log, invites: household });
   const billing = createBillingService({ db, clock, provider });
-  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick()], log });
+  const settings = createSettingsService({ db, clock, sessions, tokens, provider, production });
+  const reminders = createReminderService({ db, clock, tokens, outbox });
+  const exporter = createExportService({ items, users: createUserRepo(db), clock });
+  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true })], log });
 
   const router = createRouter();
-  registerAccountRoutes(router, { account, production });
-  registerItemRoutes(router, { items });
+  registerAccountRoutes(router, { account, settings, production });
+  registerItemRoutes(router, { items, exporter });
   registerBillingRoutes(router, { billing, events });
   registerHouseholdRoutes(router, { household });
-  if (config.devRoutes) registerDevRoutes(router, { outbox, billing, sessions, production });
+  if (config.devRoutes) registerDevRoutes(router, { outbox, billing, sessions, reminders, production });
   if (config.testRoutes) registerTestRoutes(router, { clock, db });
 
   const ctx = {

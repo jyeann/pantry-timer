@@ -115,3 +115,15 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 .pending li{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.25rem 0;overflow-wrap:anywhere}
 .pending li span{overflow-wrap:anywhere;min-width:0}
 .leave{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line)}
+/* Run 5: settings, danger zone, switch, import panel, offline banner, sync line. */
+.danger{--danger:#A1261B;border-left:4px solid var(--danger);padding-left:.75rem}
+@media (prefers-color-scheme:dark){.danger{--danger:#F08A7E}}
+.danger h2{color:var(--danger)}
+.btn.danger{border-left:0;padding-left:1rem;background:var(--danger);color:#fff}
+@media (prefers-color-scheme:dark){.btn.danger{color:#16191F}}
+.switch-row{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:1rem 0}
+.switch{min-height:44px;min-width:4.5rem;border:2px solid var(--marker);border-radius:999px;background:var(--field);color:var(--marker);font:inherit;font-weight:700;cursor:pointer}
+.switch[aria-checked="true"]{background:var(--biro);color:var(--on-biro);border-color:var(--biro)}
+.import-panel{margin:.5rem 0 1rem;padding:.75rem;border:2px solid var(--line)}
+.import-panel h2{margin-top:0}
+.sync-line{color:var(--pencil);font-size:14px}

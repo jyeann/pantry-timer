@@ -52,7 +52,7 @@ test('a file database uses WAL and a busy timeout, creates its folder, and migra
   db.close();
   const again = openDatabase(file, { nowIso: () => '2027-01-01T00:00:00.000Z' });
   const applied = again.prepare('SELECT applied_at FROM schema_migrations').all();
-  assert.deepEqual(applied.map((r) => r.applied_at), [T0]);
+  assert.deepEqual(applied.map((r) => r.applied_at), MIGRATIONS.map(() => T0));
   again.close();
 });
 

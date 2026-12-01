@@ -10,7 +10,13 @@ import { todayIso, resetDateFormatters } from '../../dates.js';
 import { validateInput, focusAfterRemove, NAME_ERROR, DATE_ERROR } from '../../items.js';
 import { counterText, limitSuffix, limitWarning, extraMembersNotice } from '../../shared/plans.js';
 import { memberLabel } from '../../shared/people.js';
-import { ITEMS, errorMessage } from '../../shared/copy.js';
+import { ITEMS, IMPORT, SYNC, errorMessage } from '../../shared/copy.js';
+import { createPoller, updatedMinutes } from '../poll.js';
+import { createAnnouncer } from '../announcer.js';
+import { diffLists } from '../../shared/sync-summary.js';
+import { readLocalList, shouldOffer, describeImport, setFlag, removeLocalCopy, DISMISSED_KEY, IMPORTED_KEY } from '../import-panel.js';
+
+const IMPORT_FORCE_KEY = 'pt.import-force'; // set by "Import list from this browser" in /settings/account
 
 const SKELETON_DELAY_MS = 300; // Rule 77
 const ADD_FIELDS = ['name', 'date'];
@@ -26,6 +32,8 @@ export async function createPage({
   now = () => new Date(),
   storage = globalThis.sessionStorage,
   win = globalThis,
+  localStore = globalThis.localStorage,
+  crypto = globalThis.crypto,
 } = {}) {
   const $ = (id) => doc.getElementById(id);
   const form = $('add-form');
@@ -85,6 +93,11 @@ export async function createPage({
   if (listed.status === 403) { navigate('/no-household'); return; }
   if (listed.status !== 200) return;
   items = listed.body.items;
+  let etag = listed.headers && typeof listed.headers.get === 'function' ? listed.headers.get('ETag') : null;
+  let knownVersion = listed.body.version;
+  let lastOk = now().getTime();
+  /** Ids removed in this tab (Undo pending or sent): a poll never shows them again. */
+  const hiddenIds = new Set();
   plan = listed.body.household.plan;
   readOnly = listed.body.household.readOnly;
   form.hidden = readOnly;
@@ -149,11 +162,14 @@ export async function createPage({
     try {
       r = await api.request('POST', '/api/items', { name: v.name, expiry: v.expiry });
     } catch {
-      r = { status: 0, body: null };
+      poller.reportOffline(); // Rule 77: banner, adding paused, typed input kept
+      return;
     }
+    poller.reportOnline();
     const code = r.body && r.body.error ? r.body.error.code : null;
     if (r.status === 201) {
       const { item, itemCount } = r.body;
+      knownVersion = Math.max(knownVersion, r.body.version);
       items = insertItem(items, item);
       draw();
       // Clear only what was sent: values typed while the request ran are kept.
@@ -200,6 +216,7 @@ export async function createPage({
     if (r.status === 401) { sessionEnded(); return; }
     if (r.status === 403 && r.body?.error?.code === 'no_household') { navigate('/no-household'); return; }
     // Not removed on the server: show the row again (Rule 77 save failed).
+    hiddenIds.delete(item.id);
     items = insertItem(items, item);
     draw();
     listAlert.textContent = ITEMS.saveFailed(item.name);
@@ -218,6 +235,7 @@ export async function createPage({
     if (!item) return;
     const target = focusAfterRemove(sortedIds, id);
     undo.start({ item });
+    hiddenIds.add(id);
     items = items.filter((i) => i.id !== id);
     listAlert.textContent = '';
     draw();
@@ -230,6 +248,7 @@ export async function createPage({
     const entry = undo.undo();
     if (!entry) return;
     hideToast();
+    hiddenIds.delete(entry.item.id);
     items = insertItem(items, entry.item);
     draw();
     announce(ITEMS.restored(entry.item.name));
@@ -290,6 +309,7 @@ export async function createPage({
     const code = r.body && r.body.error ? r.body.error.code : null;
     if (r.status === 200) {
       const { item } = r.body;
+      knownVersion = Math.max(knownVersion, r.body.version);
       items = insertItem(items, item);
       editing = null;
       draw();
@@ -353,6 +373,160 @@ export async function createPage({
   draw();
   ready = true;
 
+  // ---------- sync (Rules 76, 77) ----------
+  const syncLine = $('sync-line');
+  const drawSyncLine = () => {
+    const min = updatedMinutes(lastOk, now().getTime());
+    syncLine.textContent = min === 0 ? SYNC.updatedNow : SYNC.updatedAgo(min);
+  };
+  drawSyncLine();
+  const announcer = createAnnouncer({ now: () => now().getTime(), timers, write: announce });
+
+  /** Apply a newer server list without moving focus; changes from others go to the announcer. */
+  function applyServerList(body, { quiet = false } = {}) {
+    if (body.version < knownVersion) return; // older than this tab's own last write
+    knownVersion = body.version;
+    const next = body.items.filter((i) => !hiddenIds.has(i.id));
+    const changes = diffLists(items, next);
+    plan = body.household.plan;
+    readOnly = body.household.readOnly;
+    form.hidden = readOnly;
+    $('read-only').hidden = !readOnly;
+    if (!changes.length) { draw(); return; }
+    const active = doc.activeElement;
+    const kind = active && active.matches?.('#list button.remove') ? 'remove' : active && active.matches?.('#list button.edit') ? 'edit' : null;
+    const focusId = kind ? Number(active.getAttribute('data-id')) : null;
+    items = next;
+    if (editing && !items.some((i) => i.id === editing.id)) editing = null;
+    draw(); // an open edit row is kept with its typed values (renderList reuses it)
+    if (kind) findButton(list, kind, focusId)?.focus();
+    if (!quiet) announcer.push(changes);
+  }
+
+  async function pollOnce() {
+    let r;
+    try {
+      r = await api.request('GET', '/api/items', undefined, etag ? { 'If-None-Match': etag } : {});
+    } catch {
+      return false;
+    }
+    if (r.status === 200 || r.status === 304) {
+      lastOk = now().getTime();
+      drawSyncLine();
+    }
+    if (r.status === 200 && r.body) {
+      etag = r.headers && typeof r.headers.get === 'function' ? r.headers.get('ETag') : null;
+      applyServerList(r.body);
+    } else if (r.status === 401) {
+      sessionEnded();
+    } else if (r.status === 403 && r.body?.error?.code === 'no_household') {
+      navigate('/no-household');
+    }
+    return true;
+  }
+
+  const offline = $('offline');
+  const offlineText = $('offline-text');
+  const addButton = $('add-button');
+  const setPaused = (paused) => {
+    addButton.disabled = paused;
+    $('add-paused').hidden = !paused;
+  };
+  const poller = createPoller({
+    timers,
+    doc,
+    poll: pollOnce,
+    onTick: drawSyncLine,
+    onOffline: () => {
+      offlineText.textContent = SYNC.offline;
+      offline.hidden = false;
+      setPaused(true);
+    },
+    onExhausted: () => { offlineText.textContent = SYNC.stillOffline; },
+    onOnline: () => {
+      offline.hidden = true;
+      setPaused(false);
+    },
+  });
+  $('retry').addEventListener('click', () => {
+    offlineText.textContent = SYNC.offline;
+    poller.retryNow();
+  });
+  poller.start();
+
+  // ---------- import a base-app list (Rule 79, J8) ----------
+  let force = false;
+  try {
+    force = storage.getItem(IMPORT_FORCE_KEY) === '1';
+    storage.removeItem(IMPORT_FORCE_KEY);
+  } catch { /* storage blocked */ }
+  const local = localStore ? readLocalList(localStore) : { unreadable: false, items: [] };
+  let importFocus = false;
+  if (!readOnly && localStore && shouldOffer(localStore, local, force)) {
+    importFocus = force;
+    const panel = $('import-panel');
+    const view = describeImport({ local, plan, serverCount: items.length, household: household.name });
+    const go = $('import-go');
+    const plans = $('import-plans');
+    const importAlert = $('import-alert');
+    $('import-body').textContent = view.body;
+    if (view.unreadable) {
+      go.hidden = true;
+    } else {
+      go.textContent = view.button;
+      go.hidden = view.fit === 0;
+      if (view.limit) {
+        $('import-limit').textContent = view.limit;
+        $('import-limit').hidden = false;
+        plans.hidden = false;
+      }
+    }
+    panel.hidden = false;
+    const key = crypto && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `import-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    go.addEventListener('click', async () => {
+      importAlert.textContent = '';
+      let r;
+      try {
+        r = await api.request('POST', '/api/items/import', { items: view.items }, { 'Idempotency-Key': key });
+      } catch {
+        poller.reportOffline();
+        return;
+      }
+      if (r.status === 401) { sessionEnded(); return; }
+      if (r.status !== 201) {
+        importAlert.textContent = errorMessage(r.body && r.body.error ? r.body.error.code : 'server_error');
+        return;
+      }
+      setFlag(localStore, IMPORTED_KEY);
+      $('import-actions').hidden = true;
+      $('import-limit').hidden = true;
+      const done = $('import-done');
+      done.textContent = IMPORT.done(r.body.imported);
+      done.hidden = false;
+      $('import-remove').hidden = false;
+      done.focus();
+      etag = null;
+      const fresh = await api.request('GET', '/api/items').catch(() => null);
+      if (fresh && fresh.status === 200) {
+        etag = fresh.headers && typeof fresh.headers.get === 'function' ? fresh.headers.get('ETag') : null;
+        applyServerList(fresh.body, { quiet: true });
+      }
+    });
+    plans.addEventListener('click', () => navigate('/settings/plan'));
+    $('import-later').addEventListener('click', () => {
+      setFlag(localStore, DISMISSED_KEY);
+      panel.hidden = true;
+      h1.focus();
+    });
+    $('import-remove').addEventListener('click', () => {
+      removeLocalCopy(localStore);
+      $('import-remove').hidden = true;
+      const done = $('import-done');
+      done.textContent = IMPORT.removed;
+      done.focus();
+    });
+  }
+
   // ux.md J15.4: the owner of a Free household with extra members (count from GET /api/household; unknown = no note).
   if (plan === 'free' && household.role === 'owner') {
     api.request('GET', '/api/household').then((h) => {
@@ -393,6 +567,9 @@ export async function createPage({
   }
   if (drafts && drafts.edit && !readOnly && items.some((i) => i.id === drafts.edit.id)) {
     openEdit(drafts.edit.id, { name: drafts.edit.name, date: drafts.edit.date });
+  } else if (importFocus) {
+    $('import-h').setAttribute('tabindex', '-1');
+    $('import-h').focus();
   } else {
     h1.focus();
   }

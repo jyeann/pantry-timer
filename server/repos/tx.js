@@ -7,6 +7,8 @@
  * @returns {T}
  */
 export function transaction(db, fn) {
+  // Nested call (for example a stub billing event delivered inside account deletion, Rule 46): join the outer one.
+  if (db.isTransaction) return fn();
   db.exec('BEGIN IMMEDIATE');
   try {
     const out = fn();
