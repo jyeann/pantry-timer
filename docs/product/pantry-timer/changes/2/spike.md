@@ -10,7 +10,7 @@ Request used: `GET /api/v2/product/<code>.json?fields=code,product_name,brands,q
 | Known EAN-13 | 5449000000996 | HTTP 200, status 1, "Coca-Cola Original", 330 ml, 0.59 s |
 | Known EAN-13 | 3017620422003 | HTTP 200, status 1, "Nutella" |
 | UPC-A (12 digits) | 737628064502 | HTTP 200, `code` returned as 0737628064502 (13 digits): the server should normalise UPC-A to 13 digits |
-| Valid code, no such product | 8000000000003 | **HTTP 404**, status 0 "product not found" |
+| Unknown code (NOTE: 8000000000003 has an invalid check digit, so it was not a valid code; the browser would reject it before lookup. Use 8000000000002 as the valid-but-unknown fixture) | 8000000000003 | **HTTP 404**, status 0 "product not found"; OFF answers 404 for an unknown code whether or not the check digit is valid |
 | Invalid code | 0000000000017 | HTTP 200 with status 0 "no code or invalid code": so the server must validate first and treat status 0 as unknown whatever the HTTP code |
 | Product exists, name empty | 4000000000006 | HTTP 200, status 1, `product_name: ""`: must be treated as unknown |
 | Junk entry | 0123456789012 | status 1, "Peanut Butter Crunch": community data can be wrong; the person confirms the name before saving |

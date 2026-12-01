@@ -26,6 +26,7 @@ design-approved: not yet. spec-approved: not yet. accepted: not yet. Only the ow
 | step | agent | tokens |
 |---|---|---|
 | setup | lead (this session) | not reported by the harness |
+| discover+ux | general-purpose agent acting as product-scoper and ux-designer, opus [phase:discover][phase:ux][class:judgement] | 150.0k |
 
 ## Alignment answers from the owner (attended, 2026-12-01)
 | # | Question | Owner answer | Door |
@@ -52,3 +53,6 @@ Note: the first ask of question 3 was not answered; the owner said "reset and re
 | Lookup host + decoder pair | Confirmed: Open Food Facts (world.openfoodfacts.org) and vendored barcode-detector 3.2.5 on zxing-wasm 3.1.8 | one-way |
 | User-Agent contact | App name only, e.g. `PantryTimer/0.3 (local prototype)`; no personal contact. Add a real contact before any public launch | two-way |
 Still open for later: attribution line wording (new on-screen string, owner approves at the design-approved gate); the legal question whether a name cache counts as ODbL-derived (owner/legal call, not decided by an agent); provider rate limit not stated, so the server rate-limits and caches itself.
+
+## Discover and ux (2026-12-01)
+brief.md and ux.md written by an agent (journeys J24-J38, checks AC-J24..AC-J38, 30 new strings). LEAD checked: the agent's correction of the spike fixture is right (8000000000003 fails the check digit; 8000000000002 passes), spike.md fixed. Defaults the agent chose without owner input (owner may change at the gate): stay on the scan page after an add; duplicates warn but never block; read-only member's lookup refused by the server (403); full Free list hides both scan sections; rate-limit numbers are proposals for the architect. Open questions are listed in ux.md.
