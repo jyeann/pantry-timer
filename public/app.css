@@ -3,7 +3,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--color-surface);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w);min-height:100vh}
-h1,h2,h3,h4,p,label,li,a{margin:0;overflow-wrap:anywhere}
+h1,h2,h3,h4,p,label,li,a{margin:0;overflow-wrap:break-word}
 h1{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w);text-align:center}
 h2{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
 h3,h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:1.2;letter-spacing:var(--text-lead-ls);font-weight:var(--text-lead-w)}
@@ -149,6 +149,8 @@ main.flow>.testmode strong{font-weight:var(--weight-heading)}
 .items,ul.list,#list,.mails,.pending,.cards{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-sm)}
 .row,.item,#list li{background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--radius-control);display:grid;gap:var(--space-xs);padding:var(--space-sm) var(--space-md)}
 .row .name,.name{font-family:var(--font-sans);font-size:var(--text-body-size);font-weight:var(--weight-heading);overflow-wrap:anywhere}
+/* user-entered text may break anywhere (never truncated); interface text keeps whole words */
+#list .meta,.card-name,.card .meta,#household-name,.mail .to,.mail .subj,.mail h2,.pending li span{overflow-wrap:anywhere}
 #list li.editing .actions{margin-top:var(--space-xs)}
 .mail{display:grid;gap:var(--space-xs);align-content:start}
 .mail>*{margin:0}
@@ -158,8 +160,8 @@ main.flow>.testmode strong{font-weight:var(--weight-heading)}
 .mail pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}
 .mail ul{margin:0;padding:0;list-style:none}
 .mail a{display:inline-flex;align-items:center;min-height:var(--target)}
-.pending li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);overflow-wrap:anywhere}
-.card p{overflow-wrap:anywhere}
+.pending li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);overflow-wrap:break-word}
+.card p{overflow-wrap:break-word}
 .card-name{font-weight:var(--weight-heading)}
 ul.cards>li.card,.cards .card{padding:var(--space-sm) var(--space-md);display:grid;gap:var(--space-2xs)}
 .card .actions{margin-top:var(--space-xs)}
@@ -179,7 +181,7 @@ ul.cards>li.card,.cards .card{padding:var(--space-sm) var(--space-md);display:gr
 .members-table{width:100%;border-collapse:collapse}
 .members-table{display:none}
 .members-table th,.members-table td{text-align:left;vertical-align:top;padding:var(--space-sm);border-bottom:thin solid var(--color-hairline);overflow-wrap:normal}
-.members-table td:nth-child(2){overflow-wrap:anywhere}
+.members-table tbody th,.members-table td:nth-child(2){overflow-wrap:break-word}
 .members-table thead th{font-size:var(--text-ui-size);line-height:var(--text-ui-lh);font-weight:var(--text-ui-w);color:var(--color-text-muted)}
 .members-table tbody th{font-weight:var(--weight-heading)}
 .members-table .actions{gap:var(--space-xs)}
@@ -260,6 +262,8 @@ ul.cards>li.card>.actions{margin-top:var(--space-sm)}
 .import-panel .notice{box-shadow:none;padding:0}
 .toast{align-items:center}
 .toast .btn-quiet{flex:none}
+.toast:not([hidden]){position:sticky;bottom:var(--space-sm);z-index:5;box-shadow:var(--shadow-float);background:var(--color-card)}
+html:has(.toast:not([hidden])){scroll-padding-bottom:calc(var(--target) * 3)}
 #list li.item{background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--radius-control);display:grid;grid-template-columns:auto auto minmax(0,1fr);column-gap:var(--space-sm);row-gap:0;align-items:center;padding:var(--space-sm) var(--space-md)}
 #list li.item>.tape,#list li.item>.name,#list li.item>.meta,#list li.item>.actions,#list li.item>form{grid-column:1/-1}
 #list li.item>.tape{display:block;width:auto;max-width:none;padding:0;border-radius:0;background:none;color:var(--color-text-muted);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);font-weight:var(--text-ui-w)}

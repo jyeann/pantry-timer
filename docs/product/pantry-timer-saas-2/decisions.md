@@ -111,3 +111,14 @@ The owner said: "switching this project to dark run." Per ADR-0008 of claude-set
 | Font provenance | undocumented / record | recorded: Latin subsets (U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD, all layout features) of the Regular, Medium and SemiBold OTF files of Debian package fonts-inter 4.0+ds-1, made with fontTools subset, flavour woff2; licence text is the package copyright file with the SIL OFL 1.1 text | security review F-2 | LEAD | two-way |
 | Hidden-test folder | - | one builder command tried to list `.holdout-hidden/` and the permission check blocked it; the builder says it read nothing. The hidden tests then passed 4 of 4, so nothing was fitted to them | honesty about a near miss | LEAD | two-way |
 | Review-fix round | - | done: dialog scroll, duplicate and dead CSS, font preloads; 664 unit, 5 look tests and 4 hidden pass; full journeys re-run after | verified by LEAD | LEAD | two-way |
+
+## Phase 7 (QA), dark run
+Independent walk of all 23 journeys through the real UI at 375, 600, 768 and 1280 px (`qa.md`, 19 screenshots): no failed step. 0 CRITICAL, 1 HIGH, 2 MEDIUM, 10 LOW.
+
+| Decision | Options | Chosen | Why | Decided by | Door |
+|---|---|---|---|---|---|
+| Q-01 HIGH: Undo toast is off-screen on a long list | fix / escalate | fixed in the stylesheet (sticky at the bottom, DOM order kept as `ux.md` J6b requires); the old stylesheet had the same flaw | measured at 375 and 1280 px by the builder; journeys still pass | LEAD | two-way |
+| Q-03 MEDIUM: 'Househo/ld' breaks mid-word | fix / accept | fixed: ordinary text breaks only between words, user content still breaks anywhere. Side effect: a very long email in the members table at 600 px scrolls inside its box | `ux.md` needs hostile names to wrap; a message link must not split | LEAD | two-way |
+| Q-02 MEDIUM: no header nav or settings tabs as in the approved pictures | build / escalate | escalated (already logged under phase 4: new navigation is new behaviour) | not a restyle | LEAD | two-way |
+| Q-04 to Q-13 (LOW) | fix / log | logged in `qa.md`, not fixed: stale sign-in notice, pending invite after joining by link, reset clears both fields, '0 left on Free', outbox button order and doubled subject, plan card layout, password field width at 375, account menu shifts layout, item-not-found page style, reminders already On after upgrade. Most are behaviour that predates the restyle; each can be a change request | not a restyle | LEAD | two-way |
+| Ticket #11 (hitl): side-by-side walk | wait for the owner / an independent agent | independent agent did it; a manual walk by the owner is queued for `accepted` | dark run rule for hitl tickets | LEAD | two-way |
