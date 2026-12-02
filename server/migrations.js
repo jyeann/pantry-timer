@@ -160,7 +160,20 @@ CREATE INDEX audit_action_at ON audit_log (action, at);
 // Migration 2: an import replay returns the first result, so the batch keeps its version (design.md API import).
 const V2 = 'ALTER TABLE import_batches ADD COLUMN version INTEGER NOT NULL DEFAULT 0;';
 
-export const MIGRATIONS = Object.freeze([{ version: 1, sql: V1 }, { version: 2, sql: V2 }]);
+// Migration 3 (change 2): the shared barcode -> product name cache (design.md Data model, Rule 110, ADR-0011).
+// Nothing else is stored: no household, user, raw response or failure. Old code ignores the table (Rollback).
+const V3 = `
+CREATE TABLE product_names (
+  code TEXT PRIMARY KEY CHECK (length(code) IN (8, 13) AND code NOT GLOB '*[^0-9]*'),
+  name TEXT CHECK (name IS NULL OR length(name) BETWEEN 1 AND 100),
+  fetched_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+) STRICT;
+CREATE INDEX product_names_expires ON product_names (expires_at);
+CREATE INDEX product_names_fetched ON product_names (fetched_at);
+`;
+
+export const MIGRATIONS = Object.freeze([{ version: 1, sql: V1 }, { version: 2, sql: V2 }, { version: 3, sql: V3 }]);
 
 const CREATE_VERSIONS = 'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL) STRICT';
 const SELECT_VERSIONS = 'SELECT version FROM schema_migrations';

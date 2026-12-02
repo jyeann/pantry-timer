@@ -1,7 +1,8 @@
 // Request body limits and JSON parsing (design.md Rules 55, 94; Security notes "Input limits").
 import { HttpError } from './respond.js';
 
-export const BODY_LIMITS = Object.freeze({ default: 16 * 1024, import: 256 * 1024, webhook: 64 * 1024 });
+// lookup: change 2 Rule 105 / amended Rule 94 (POST /api/lookup carries only {"barcode": ...}).
+export const BODY_LIMITS = Object.freeze({ default: 16 * 1024, import: 256 * 1024, webhook: 64 * 1024, lookup: 1024 });
 
 /**
  * Read the raw body, refusing more than `limit` bytes with 413 before parsing (Rule 94).

@@ -1,0 +1,10 @@
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { chromium } from 'playwright';
+const types={'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.png':'image/png'};
+const srv=http.createServer((q,s)=>{const f=path.join('site',q.url==='/'?'index.html':q.url.split('?')[0]);fs.readFile(f,(e,b)=>{if(e){s.writeHead(404).end();return}s.writeHead(200,{'content-type':types[path.extname(f)]});s.end(b)})}).listen(0);
+const port=srv.address().port; const b=await chromium.launch(); const p=await b.newPage(); const ext=[];
+p.on('request',r=>{if(r.url().endsWith('.wasm'))console.log('wasm requested:',r.url());if(!r.url().startsWith(`http://127.0.0.1:${port}`)&&!r.url().startsWith('data:'))ext.push(r.url())});
+await p.goto(`http://127.0.0.1:${port}/`);
+console.log('native BarcodeDetector in this Chromium:', await p.evaluate(()=>typeof window.BarcodeDetector));
+for (const f of ['ean13','upca','ean8','qr']) console.log(f, JSON.stringify(await p.evaluate(x=>window.run(x),`/${f}.png`)));
+console.log('requests to other origins:', ext);
+await b.close(); srv.close();

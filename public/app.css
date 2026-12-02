@@ -298,3 +298,24 @@ html:has(.toast:not([hidden])){scroll-padding-bottom:calc(var(--target) * 3)}
   #list li.item>.actions{grid-column:4;grid-row:1/4;margin:0 0 0 var(--space-sm);flex-wrap:nowrap}
   #list li.editing{display:block}
 }
+.sync-line{color:var(--color-text-muted);font-size:var(--text-ui-size)}
+.btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);min-height:var(--target);min-width:var(--target);padding:var(--space-xs) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);font-weight:var(--weight-heading);background:var(--color-card);color:var(--color-text);border:thin solid var(--color-text-muted);border-radius:var(--radius-full);cursor:pointer}
+.full{width:100%}
+.preview{display:block;width:100%;max-width:100%;height:auto;margin:var(--space-sm) 0;background:var(--color-text);border-radius:var(--radius-control)}
+.preview[hidden],.scan-link[hidden]{display:none}
+/* The decorative aiming frame (aria-hidden) over the live preview. */
+.cam{position:relative}
+.cam .preview{margin:var(--space-sm) 0}
+.cam .aim{position:absolute;left:15%;right:15%;top:30%;bottom:30%;pointer-events:none}
+.cam .preview[hidden]+.aim{display:none}
+.aim i{position:absolute;width:var(--space-lg);height:var(--space-lg);border:var(--space-2xs) solid var(--color-card);filter:drop-shadow(0 0 var(--space-2xs) var(--color-text))}
+.aim i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+.aim i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.aim i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+.aim i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.aim b{position:absolute;left:6%;right:6%;top:50%;height:var(--space-2xs);background:var(--color-accent);outline:thin solid var(--color-text);animation:aim-line 2s ease-in-out infinite alternate}
+#retry-lookup{margin-bottom:var(--space-sm)}
+@keyframes aim-line{from{top:12%}to{top:88%}}
+.add[aria-disabled="true"]{opacity:.6;cursor:not-allowed}
+.scan-link{margin:var(--space-2xs) 0 var(--space-xs)}
+.scan-link a{min-height:var(--target);display:inline-flex;align-items:center}

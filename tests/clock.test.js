@@ -64,3 +64,37 @@ test('toIso formats an instant as ISO UTC with milliseconds (Rule 36)', () => {
   assert.equal(toIso(Date.parse(T0)), T0);
   assert.equal(toIso(new Date(T0)), T0);
 });
+
+// ---------- change 2: monotonicMs (design.md C12, Rule 112) ----------
+import { monotonicMs } from '../server/clock.js';
+
+test('monotonicMs is real elapsed time and never goes backwards', async () => {
+  const a = monotonicMs();
+  await new Promise((r) => setTimeout(r, 25));
+  const b = monotonicMs();
+  assert.equal(typeof a, 'number');
+  assert.ok(b >= a + 20, `${b - a} ms elapsed`);
+  assert.ok(b - a < 5000);
+});
+
+test('clock.monotonicMs is not pinned by PT_NOW and not moved by advanceBy or advanceTo (C12)', async () => {
+  const clock = createClock({ fixed: T0, allowOffset: true });
+  const a = clock.monotonicMs();
+  clock.advanceBy(3_600_000);
+  clock.advanceTo('2030-01-01T00:00:00.000Z');
+  const b = clock.monotonicMs();
+  assert.ok(b >= a && b - a < 1000, `moved ${b - a} ms after a one-hour advance`);
+  await new Promise((r) => setTimeout(r, 25));
+  const c = clock.monotonicMs();
+  assert.ok(c >= b + 20, 'keeps running while the clock is pinned');
+  assert.equal(clock.nowIso(), '2030-01-01T00:00:00.000Z');
+});
+
+test('clock.monotonicMs follows an injected monotonic source', () => {
+  let m = 100;
+  const clock = createClock({ fixed: T0, allowOffset: true, monotonic: () => m });
+  assert.equal(clock.monotonicMs(), 100);
+  m = 1100;
+  clock.advanceBy(-5_000_000);
+  assert.equal(clock.monotonicMs(), 1100);
+});

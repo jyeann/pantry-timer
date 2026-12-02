@@ -31,6 +31,63 @@ wording and the API are unchanged.
   See `docs/product/pantry-timer-saas-2/reviews.md` and `qa.md`.
 - The gate for this run skipped `accepted` (dark run); it was never approved.
 
+Barcode scanner (issue #2): scan a product's barcode or type its number, and the name is filled in. You still
+type the expiry date and press "Add item". The app still runs only on your own machine.
+
+### Added
+
+- A "Scan a barcode" page at `/app/scan`, linked from the list. Typing the number (EAN-13, EAN-8 or UPC-A)
+  always works; "Start camera" reads the barcode with the camera where the browser allows it.
+- Product names from Open Food Facts (world.openfoodfacts.org, data under the Open Database License), looked
+  up by our server through a new `POST /api/lookup`. No camera picture leaves the device: only the barcode
+  number is sent, with the User-Agent
+  `PantryTimer/0.3 (local prototype)`. The page always shows "Product data from Open Food Facts".
+- A shared name cache, the new table `product_names` (migration 3): found names for 30 days, "not found" for
+  1 day, failures not kept, at most 10,000 rows. To forget a wrong name, delete its row (or all rows) from
+  `product_names` in `.data/pantry-timer.db`.
+- Limits: 20 lookups per person and 40 per household per minute; to Open Food Facts about 1 a second with
+  bursts of 5, at most 4 at a time, and a pause after 429 or 503 answers or three failures in a row.
+- `PT_LOOKUP=off` stops all lookups (no outside request, cache not read or written); the person types the name.
+  `PT_LOOKUP_BASE_URL` points the server at a local stand-in, in test mode only.
+- The first third-party code: a browser barcode decoder committed in `vendor/` (barcode-detector 3.2.5 and
+  zxing-wasm 3.1.8, MIT; the WebAssembly part includes zxing-cpp, Apache-2.0), served from our own server,
+  loaded only after "Start camera" when the browser has no built-in detector, pinned by sha256 and
+  Subresource Integrity. Notices in `vendor/THIRD-PARTY-NOTICES.txt`, also served at
+  `/vendor/THIRD-PARTY-NOTICES.txt` and linked from no page. Still no npm runtime dependencies.
+- After an add on the scan page, "Undo" removes the item again. A name already on the list gets a warning
+  but can still be added. Plan limits and read-only members work as on `/app`.
+
+### Changed
+
+- `/app/scan` alone may use the camera and WebAssembly (its own Content-Security-Policy with
+  `'wasm-unsafe-eval'` and `Permissions-Policy: camera=(self)`). Every other response keeps the 0.2.0 headers.
+- The sign-in `next` address accepts `/app/scan`.
+- The add path of `/app` moved into a shared module; `/app` behaves as before.
+- `package.json` version is now 0.3.0 (it still said 0.1.0 in 0.2.0), matching the lookup User-Agent.
+- `npm run test:acceptance` runs change 1 and change 2 journeys (`acceptance/change-*/`).
+- The four base modules (`src/dates.js`, `src/status.js`, `src/items.js`, `src/storage.js`) are unchanged.
+
+### Not done
+
+- No expiry date from the barcode; no quantities, brands, photos or stored barcodes on items; no paid
+  product database.
+- No camera scanning on phones: the camera needs HTTPS or localhost, and the app listens on 127.0.0.1 only.
+- No link to the third-party notices from any page.
+- No on-screen text saying lookups are switched off: with `PT_LOOKUP=off` the page says the lookup failed.
+
+### Known limits
+
+- Scanning with a camera works on a laptop or desktop webcam only: phones cannot reach a server on 127.0.0.1, and cameras need HTTPS or localhost.
+- To forget a wrong product name, delete its row from the `product_names` table (or all rows) in `.data/pantry-timer.db`.
+- Live decoding is proven only with Chromium's fake camera; real phones, real webcams and iOS Safari are not verified.
+- Open Food Facts publishes no rate limit we could verify, and its names can be wrong or junk.
+- Whether the shared name cache is acceptable under the ODbL (share-alike) is a legal question for the owner
+  and is still OPEN. `PT_LOOKUP=off` stops all lookups until it is answered.
+- Behind an HTTP proxy the server's lookups fail and the person types the name.
+- Tabs and line breaks in a looked-up name are removed before spaces are collapsed ("Peanut" + tab +
+  "noodles" becomes "Peanutnoodles").
+- The wording and the limits are drafts, not yet approved by the owner.
+
 ## 0.2.0 - 2026-12-01
 
 Pantry Timer becomes a local SaaS prototype: a shared household pantry list with accounts. It runs

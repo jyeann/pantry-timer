@@ -13,7 +13,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-'));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const TABLES = ['audit_log', 'billing_events', 'checkout_sessions', 'households', 'import_batches', 'invites', 'items',
-  'memberships', 'reminder_sends', 'schema_migrations', 'sessions', 'subscriptions', 'tokens', 'users'];
+  'memberships', 'product_names', 'reminder_sends', 'schema_migrations', 'sessions', 'subscriptions', 'tokens', 'users'];
 
 function tables(db) {
   return db.prepare("SELECT name, sql FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
@@ -129,5 +129,62 @@ test('item ids are never reused (AUTOINCREMENT)', () => {
   db.prepare('DELETE FROM items WHERE id = ?').run(first);
   const second = ins.run(hid, 'B', '2026-06-20', T0, T0).lastInsertRowid;
   assert.ok(second > first);
+  db.close();
+});
+
+// ---------- change 2: migration 3, product_names (design.md Data model, Rule 110) ----------
+
+test('migration 3 creates product_names STRICT with its two indexes', () => {
+  const db = openDatabase(':memory:', { nowIso: () => T0 });
+  assert.equal(MIGRATIONS.at(-1).version, 3);
+  const cols = db.prepare('PRAGMA table_info(product_names)').all().map((c) => [c.name, c.type, c.notnull, c.pk]);
+  assert.deepEqual(cols, [['code', 'TEXT', 1, 1], ['name', 'TEXT', 0, 0], ['fetched_at', 'TEXT', 1, 0], ['expires_at', 'TEXT', 1, 0]]);
+  const idx = db.prepare("SELECT name, sql FROM sqlite_schema WHERE type = 'index' AND tbl_name = 'product_names' AND sql IS NOT NULL ORDER BY name").all();
+  assert.deepEqual(idx.map((r) => r.name), ['product_names_expires', 'product_names_fetched']);
+  assert.match(idx[0].sql, /\(expires_at\)/);
+  assert.match(idx[1].sql, /\(fetched_at\)/);
+  db.close();
+});
+
+test('product_names CHECKs: code is 8 or 13 ASCII digits, name NULL or 1 to 100 characters', () => {
+  const db = openDatabase(':memory:', { nowIso: () => T0 });
+  const ins = db.prepare('INSERT INTO product_names (code, name, fetched_at, expires_at) VALUES (?, ?, ?, ?)');
+  ins.run('5449000000996', 'Coca-Cola Original', T0, T0);
+  ins.run('96385074', null, T0, T0);
+  ins.run('4006381333931', 'x'.repeat(100), T0, T0);
+  ins.run('4000000000006', '\u{1F600}'.repeat(100), T0, T0);
+  for (const code of ['737628064502', '1234567', '12345678901234', '', '5449000000a96', '544900000099 ', '٩٦٣٨٥٠٧٤', '9638507.']) {
+    assert.throws(() => ins.run(code, 'N', T0, T0), /CHECK/, JSON.stringify(code));
+  }
+  assert.throws(() => ins.run('0737628064502', '', T0, T0), /CHECK/);
+  assert.throws(() => ins.run('0737628064502', 'x'.repeat(101), T0, T0), /CHECK/);
+  assert.throws(() => ins.run('0737628064502', 'N', null, T0), /NOT NULL/);
+  assert.throws(() => ins.run('0737628064502', 'N', T0, null), /NOT NULL/);
+  assert.throws(() => ins.run(null, 'N', T0, T0), /NOT NULL/);
+  assert.throws(() => ins.run('5449000000996', 'Again', T0, T0), /UNIQUE|PRIMARY/);
+  db.close();
+});
+
+test('migration 3 applies on a change-1 database and keeps its data', () => {
+  const file = path.join(dir, 'change1.db');
+  const old = new DatabaseSync(file);
+  assert.deepEqual(migrate(old, T0, MIGRATIONS.filter((m) => m.version <= 2)), [1, 2]);
+  const hid = insertHousehold(old, 'Old home');
+  old.prepare('INSERT INTO items (household_id, name, expiry, created_at, updated_at) VALUES (?, ?, ?, ?, ?)').run(hid, 'Milk', '2026-07-01', T0, T0);
+  old.close();
+  const later = '2026-12-01T10:00:00.000Z';
+  const db = openDatabase(file, { nowIso: () => later });
+  const applied = db.prepare('SELECT version, applied_at FROM schema_migrations ORDER BY version').all().map((r) => [r.version, r.applied_at]);
+  assert.deepEqual(applied, [[1, T0], [2, T0], [3, later]]);
+  assert.equal(db.prepare('SELECT name FROM items').get().name, 'Milk');
+  assert.equal(db.prepare('SELECT count(*) AS n FROM product_names').get().n, 0);
+  db.close();
+});
+
+test('code that knows only migrations 1 and 2 ignores product_names (Rollback)', () => {
+  const file = path.join(dir, 'rollback.db');
+  openDatabase(file, { nowIso: () => T0 }).close();
+  const db = new DatabaseSync(file);
+  assert.deepEqual(migrate(db, T0, MIGRATIONS.filter((m) => m.version <= 2)), []);
   db.close();
 });

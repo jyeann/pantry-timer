@@ -14,6 +14,24 @@ export const SECURITY_HEADERS = Object.freeze({
   'Cache-Control': 'no-store',
 });
 
+/** /app/scan page only (design.md Rule 118, ADR-0014): the global CSP plus 'wasm-unsafe-eval' in script-src. */
+export const SCAN_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; manifest-src 'none'";
+/** /app/scan page only (Rule 118): the camera for this document; everything else stays off. */
+export const SCAN_PERMISSIONS_POLICY = 'camera=(self), microphone=(), geolocation=(), payment=()';
+
+const PAGE_HEADERS = Object.freeze({
+  'app-scan': Object.freeze({ 'Content-Security-Policy': SCAN_CSP, 'Permissions-Policy': SCAN_PERMISSIONS_POLICY }),
+});
+
+/**
+ * Header overrides for a page answered with status 200 (Rule 118); {} for every page but app-scan.
+ * @param {string | undefined} page
+ * @returns {Record<string, string>}
+ */
+export function pageHeaders(page) {
+  return typeof page === 'string' && Object.hasOwn(PAGE_HEADERS, page) ? { ...PAGE_HEADERS[page] } : {};
+}
+
 /** @param {import('node:http').ServerResponse} res */
 export function applySecurityHeaders(res) {
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);

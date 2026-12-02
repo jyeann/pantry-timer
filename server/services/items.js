@@ -76,6 +76,11 @@ export function createItemService({ db, clock }) {
   }
 
   return {
+    /**
+     * Membership then write permission, exactly as POST /api/items: 403 no_household, 403 read_only (Rule 68).
+     * Shared with POST /api/lookup (change 2 Rule 106, ticket T8). @returns the viewer context
+     */
+    writerOf: writer,
     /** GET /api/items (Rule 43). */
     list(userId) {
       const v = viewer(userId);

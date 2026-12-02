@@ -10,11 +10,11 @@ import { createClock } from './clock.js';
 import { openDatabase } from './db.js';
 import { createLogger } from './log.js';
 import { createRouter } from './http/router.js';
-import { applySecurityHeaders, isAllowedHost, isSameOrigin, allowedOrigins } from './http/security.js';
+import { applySecurityHeaders, isAllowedHost, isSameOrigin, allowedOrigins, pageHeaders } from './http/security.js';
 import { BODY_LIMITS, readBody, parseJsonObject } from './http/body.js';
 import { HttpError, sendJson, sendError, sendBuffer, sendRedirect, errorBody } from './http/respond.js';
 import { resolvePage, NOT_FOUND } from './http/pages.js';
-import { buildStaticTable, TYPES } from './http/static.js';
+import { buildStaticTable, loadVendorFiles, TYPES } from './http/static.js';
 import { registerTestRoutes } from './http/test-routes.js';
 import { registerDevRoutes } from './http/dev-routes.js';
 import { registerAccountRoutes } from './http/account-routes.js';
@@ -36,6 +36,10 @@ import { createSettingsService } from './services/account-settings.js';
 import { createReminderService } from './services/reminders.js';
 import { createExportService } from './services/export.js';
 import { createUserRepo } from './repos/users.js';
+import { createProductNameRepo } from './repos/product-names.js';
+import { createOffClient } from './lookup/off-client.js';
+import { createLookupService } from './services/lookup.js';
+import { registerLookupRoutes } from './http/lookup-routes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAX_URL_LENGTH = 2048;
@@ -54,6 +58,7 @@ function envFromOptions(options) {
   set('PT_OUTBOX_PATH', options.outboxPath);
   set('PT_NOW', options.now);
   set('PT_BILLING_WEBHOOK_SECRET', options.webhookSecret);
+  set('PT_LOOKUP_BASE_URL', options.lookupBaseUrl); // Rule 115: honoured only in test mode (config.js)
   if (options.scheduler !== undefined) env.PT_SCHEDULER = options.scheduler ? 'on' : 'off';
   return env;
 }
@@ -74,7 +79,7 @@ function listen(server, port) {
 
 /**
  * @param {{env?: string, port?: number, dbPath?: string, outboxPath?: string, now?: string | Date, scheduler?: boolean,
- *   webhookSecret?: string, log?: (line: string) => void, timers?: {setInterval: Function, clearInterval: Function}}} [options]
+ *   webhookSecret?: string, lookupBaseUrl?: string, log?: (line: string) => void, timers?: {setInterval: Function, clearInterval: Function}}} [options]
  *   webhookSecret: defaults to PT_BILLING_WEBHOOK_SECRET, random in development and test when unset (Rule 100).
  * @returns {Promise<{server: http.Server, url: string, origin: string, db: import('node:sqlite').DatabaseSync,
  *   clock: ReturnType<typeof createClock>, config: object, router: ReturnType<typeof createRouter>, pageHooks: object, close: () => Promise<void>}>}
@@ -85,7 +90,9 @@ export async function startServer(options = {}) {
   const clock = createClock({ fixed: config.now, allowOffset: !production });
   const write = options.log ?? (config.mode === 'test' ? null : (line) => process.stdout.write(`${line}\n`));
   const log = createLogger({ write, production, clock });
+  if (config.lookupBaseUrlIgnored) log.warn('PT_LOOKUP_BASE_URL ignored outside test'); // Rule 115, once at start
   const statics = buildStaticTable(ROOT, { production });
+  const vendor = loadVendorFiles(path.join(ROOT, 'vendor')); // Rule 117: read once; a missing file stops start-up
   const db = openDatabase(config.dbPath, { nowIso: clock.nowIso });
 
   const sessions = createSessionStore({ db, clock });
@@ -104,18 +111,31 @@ export async function startServer(options = {}) {
   const limiters = [...account.limiters, ...household.limiters, ...settings.limiters];
   const reminders = createReminderService({ db, clock, tokens, outbox, origin: () => ctx.origin });
   const exporter = createExportService({ items, users: createUserRepo(db), clock });
-  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of limiters) l.purge(); }, () => tokens.purgeDead(), () => sessions.purgeDead()], log });
+  // Change 2: the shared name cache, the upstream client and the lookup service (Rules 105 to 116). Test mode without a
+  // base URL has no upstream at all (null). PT_LOOKUP=off is config.lookupEnabled false (Rule 114).
+  const productNames = createProductNameRepo(db, { log });
+  const upstream = config.lookupBaseUrl === null ? null : createOffClient({ baseUrl: config.lookupBaseUrl });
+  const lookup = createLookupService({
+    db, clock, log, items, upstream, enabled: config.lookupEnabled, names: productNames, monotonicMs: clock.monotonicMs,
+  });
+  // review-round-1.md F14: lookup.purge() purges the two lookup limiters (and the cache), so the limiter task covers the
+  // others only and each limiter is purged once per tick. All of them are counted by rateLimitKeyCount (Rule 111).
+  const tickLimiters = [...limiters];
+  limiters.push(...lookup.limiters);
+  const scheduler = createScheduler({ timers: options.timers, tasks: [() => billing.tick(), () => reminders.run({ scheduled: true }), () => { for (const l of tickLimiters) l.purge(); }, () => tokens.purgeDead(), () => sessions.purgeDead(), () => lookup.purge()], log });
 
   const router = createRouter();
   registerAccountRoutes(router, { account, settings, production });
   registerItemRoutes(router, { items, exporter });
   registerBillingRoutes(router, { billing, events });
   registerHouseholdRoutes(router, { household });
+  registerLookupRoutes(router, { lookup });
   if (config.devRoutes) registerDevRoutes(router, { outbox, billing, sessions, reminders, production });
   if (config.testRoutes) registerTestRoutes(router, { clock, db });
 
   const ctx = {
-    config, clock, db, log, router, statics, production, port: 0, origin: '', sessions, account, items, outbox,
+    config, clock, db, log, router, statics, vendor, production, port: 0, origin: '', sessions, account, items, outbox,
+    productNames, upstream, lookup,
     pageHooks: { beforePage: null },
   };
 
@@ -155,6 +175,8 @@ export async function startServer(options = {}) {
 
 function sendPage(ctx, res, name, status) {
   const body = ctx.statics.pages.get(name) ?? Buffer.from('Not found');
+  // Rule 118: only a page answered with 200 may carry page-scoped headers (today: /app/scan).
+  if (status === 200) for (const [k, v] of Object.entries(pageHeaders(name))) res.setHeader(k, v);
   sendBuffer(res, status, body, TYPES.html);
 }
 
@@ -199,6 +221,12 @@ function handlePage(ctx, req, res, url, state) {
   const { pathname } = url;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     sendPage(ctx, res, NOT_FOUND.page, 404);
+    return;
+  }
+  const vendored = ctx.vendor.get(pathname);
+  if (vendored) {
+    state.route = '/vendor/*'; // Rule 117: global headers, GET and HEAD only
+    sendBuffer(res, 200, vendored.body, vendored.type);
     return;
   }
   const asset = ctx.statics.assets.get(pathname);
