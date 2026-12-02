@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Outbox · Pantry Timer</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="preload" href="/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
 <script type="module" src="/src/client/pages/outbox.js"></script>
 </head>
@@ -12,12 +15,12 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
 <!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
-<a class="word" href="/">Pantry Timer</a>
+<a class="word" href="/"><span class="mark" aria-hidden="true"></span>Pantry Timer</a>
 </header>
-<main id="main" tabindex="-1">
-<p class="banner">Dev only. These emails were not sent. Passwords are never shown here.</p>
+<main id="main" class="flow" tabindex="-1">
+<p class="banner strong">Dev only. These emails were not sent. Passwords are never shown here.</p>
 <h1 tabindex="-1">Outbox</h1>
-<p class="actions"><button id="clear" class="btn-quiet" type="button">Clear outbox</button><button id="advance" class="btn-quiet" type="button">Advance clock to plan end</button><button id="remind" class="btn-quiet" type="button">Run reminder job now</button></p>
+<p class="actions"><button id="clear" class="btn-quiet" type="button">Clear outbox</button><button id="advance" class="btn-quiet" type="button">Advance clock to plan end</button><button id="remind" class="btn" type="button">Run reminder job now</button></p>
 <p id="dev-result" class="notice" hidden></p>
 <p id="empty" class="empty" hidden>No emails yet.</p>
 <ul id="messages" class="mails" hidden></ul>

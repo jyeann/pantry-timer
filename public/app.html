@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your list · Pantry Timer</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="preload" href="/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
 <script type="module" src="/src/client/pages/app.js"></script>
 </head>
@@ -12,14 +15,14 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
 <!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
-<a class="word" href="/app">Pantry Timer</a>
+<a class="word" href="/app"><span class="mark" aria-hidden="true"></span>Pantry Timer</a>
 <nav aria-label="Main" id="account"></nav>
 </header>
 <main id="main" tabindex="-1">
 <div id="welcome" class="banner closable" hidden><p id="welcome-text"></p><button id="welcome-close" class="btn-quiet" type="button">Close</button></div>
 <div id="offline" class="banner" role="alert" hidden><p id="offline-text"></p><button id="retry" class="btn-quiet" type="button">Try again</button></div>
 <h1 id="household" tabindex="-1">Your list</h1>
-<p id="counter" class="counter"></p>
+<p id="counter" class="counter lede"></p>
 <p id="limit-warning" class="warn" hidden></p>
 <p id="extra-members" class="notice" hidden></p>
 <p id="invite-invalid" class="warn" hidden></p>
@@ -32,12 +35,12 @@
 <button id="import-remove" class="btn-quiet" type="button" hidden>Remove the copy in this browser</button>
 <div id="import-alert" role="alert" class="alert"></div>
 </section>
-<form id="add-form" aria-labelledby="fh" novalidate>
+<form id="add-form" class="addcard" aria-labelledby="fh" novalidate>
 <h2 id="fh">Add an item</h2>
-<div class="row">
+<div class="addrow">
 <div class="field"><label for="name">Name</label><input id="name" maxlength="100" placeholder="e.g. Milk" autocomplete="off"><p id="name-error" class="field-error" hidden>Enter a name for the item.</p></div>
 <div class="field"><label for="date">Expiry date</label><input id="date" type="date"><p id="date-error" class="field-error" hidden>Choose an expiry date.</p></div>
-<div class="field"><button id="add-button" class="add" type="submit">Add item</button></div>
+<div class="field add-field"><button id="add-button" class="add" type="submit">Add item</button></div>
 </div>
 <p id="add-paused" class="notice" hidden>Adding is paused until the server is back.</p>
 <p id="add-error" class="err" hidden></p>
@@ -51,7 +54,7 @@
 <p id="list-message" class="warn" hidden></p>
 <div id="list-alert" role="alert" class="alert"></div>
 <ul id="list" role="list" hidden></ul>
-<div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn" type="button">Undo</button></div>
+<div id="toast" class="toast" hidden><p id="toast-text"></p><button id="undo" class="btn-quiet" type="button">Undo</button></div>
 </section>
 <p id="note" class="note">Your list is saved on this Pantry Timer server and shared with your household.</p>
 <p id="sync-line" class="sync-line"></p>

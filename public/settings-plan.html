@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plan and billing · Pantry Timer</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="preload" href="/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
 <script type="module" src="/src/client/pages/settings-plan.js"></script>
 </head>
@@ -12,17 +15,19 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
 <!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
-<a class="word" href="/app">Pantry Timer</a>
+<a class="word" href="/app"><span class="mark" aria-hidden="true"></span>Pantry Timer</a>
 <nav aria-label="Main" id="account"></nav>
 </header>
 <main id="main" tabindex="-1">
 <div id="notice" class="banner closable" hidden><p id="notice-text"></p><button id="notice-close" class="btn-quiet" type="button">Close</button></div>
 <h1 id="title" tabindex="-1">Plan and billing</h1>
 <p class="back"><a href="/app">Back to the list</a></p>
+<div class="card big pad stack">
 <p id="current" class="plan-current"></p>
 <p id="extra" class="warn" hidden></p>
 <div id="actions" class="actions"></div>
 <p id="note" class="notice" hidden></p>
+</div>
 <div id="error" role="alert" class="alert"></div>
 <h2 id="plans">Plans</h2>
 <div class="plans">

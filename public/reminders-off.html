@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reminders · Pantry Timer</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="preload" href="/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
 <script type="module" src="/src/client/pages/reminders-off.js"></script>
 </head>
@@ -12,14 +15,16 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
 <!--dev--><p class="devbar"><a href="/dev/outbox">Dev build: emails go to the Outbox</a></p><!--/dev-->
-<a class="word" href="/">Pantry Timer</a>
+<a class="word" href="/"><span class="mark" aria-hidden="true"></span>Pantry Timer</a>
 <nav aria-label="Main" id="account"></nav>
 </header>
 <main id="main" tabindex="-1">
 <h1 id="title" tabindex="-1">Reminders</h1>
+<div class="card big pad stack">
 <p id="working">Turning reminders off...</p>
 <p id="done" class="notice" hidden></p>
 <div id="error" role="alert" class="alert"></div>
+</div>
 </main>
 <footer><a href="/terms">Terms (draft)</a><a href="/privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tb">TEST BUILD</span></footer>
 <div role="status" id="status" class="sr"></div>

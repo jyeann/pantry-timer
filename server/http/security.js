@@ -1,6 +1,6 @@
 // Security headers, Host allowlist and Origin check (design.md Rules 32, 55, 93; Security notes).
 
-export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; manifest-src 'none'";
+export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; manifest-src 'none'";
 
 /** Sent on every response (Rule 93). */
 export const SECURITY_HEADERS = Object.freeze({

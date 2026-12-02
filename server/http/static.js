@@ -7,6 +7,7 @@ export const TYPES = Object.freeze({
   html: 'text/html; charset=utf-8',
   css: 'text/css; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
+  woff2: 'font/woff2',
 });
 
 /** Remove `<!--dev-->...<!--/dev-->` blocks (the dev bar) for production (Rule 96). */
@@ -44,6 +45,16 @@ export function buildStaticTable(root, { production }) {
   }
   const css = path.join(publicDir, 'app.css');
   if (fs.existsSync(css)) assets.set('/app.css', { type: TYPES.css, body: fs.readFileSync(css) });
+  const tokens = path.join(publicDir, 'tokens.css');
+  if (fs.existsSync(tokens)) assets.set('/tokens.css', { type: TYPES.css, body: fs.readFileSync(tokens) });
+  const fontsDir = path.join(publicDir, 'fonts');
+  if (fs.existsSync(fontsDir)) {
+    for (const e of fs.readdirSync(fontsDir, { withFileTypes: true })) {
+      if (e.isFile() && !e.name.startsWith('.') && e.name.endsWith('.woff2')) {
+        assets.set('/fonts/' + e.name, { type: TYPES.woff2, body: fs.readFileSync(path.join(fontsDir, e.name)) });
+      }
+    }
+  }
   const srcDir = path.join(root, 'src');
   for (const file of jsFilesUnder(srcDir)) {
     const urlPath = '/src/' + path.relative(srcDir, file).split(path.sep).join('/');

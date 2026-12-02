@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-look="b">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Household list, look B - Pantry Timer</title>
+<style>
+:root{
+  --color-surface:#FBFAF8;
+  --color-text:#030303;
+  --color-card:#FFFFFF;
+  --color-accent:#4B73FF;
+  --color-brand-pink:#FF66F4;
+  --color-brand-red:#FF0178;
+  --space-xs:6px;
+  --space-sm:10px;
+  --space-md:24px;
+  --radius-sm:0.5px;
+  --radius-md:2.4px;
+  --radius-lg:4px;
+  --radius-full:9999px;
+  --weight-heading:600;
+  --weight-ui:480;
+  --weight-body:400;
+  --text-heading-1-size:52px;
+  --text-heading-1-lh:1;
+  --text-heading-1-ls:-2.08px;
+  --text-heading-1-w:600;
+  --text-heading-2-size:44px;
+  --text-heading-2-lh:1.2;
+  --text-heading-2-ls:-1.76px;
+  --text-heading-2-w:600;
+  --text-heading-3-size:30px;
+  --text-heading-3-lh:1.16;
+  --text-heading-3-ls:-0.9px;
+  --text-heading-3-w:600;
+  --text-lead-size:22.368px;
+  --text-lead-lh:1;
+  --text-lead-ls:-0.8947px;
+  --text-lead-w:600;
+  --text-body-size:16px;
+  --text-body-lh:1.5;
+  --text-body-ls:0;
+  --text-body-w:400;
+  --text-ui-size:14px;
+  --text-ui-lh:1.5;
+  --text-ui-ls:0;
+  --text-ui-w:480;
+  --text-caption-size:11px;
+  --text-caption-lh:1.73;
+  --text-caption-ls:-0.1094px;
+  --text-caption-w:400;
+  --shadow-card:0 4px 6px -2px oklch(0 0 0 / 0.02), 0 2px 3px -1px oklch(0 0 0 / 0.03), 0 0 0 0.5px oklch(0 0 0 / 0.08), inset 0 1px 0 0 oklch(1 0 0);
+  --font-sans:Inter, ui-sans-serif, system-ui;
+  --radius-card:var(--space-md);
+  --radius-control:var(--space-sm);
+  --space-2xs:calc(var(--space-xs) / 2);
+  --space-lg:calc(var(--space-md) * 2);
+  --target:calc(var(--space-md) + var(--space-sm) * 2);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--color-surface);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w);min-height:100vh}
+h1,h2,h3,p{margin:0}
+h1{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
+h2{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
+h3{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(--text-lead-lh);letter-spacing:var(--text-lead-ls);font-weight:var(--text-lead-w);line-height:1.2}
+a{color:var(--color-text);text-decoration:underline;text-decoration-color:var(--color-accent);text-decoration-thickness:var(--space-2xs);text-underline-offset:var(--space-2xs);font-weight:var(--weight-ui)}
+.sr-only{position:absolute;width:0;height:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:var(--space-sm);top:var(--space-sm);z-index:3;padding:var(--space-xs) var(--space-md);background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--radius-full);transform:translateY(-300%)}
+.skip:focus{transform:none}
+:focus{outline:none}
+:focus-visible,input[type=date]:focus-within,.is-focus{outline:medium solid var(--color-accent);outline-offset:var(--space-2xs)}
+.brandbar{height:var(--space-xs);background:linear-gradient(90deg,var(--color-brand-pink),var(--color-brand-red))}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) var(--space-sm);max-width:76ch;margin:0 auto}
+.wordmark{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading);font-size:var(--text-lead-size);letter-spacing:var(--text-lead-ls)}
+.nav{display:flex;gap:var(--space-sm);align-items:center}
+.nav a{display:inline-flex;align-items:center;min-height:var(--target)}
+main{max-width:76ch;margin:0 auto;padding:var(--space-sm) var(--space-sm) var(--space-lg);display:grid;gap:var(--space-lg)}
+.card{background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--radius-card)}
+.pad{padding:var(--space-md)}
+.stack{display:grid;gap:var(--space-sm)}
+.stack-lg{display:grid;gap:var(--space-md)}
+.hero{position:relative;display:grid;gap:var(--space-xs)}
+.hero .lede{font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w)}
+.rule{width:calc(var(--space-md) * 3);height:var(--space-xs);border-radius:var(--radius-full);background:linear-gradient(90deg,var(--color-brand-pink),var(--color-brand-red))}
+.glow{display:none;position:absolute;inset:calc(var(--space-lg) * -1) 0 auto auto;width:calc(var(--space-lg) * 4);height:calc(var(--space-lg) * 3);background:radial-gradient(closest-side,var(--color-brand-pink),transparent);opacity:.25;z-index:-1;pointer-events:none}
+label,.lbl{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);display:block;margin-bottom:var(--space-xs)}
+.hint{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--text-body-w)}
+input[type=text],input[type=email],input[type=password],input[type=date]{display:block;width:100%;min-height:var(--target);padding:var(--space-xs) var(--space-sm);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w);color:var(--color-text);background:var(--color-card);border:thin solid var(--color-text);border-radius:var(--radius-control);box-shadow:var(--shadow-card)}
+input[aria-invalid=true]{border:thick solid var(--color-text)}
+input:disabled,button:disabled{opacity:.5;cursor:not-allowed}
+.check{display:flex;gap:var(--space-sm);align-items:flex-start}
+.check input{width:var(--space-md);height:var(--space-md);flex:none;margin:var(--space-2xs) 0 0;accent-color:var(--color-text)}
+.check label{margin:0;min-height:var(--target);display:flex;align-items:center;font-weight:var(--text-body-w);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);min-height:var(--target);padding:var(--space-xs) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);color:var(--color-text);background:var(--color-card);border:thin solid var(--color-text);border-radius:var(--radius-full);box-shadow:var(--shadow-card);cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--color-accent);border-color:var(--color-text)}
+.btn.wide{width:100%}
+.err{display:flex;gap:var(--space-xs);align-items:flex-start;margin-top:var(--space-xs);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading)}
+.err svg{flex:none;width:var(--space-md);height:var(--space-md)}
+.banner{display:flex;gap:var(--space-sm);align-items:center;justify-content:space-between;flex-wrap:wrap;padding:var(--space-sm) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
+.banner strong{font-weight:var(--weight-heading)}
+.summary{padding:var(--space-sm) var(--space-md)}
+.summary h3{margin-bottom:var(--space-xs)}
+.summary ul{margin:0;padding-left:var(--space-md)}
+.addform{display:grid;gap:var(--space-sm)}
+.row{display:grid;gap:var(--space-xs);padding:var(--space-sm) var(--space-md)}
+.row .name{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-size:var(--text-body-size);font-weight:var(--weight-heading);overflow-wrap:anywhere}
+.row .meta{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--text-body-w)}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-sm)}
+.badge{display:inline-block;padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading);white-space:nowrap}
+.badge.eat{background:var(--color-accent);color:var(--color-text)}
+.badge.exp{background:var(--color-text);color:var(--color-card)}
+.skel{height:var(--space-md);border-radius:var(--radius-control);background:var(--color-surface)}
+.skel.s{width:40%}.skel.l{width:70%}
+.spinner{width:var(--space-md);height:var(--space-md);border:medium solid var(--color-text);border-right-color:transparent;border-radius:var(--radius-full);animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.states{display:grid;gap:var(--space-md)}
+.states>h2{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
+.frame{display:grid;gap:var(--space-sm)}
+.frame>.tag{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading);text-transform:none}
+.frame .inner{padding:var(--space-md);display:grid;gap:var(--space-sm)}
+.note{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--text-body-w)}
+@media (min-width:600px){
+  .glow{display:block}
+  .hdr,main{padding-left:var(--space-md);padding-right:var(--space-md)}
+  .addform{grid-template-columns:2fr 1fr auto;align-items:start}
+  .addform .btn{margin-top:calc(var(--target) / 2 - var(--space-2xs) + var(--space-md) / 2)}
+  .row{grid-template-columns:1fr auto;align-items:center;column-gap:var(--space-md)}
+  .row .right{display:flex;gap:var(--space-sm);align-items:center;justify-content:flex-end}
+}
+@media (min-width:768px){
+  h1{font-family:var(--font-sans);font-size:var(--text-heading-2-size);line-height:var(--text-heading-2-lh);letter-spacing:var(--text-heading-2-ls);font-weight:var(--text-heading-2-w)}
+  .row{padding:var(--space-sm) var(--space-md)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="brandbar" aria-hidden="true"></div>
+<header class="hdr"><span class="wordmark">Pantry Timer</span><nav class="nav" aria-label="Account"><a href="#account">Account: Maya</a></nav></header>
+<main id="main">
+<section class="frame" aria-labelledby="bl-main-h"><div class="hero"><div class="glow" aria-hidden="true"></div><h1 id="bl-main-h">Maya's household</h1><div class="rule" aria-hidden="true"></div><p class="lede">What to eat first, soonest first.</p></div><div class="stack-lg"><div class="card pad stack"><form class="addform" novalidate onsubmit="return false">
+<div><label for="bl-main-name">Name</label><input type="text" id="bl-main-name" autocomplete="off" maxlength="100"></div>
+<div><label for="bl-main-date">Expiry date</label><input type="date" id="bl-main-date"></div>
+<button type="submit" class="btn primary">Add item</button>
+</form></div><ul class="items"><li class="card row"><div><p class="name">Chicken thighs</p><p class="meta">expired 1 day ago, 30 Nov 2026. Added by Maya</p></div><div class="right"><span class="badge exp">Expired</span><button type="button" class="btn" aria-label="Remove Chicken thighs">Remove</button></div></li><li class="card row"><div><p class="name">Spinach</p><p class="meta">expires today, 1 Dec 2026. Added by Jun</p></div><div class="right"><span class="badge eat">Eat first</span><button type="button" class="btn" aria-label="Remove Spinach">Remove</button></div></li><li class="card row"><div><p class="name">Greek yoghurt</p><p class="meta">2 days left, 3 Dec 2026. Added by Maya</p></div><div class="right"><span class="badge eat">Eat first</span><button type="button" class="btn" aria-label="Remove Greek yoghurt">Remove</button></div></li><li class="card row"><div><p class="name">Oat milk</p><p class="meta">9 days left, 10 Dec 2026. Added by Sam</p></div><div class="right"><button type="button" class="btn" aria-label="Remove Oat milk">Remove</button></div></li><li class="card row"><div><p class="name">Rice</p><p class="meta">180 days left, 30 May 2027. Added by Jun</p></div><div class="right"><button type="button" class="btn" aria-label="Remove Rice">Remove</button></div></li></ul></div></section>
+<div class="states"><h2>All states</h2>
+<section class="frame" aria-labelledby="bl-empty-h"><h3 id="bl-empty-h" class="tag">State: Empty</h3><div class="stack-lg"><div class="card pad stack"><form class="addform" novalidate onsubmit="return false">
+<div><label for="bl-empty-name">Name</label><input type="text" id="bl-empty-name" autocomplete="off" maxlength="100"></div>
+<div><label for="bl-empty-date">Expiry date</label><input type="date" id="bl-empty-date"></div>
+<button type="submit" class="btn primary">Add item</button>
+</form></div><div class="card pad"><p>Nothing here yet. Add an item above with its expiry date to see what to eat first.</p></div></div></section>
+<section class="frame" aria-labelledby="bl-loading-h"><h3 id="bl-loading-h" class="tag">State: Loading</h3><div class="stack-lg"><div class="card pad stack"><form class="addform" novalidate onsubmit="return false">
+<div><label for="bl-loading-name">Name</label><input type="text" id="bl-loading-name" autocomplete="off" maxlength="100"></div>
+<div><label for="bl-loading-date">Expiry date</label><input type="date" id="bl-loading-date"></div>
+<button type="submit" class="btn primary">Add item</button>
+</form></div><div class="card pad stack" aria-busy="true"><p role="status" class="ui" style="font-weight:var(--weight-ui)">Loading your list...</p></div></div></section>
+<section class="frame" aria-labelledby="bl-error-h"><h3 id="bl-error-h" class="tag">State: Error</h3><div class="stack-lg"><div class="card banner" role="alert"><span><strong>Could not reach the server.</strong> Your changes are not saved. Try again.</span><button type="button" class="btn">Try again</button></div><div class="card pad stack"><form class="addform" novalidate onsubmit="return false">
+<div><label for="bl-error-name">Name</label><input type="text" id="bl-error-name" autocomplete="off" maxlength="100" aria-invalid="true" aria-describedby="bl-error-ne"><p class="err" id="bl-error-ne"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span><span class="sr-only">Error: </span>Enter a name for the item.</span></p></div>
+<div><label for="bl-error-date">Expiry date</label><input type="date" id="bl-error-date" aria-invalid="true" aria-describedby="bl-error-de"><p class="err" id="bl-error-de"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span><span class="sr-only">Error: </span>Pick an expiry date.</span></p></div>
+<button type="submit" class="btn primary">Add item</button>
+</form></div></div></section>
+<section class="frame" aria-labelledby="bl-disabled-h"><h3 id="bl-disabled-h" class="tag">State: Disabled</h3><div class="stack-lg"><div class="card pad stack"><form class="addform" novalidate onsubmit="return false">
+<div><label for="bl-disabled-name">Name</label><input type="text" id="bl-disabled-name" autocomplete="off" maxlength="100" value="Frozen peas" disabled></div>
+<div><label for="bl-disabled-date">Expiry date</label><input type="date" id="bl-disabled-date" value="2027-02-01" disabled></div>
+<button type="submit" class="btn primary" disabled aria-describedby="bl-disabled-lim">Add item</button>
+</form><p class="err" id="bl-disabled-lim"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span>Free plan holds 30 items. <a href="#upgrade">Upgrade to Household</a> to add more.</span></p></div><p class="note">The list stays visible; only adding is blocked.</p></div></section>
+<section class="frame" aria-labelledby="bl-focus-h"><h3 id="bl-focus-h" class="tag">State: Focus</h3><div class="stack-lg"><div class="card pad stack"><form class="addform" novalidate onsubmit="return false">
+<div><label for="bl-focus-name">Name</label><input type="text" id="bl-focus-name" autocomplete="off" maxlength="100" class="is-focus" value="Spinach"></div>
+<div><label for="bl-focus-date">Expiry date</label><input type="date" id="bl-focus-date"></div>
+<button type="submit" class="btn primary is-focus">Add item</button>
+</form></div><ul class="items"><li class="card row"><div><p class="name">Chicken thighs</p><p class="meta">expired 1 day ago, 30 Nov 2026. Added by Maya</p></div><div class="right"><span class="badge exp">Expired</span><button type="button" class="btn is-focus" aria-label="Remove Chicken thighs">Remove</button></div></li><li class="card row"><div><p class="name">Spinach</p><p class="meta">expires today, 1 Dec 2026. Added by Jun</p></div><div class="right"><span class="badge eat">Eat first</span><button type="button" class="btn" aria-label="Remove Spinach">Remove</button></div></li></ul></div></section>
+</div>
+</main>
+</body>
+</html>

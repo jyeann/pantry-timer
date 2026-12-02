@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0 - 2026-12-01
+
+The second SaaS run (issue 1): every page of the product now uses the approved "look A". Behaviour,
+wording and the API are unchanged.
+
+### Changed
+
+- All 20 pages and the markup the scripts build are restyled: cream page, near-black text, black pill buttons,
+  white cards with 28 px corners and a soft shadow, muted grey secondary text, a small pink-to-red mark
+  beside the name, blue "Eat first" pills.
+- The members list is a table from 600 px up and a card list below (it was 900 px).
+- Dialogs now fit and scroll on very small or zoomed screens.
+- The Undo toast stays at the bottom of the screen on long lists.
+- The look is light only. Dark mode support is removed (owner choice at the spec gate).
+- The content-security policy now allows fonts from the site's own origin (`font-src 'self'`); nothing else changed.
+
+### Added
+
+- Design tokens in `design/`, a generator `npm run build:tokens` and the generated `public/tokens.css`.
+- Inter, self-hosted in `public/fonts/` with its licence, preloaded on every page.
+- Tests: `tests/look-tokens.test.js`, `acceptance/saas-2/ac-look-pages.test.js`; the look and static-file tests in
+  `tests/safety.test.js`, `tests/http-units.test.js` and `tests/server.test.js` were amended for the new look.
+- Records for the run in `docs/product/pantry-timer-saas-2/`: brief, UX notes, design, decisions, reviews, QA.
+
+### Known
+
+- Escalated to the owner and not changed: no dark look, no caching or compression, visual order of two banners,
+  settings navigation shown in the approved pictures but not built, and the focus-to-heading rule on navigation.
+  See `docs/product/pantry-timer-saas-2/reviews.md` and `qa.md`.
+- The gate for this run skipped `accepted` (dark run); it was never approved.
+
 ## 0.2.0 - 2026-12-01
 
 Pantry Timer becomes a local SaaS prototype: a shared household pantry list with accounts. It runs

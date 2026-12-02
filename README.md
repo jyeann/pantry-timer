@@ -64,6 +64,19 @@ node scripts/remind.js            # forced run: no 08:00 gate, no dedupe
 node scripts/remind.js --scheduled  # applies the 08:00 gate and once-per-day dedupe
 ```
 
+## The look
+
+Every page uses one look ("look A", approved for the second SaaS run, issue 1). It is data, not hand-written CSS:
+
+- `design/tokens.json` is the director's token file (colours, type, spacing, corners, shadow). Do not edit it here.
+- `design/tokens.proposed.json` holds the values measured from the reference site and not yet approved by the director.
+- `npm run build:tokens` regenerates `public/tokens.css` from the two files. A test fails if it is out of date.
+- `public/app.css` may only use those tokens: no raw colours, no pixel sizes (except the 600 and 768 px breakpoints), no other shadows.
+- The font is Inter, served from `public/fonts/` (Latin subsets of three weights, with the licence file). Nothing loads from another site.
+- The look is light only. A device set to dark mode still gets the light pages.
+
+The pages the look was approved on, with screenshots and the review and QA reports, are in `docs/product/pantry-timer-saas-2/`.
+
 ## Run the tests
 
 ```sh
@@ -71,6 +84,7 @@ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install   # the Playwright download is on
 npm test                    # unit and server tests (Node test runner)
 npm run test:coverage       # the same tests with coverage thresholds (lines 80%, branches 70%, functions 80%)
 npm run test:acceptance     # change 1 browser journeys; needs Chromium
+node --test --test-concurrency=1 acceptance/saas-2/*.test.js   # the look, on the running server; needs Chromium
 npm run test:acceptance:base  # base 0.1.0 journeys; passes only against the tag base-0.1.0
 ```
 
@@ -94,6 +108,9 @@ the folder that holds the browser if it is not in Playwright's default location.
 - Dates follow the browser locale, so the format depends on browser settings.
 - Copy, prices and plan limits are placeholders and unapproved.
 - During a pending Undo, the item counter can show rows the server still counts.
+- No dark look: the pages stay light whatever the device setting.
+- The server sends `Cache-Control: no-store` on everything, so the stylesheets and the three font files (about 150 KB) are fetched again on every page. No compression either. Fine on 127.0.0.1; a launch decision.
+- The page header has one account menu; the approved pictures also show settings tabs and header buttons that were not built.
 
 ## Before a real launch
 

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-look="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a household · Pantry Timer</title>
+<style>
+:root{
+  --color-surface:#FBFAF8;
+  --color-text:#030303;
+  --color-card:#FFFFFF;
+  --color-accent:#4B73FF;
+  --color-brand-pink:#FF66F4;
+  --color-brand-red:#FF0178;
+  --color-text-muted:#636363;
+  --color-hairline:#C5C5C5;
+  --space-xs:6px;
+  --space-sm:10px;
+  --space-md:24px;
+  --radius-sm:0.5px;
+  --radius-md:2.4px;
+  --radius-lg:4px;
+  --radius-full:9999px;
+  --radius-card:28px;
+  --radius-control:16px;
+  --radius-card-lg:40px;
+  --radius-control-lg:24px;
+  --weight-heading:600;
+  --weight-ui:480;
+  --weight-body:400;
+  --text-heading-1-size:52px;
+  --text-heading-1-lh:1;
+  --text-heading-1-ls:-2.08px;
+  --text-heading-1-w:600;
+  --text-heading-2-size:44px;
+  --text-heading-2-lh:1.2;
+  --text-heading-2-ls:-1.76px;
+  --text-heading-2-w:600;
+  --text-heading-3-size:30px;
+  --text-heading-3-lh:1.16;
+  --text-heading-3-ls:-0.9px;
+  --text-heading-3-w:600;
+  --text-lead-size:22.368px;
+  --text-lead-lh:1;
+  --text-lead-ls:-0.8947px;
+  --text-lead-w:600;
+  --text-body-size:16px;
+  --text-body-lh:1.5;
+  --text-body-ls:0;
+  --text-body-w:400;
+  --text-ui-size:14px;
+  --text-ui-lh:1.5;
+  --text-ui-ls:0;
+  --text-ui-w:480;
+  --text-caption-size:11px;
+  --text-caption-lh:1.73;
+  --text-caption-ls:-0.1094px;
+  --text-caption-w:400;
+  --shadow-card:0 4px 6px -2px oklch(0 0 0 / 0.02), 0 2px 3px -1px oklch(0 0 0 / 0.03), 0 0 0 0.5px oklch(0 0 0 / 0.08), inset 0 1px 0 0 oklch(1 0 0);
+  --shadow-float:0 0 0 0.5px oklch(0 0 0 / 0.08), 0 24px 48px -12px oklch(0 0 0 / 0.30);
+  --font-sans:"Camera Plain Variable", Inter, ui-sans-serif, system-ui;
+  --r-card:var(--radius-card);
+  --r-control:var(--radius-control);
+  --space-2xs:calc(var(--space-xs) / 2);
+  --space-lg:calc(var(--space-md) * 2);
+  --target:calc(var(--space-md) + var(--space-sm) * 2);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--color-surface);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w);min-height:100vh}
+h1,h2,h3,p,label,li,a{margin:0;overflow-wrap:anywhere}
+h1{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w);text-align:center}
+h2{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
+h3{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(--text-lead-lh);letter-spacing:var(--text-lead-ls);font-weight:var(--text-lead-w);line-height:1.2}
+a{color:var(--color-text);text-decoration:underline;text-underline-offset:var(--space-2xs);font-weight:var(--weight-ui)}
+.sr-only{position:absolute;width:0;height:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:var(--space-sm);top:var(--space-sm);z-index:3;padding:var(--space-xs) var(--space-md);background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--radius-full);transform:translateY(-300%)}
+.skip:focus{transform:none}
+:focus{outline:none}
+:focus-visible,input[type=date]:focus-within,.is-focus{outline:medium solid var(--color-accent);outline-offset:var(--space-2xs)}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm);max-width:96ch;margin:0 auto}
+.wordmark{display:inline-flex;align-items:center;gap:var(--space-xs);font-family:var(--font-sans);font-size:var(--text-lead-size);letter-spacing:var(--text-lead-ls);font-weight:var(--weight-heading)}
+.mark{width:var(--space-md);height:var(--space-md);border-radius:var(--radius-full);background:linear-gradient(135deg,var(--color-brand-pink),var(--color-brand-red))}
+main{max-width:64ch;margin:0 auto;padding:var(--space-lg) var(--space-sm) var(--space-lg);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-lg)}
+main *,.frame{min-width:0}
+.card{background:var(--color-card);box-shadow:var(--shadow-card);border-radius:var(--r-control)}
+.card.big{box-shadow:var(--shadow-float);border-radius:var(--r-card)}
+.pad{padding:var(--space-md)}
+.stack{display:grid;gap:var(--space-sm)}
+.stack-lg{display:grid;gap:var(--space-md)}
+.hero{display:grid;gap:var(--space-sm);justify-items:center;text-align:center}
+.lede{font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w);color:var(--color-text-muted)}
+label,.lbl{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);display:block;margin-bottom:var(--space-xs)}
+.hint{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--text-body-w);color:var(--color-text-muted);margin-top:var(--space-xs)}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date]{display:block;width:100%;min-height:var(--target);padding:var(--space-xs) var(--space-sm);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w);color:var(--color-text);background:var(--color-card);border:thin solid var(--color-text-muted);border-radius:var(--r-control)}
+input[aria-invalid=true]{border:thick solid var(--color-text)}
+input:disabled,button:disabled{opacity:.5;cursor:not-allowed}
+.check{display:flex;gap:var(--space-sm);align-items:flex-start}
+.check input{width:var(--space-md);height:var(--space-md);flex:none;margin:var(--space-2xs) 0 0;accent-color:var(--color-text)}
+.check label{margin:0;min-height:var(--target);display:flex;align-items:center;font-weight:var(--text-body-w);font-family:var(--font-sans);font-size:var(--text-body-size);line-height:var(--text-body-lh);letter-spacing:var(--text-body-ls);font-weight:var(--text-body-w)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);min-height:var(--target);padding:var(--space-xs) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);color:var(--color-text);background:var(--color-card);border:thin solid var(--color-text-muted);border-radius:var(--radius-full);cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--color-text);color:var(--color-card);border-color:var(--color-text)}
+.btn.wide{width:100%}
+.err{display:flex;gap:var(--space-xs);align-items:flex-start;margin-top:var(--space-xs);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading)}
+.err svg{flex:none;width:var(--space-md);height:var(--space-md)}
+.banner{display:flex;gap:var(--space-sm);align-items:center;justify-content:space-between;flex-wrap:wrap;padding:var(--space-sm) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
+.banner strong{font-weight:var(--weight-heading)}
+.summary{padding:var(--space-sm) var(--space-md)}
+.summary h3{margin-bottom:var(--space-xs)}
+.summary ul{margin:0;padding-left:var(--space-md)}
+.summary a{display:inline-block;min-height:var(--space-lg);padding-top:var(--space-2xs)}
+button[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.addform{display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:flex-start}
+.addform>div{flex:2 1 12em;min-width:0}
+.addform>div:nth-child(2){flex:1 1 10em}
+.addform>.btn{flex:none}
+.row{display:grid;gap:var(--space-xs);padding:var(--space-sm) var(--space-md)}
+.row .name{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-size:var(--text-body-size);font-weight:var(--weight-heading);overflow-wrap:anywhere}
+.row .meta{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--text-body-w);color:var(--color-text-muted)}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-sm)}
+.badge{display:inline-block;padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading);white-space:nowrap}
+.badge.eat{background:var(--color-accent);color:var(--color-text)}
+.badge.exp{background:var(--color-text);color:var(--color-card)}
+.spinner{width:var(--space-md);height:var(--space-md);border:medium solid var(--color-card);border-right-color:transparent;border-radius:var(--radius-full);animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.states{display:grid;gap:var(--space-md)}
+.states>h2{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
+.frame{display:grid;gap:var(--space-sm)}
+.frame>.tag{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--weight-heading)}
+.note{font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);font-weight:var(--text-body-w);color:var(--color-text-muted)}
+@media (min-width:600px){
+  .hdr,main{padding-left:var(--space-md);padding-right:var(--space-md)}
+  .addform .btn{margin-top:calc(var(--text-ui-size) * var(--text-ui-lh) + var(--space-xs))}
+  .row{grid-template-columns:1fr auto;align-items:center;column-gap:var(--space-md)}
+  .row .right{display:flex;gap:var(--space-sm);align-items:center;justify-content:flex-end}
+}
+@media (min-width:768px){
+  h1{font-family:var(--font-sans);font-size:var(--text-heading-2-size);line-height:var(--text-heading-2-lh);letter-spacing:var(--text-heading-2-ls);font-weight:var(--text-heading-2-w);text-align:center}
+}
+
+h4{font-family:var(--font-sans);font-size:var(--text-lead-size);line-height:var(--text-lead-lh);letter-spacing:var(--text-lead-ls);font-weight:var(--text-lead-w);line-height:1.2;margin:0 0 var(--space-xs)}
+.display{font-size:var(--text-heading-2-size)}
+.lede{max-width:48ch}
+.withbtn{display:flex;gap:var(--space-sm);align-items:center;flex-wrap:wrap}
+.withbtn input{flex:1 1 10em}
+.subnav{display:flex;flex-wrap:wrap;gap:var(--space-xs);justify-content:center;list-style:none;margin:0;padding:0}
+.subnav a{display:inline-flex;align-items:center;min-height:var(--target);padding:var(--space-xs) var(--space-md);border-radius:var(--radius-full);text-decoration:none;font-weight:var(--weight-ui);background:var(--color-card);border:thin solid var(--color-text-muted)}
+.subnav a[aria-current=page]{background:var(--color-text);color:var(--color-card);border-color:var(--color-text)}
+.devbar{background:var(--color-text);color:var(--color-card);text-align:center;padding:var(--space-xs) var(--space-sm);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
+.devbar a{color:var(--color-card)}
+.foot{max-width:96ch;margin:0 auto;padding:var(--space-md) var(--space-sm) var(--space-lg);display:flex;flex-wrap:wrap;gap:var(--space-sm) var(--space-md);align-items:center;justify-content:center;font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w);color:var(--color-text-muted)}
+.foot a{color:var(--color-text);display:inline-flex;align-items:center;min-height:var(--target)}
+.tag-test{padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full);background:var(--color-text);color:var(--color-card);font-weight:var(--weight-heading)}
+.grid{display:grid;gap:var(--space-sm)}
+p>a:only-child{display:inline-flex;align-items:center;min-height:var(--target)}
+.price{font-family:var(--font-sans);font-size:var(--text-heading-3-size);line-height:var(--text-heading-3-lh);letter-spacing:var(--text-heading-3-ls);font-weight:var(--text-heading-3-w)}
+.ticks{margin:0;padding-left:var(--space-md)}
+.notice{padding:var(--space-sm) var(--space-md);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
+.notice.strong{border:medium solid var(--color-text)}
+.switch{display:inline-flex;align-items:center;gap:var(--space-sm);min-height:var(--target);background:none;border:0;padding:0;cursor:pointer;color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-ui-size);line-height:var(--text-ui-lh);letter-spacing:var(--text-ui-ls);font-weight:var(--text-ui-w)}
+.track{display:inline-block;width:calc(var(--space-md) * 2);height:var(--space-md);border-radius:var(--radius-full);background:var(--color-card);border:medium solid var(--color-text);position:relative}
+.track::after{content:"";position:absolute;top:0;left:0;width:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));height:calc(var(--space-md) - var(--space-xs) * 2 + var(--space-2xs));margin:var(--space-2xs);border-radius:var(--radius-full);background:var(--color-text)}
+.switch[aria-checked=true] .track{background:var(--color-text)}
+.switch[aria-checked=true] .track::after{left:var(--space-md);background:var(--color-card)}
+.mem{container-type:inline-size}
+.tblwrap{overflow-x:auto;display:none}
+.tbl{width:100%;border-collapse:collapse}
+.tbl caption{text-align:left;font-weight:var(--weight-heading);padding-bottom:var(--space-sm)}
+.tbl th,.tbl td{text-align:left;padding:var(--space-sm);border-bottom:thin solid var(--color-text-muted)}
+@container (min-width:34em){.tblwrap{display:block}.cards{display:none}}
+.dialog{padding:var(--space-md);display:grid;gap:var(--space-sm)}
+.actions{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.btn[aria-busy=true]:disabled{opacity:1}
+.danger{border:thick solid var(--color-text)}
+.item-long{overflow-wrap:anywhere}
+</style>
+</head>
+<body data-states="Error|Disabled|Other household|Loading|Focus">
+<a class="skip" href="#main">Skip to main content</a>
+<div class="devbar" role="region" aria-label="Dev build">Dev build: emails go to the <a href="#outbox">Outbox</a></div>
+<header class="hdr"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Pantry Timer</span><nav aria-label="Main" class="actions"><a class="btn" href="#signin">Sign in</a><a class="btn primary" href="#signup">Sign up</a></nav></header>
+<main id="main" tabindex="-1">
+<div class="stack-lg"><div class="hero"><h1>Join a household</h1></div><div class="card big pad stack"><h2>You have an invite</h2><p>Maya invited you to Maya's household on Pantry Timer.</p><div class="actions"><a class="btn primary" href="#signup">Sign up to join</a><a class="btn" href="#signin">Sign in to join</a></div></div></div>
+<p role="status" class="sr-only"></p>
+<div class="states"><h2>All states</h2>
+<section class="frame" aria-label="State: Error"><h3 class="tag">State: Error</h3><div class="card big pad stack"><h2>Invite not valid</h2><p>This invite is no longer valid. Ask Maya for a new one.</p></div></section>
+<section class="frame" aria-label="State: Disabled"><h3 class="tag">State: Disabled</h3><div class="card big pad stack"><h2>Household is full</h2><p>Maya's household already has 6 members, the most the Household plan allows.</p></div></section>
+<section class="frame" aria-label="State: Other household"><h3 class="tag">State: Other household</h3><form class="card big pad stack-lg" novalidate onsubmit="return false"><h2>Leave your household to join?</h2><p>You are already in Sam's flat. Joining Maya's household means leaving Sam's flat. Your items stay in Sam's flat.</p><div><label for="join2-c">Type the new household name to confirm</label><input type="text" id="join2-c" value="" aria-describedby="join2-c-h"><p class="hint" id="join2-c-h">Type exactly Maya's household to continue.</p></div><button type="submit" class="btn primary" aria-disabled="true" aria-describedby="join2-c-h">Join Maya's household</button></form></section>
+<section class="frame" aria-label="State: Loading"><h3 class="tag">State: Loading</h3><div class="card big pad stack"><h2>Joining</h2><p>Joining Maya's household...</p></div></section>
+<section class="frame" aria-label="State: Focus"><h3 class="tag">State: Focus</h3><div class="card big pad stack"><h2>You have an invite</h2><p>Maya invited you to Maya's household on Pantry Timer.</p><div class="actions"><a class="btn primary is-focus" href="#signup">Sign up to join</a><a class="btn" href="#signin">Sign in to join</a></div></div></section>
+</div>
+</main>
+<footer class="foot"><a href="#terms">Terms (draft)</a><a href="#privacy">Privacy (draft)</a><span>Pantry Timer, test build</span><span class="tag-test">TEST BUILD</span></footer>
+</body>
+</html>

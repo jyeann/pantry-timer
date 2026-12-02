@@ -203,7 +203,7 @@ function handlePage(ctx, req, res, url, state) {
   }
   const asset = ctx.statics.assets.get(pathname);
   if (asset) {
-    state.route = pathname === '/app.css' ? '/app.css' : '/src/*';
+    state.route = pathname.startsWith('/src/') ? '/src/*' : pathname.startsWith('/fonts/') ? '/fonts/*' : pathname;
     sendBuffer(res, 200, asset.body, asset.type);
     return;
   }
